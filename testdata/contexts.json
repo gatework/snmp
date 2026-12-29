@@ -1,0 +1,254 @@
+[
+   {
+      "contexts" : [
+         {
+            "expected" : null,
+            "id" : "default",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "blue",
+               "kind" : "vrf",
+               "v2c" : "%s@red",
+               "v3" : "red"
+            },
+            "id" : "blue",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : null,
+            "id" : "red",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "x%y",
+               "kind" : "vrf",
+               "v2c" : "%s@x%%y",
+               "v3" : "x%y"
+            },
+            "id" : "x%y",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "23",
+               "kind" : "vlan",
+               "v2c" : "%s@23",
+               "v3" : "vlan-23"
+            },
+            "id" : "23",
+            "kind" : "vlan"
+         },
+         {
+            "expected" : {
+               "id" : "3",
+               "kind" : "mst",
+               "v2c" : "%s@mst-3",
+               "v3" : "mst-3"
+            },
+            "id" : "3",
+            "kind" : "mst"
+         },
+         {
+            "expected" : null,
+            "id" : "9",
+            "kind" : "mst"
+         }
+      ],
+      "driver" : "Nexus",
+      "features" : {
+         "fdb" : [
+            "vlan"
+         ],
+         "stp" : [
+            "vlan",
+            "mst"
+         ],
+         "vrf" : [
+            "vrf"
+         ]
+      }
+   },
+   {
+      "contexts" : [
+         {
+            "expected" : null,
+            "id" : "default",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "blue",
+               "kind" : "vrf",
+               "v2c" : "blue@%s",
+               "v3" : "blue"
+            },
+            "id" : "blue",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "red",
+               "kind" : "vrf",
+               "v2c" : "red@%s",
+               "v3" : "red"
+            },
+            "id" : "red",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "x%y",
+               "kind" : "vrf",
+               "v2c" : "x%%y@%s",
+               "v3" : "x%y"
+            },
+            "id" : "x%y",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "23",
+               "kind" : "vlan",
+               "v2c" : "default::23@%s",
+               "v3" : "default::23"
+            },
+            "id" : "23",
+            "kind" : "vlan"
+         },
+         {
+            "expected" : null,
+            "id" : "3",
+            "kind" : "mst"
+         },
+         {
+            "expected" : null,
+            "id" : "9",
+            "kind" : "mst"
+         }
+      ],
+      "driver" : "Juniper",
+      "features" : {
+         "fdb" : null,
+         "vrf" : [
+            "vrf"
+         ]
+      }
+   },
+   {
+      "contexts" : [
+         {
+            "expected" : null,
+            "id" : "default",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "blue",
+               "kind" : "vrf",
+               "v2c" : "%s@blue",
+               "v3" : "blue"
+            },
+            "id" : "blue",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "red",
+               "kind" : "vrf",
+               "v2c" : "%s@red",
+               "v3" : "red"
+            },
+            "id" : "red",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "x%y",
+               "kind" : "vrf",
+               "v2c" : "%s@x%%y",
+               "v3" : "x%y"
+            },
+            "id" : "x%y",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : null,
+            "id" : "23",
+            "kind" : "vlan"
+         },
+         {
+            "expected" : null,
+            "id" : "3",
+            "kind" : "mst"
+         },
+         {
+            "expected" : null,
+            "id" : "9",
+            "kind" : "mst"
+         }
+      ],
+      "driver" : "Arista",
+      "features" : {
+         "fdb" : null,
+         "stp" : null,
+         "vrf" : [
+            "vrf"
+         ]
+      }
+   },
+   {
+      "contexts" : [
+         {
+            "expected" : null,
+            "id" : "default",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : {
+               "id" : "blue",
+               "kind" : "vrf",
+               "v2c" : "%s::7",
+               "v3" : "branch"
+            },
+            "id" : "blue",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : null,
+            "id" : "red",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : null,
+            "id" : "x%y",
+            "kind" : "vrf"
+         },
+         {
+            "expected" : null,
+            "id" : "23",
+            "kind" : "vlan"
+         },
+         {
+            "expected" : null,
+            "id" : "3",
+            "kind" : "mst"
+         },
+         {
+            "expected" : null,
+            "id" : "9",
+            "kind" : "mst"
+         }
+      ],
+      "driver" : "VOSS",
+      "features" : {
+         "fdb" : null,
+         "stp" : null,
+         "vrf" : [
+            "vrf"
+         ]
+      }
+   }
+]

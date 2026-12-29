@@ -1,0 +1,319 @@
+[
+  {
+    "kind": "value",
+    "name": "ports.duplex",
+    "source": "CISCO-STACK-MIB::portDuplex",
+    "index": "12",
+    "state": "present",
+    "summary": "full",
+    "device": "switch-01",
+    "platform": "cisco catalyst355024",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "2.7",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "EtherLike-MIB::dot3StatsDuplexStatus",
+        "completion": "unsupported",
+        "rows": 0,
+        "fallback": "unsupported",
+        "issue": "unsupported"
+      },
+      {
+        "symbol": "CISCO-STACK-MIB::portDuplex",
+        "completion": "complete",
+        "rows": 1
+      },
+      {
+        "symbol": "CISCO-STACK-MIB::portIfIndex",
+        "completion": "complete",
+        "rows": 1
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifName",
+    "source": "IF-MIB::ifName",
+    "index": "1",
+    "state": "present",
+    "summary": "eth1",
+    "device": "switch-01",
+    "platform": "cisco catalyst355024",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "1",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifName",
+        "completion": "complete",
+        "rows": 3
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifName",
+    "source": "IF-MIB::ifName",
+    "index": "2",
+    "state": "present",
+    "summary": "eth2",
+    "device": "switch-01",
+    "platform": "cisco catalyst355024",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "2",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifName",
+        "completion": "complete",
+        "rows": 3
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifName",
+    "source": "IF-MIB::ifName",
+    "index": "12",
+    "state": "present",
+    "summary": "Gi0/12",
+    "device": "switch-01",
+    "platform": "cisco catalyst355024",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "12",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifName",
+        "completion": "complete",
+        "rows": 3
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifInErrors",
+    "source": "IF-MIB::ifInErrors",
+    "index": "1",
+    "state": "present",
+    "summary": "0",
+    "device": "switch-01",
+    "platform": "cisco catalyst355024",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "1",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifInErrors",
+        "completion": "complete",
+        "rows": 1
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "ports.duplex",
+    "source": "MAU-MIB::ifMauType",
+    "index": "12",
+    "state": "present",
+    "summary": "full",
+    "device": "switch-02",
+    "platform": "cisco C130024T4X",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "12.3",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "EtherLike-MIB::dot3StatsDuplexStatus",
+        "completion": "unsupported",
+        "rows": 0,
+        "fallback": "unsupported",
+        "issue": "unsupported"
+      },
+      {
+        "symbol": "MAU-MIB::ifMauType",
+        "completion": "complete",
+        "rows": 1
+      },
+      {
+        "algorithm": "ports.mau_duplex",
+        "completion": "complete",
+        "rows": 1
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifName",
+    "source": "IF-MIB::ifName",
+    "index": "1",
+    "state": "present",
+    "summary": "eth1",
+    "device": "switch-02",
+    "platform": "cisco C130024T4X",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "1",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifName",
+        "completion": "complete",
+        "rows": 3
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifName",
+    "source": "IF-MIB::ifName",
+    "index": "2",
+    "state": "present",
+    "summary": "eth2",
+    "device": "switch-02",
+    "platform": "cisco C130024T4X",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "2",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifName",
+        "completion": "complete",
+        "rows": 3
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifName",
+    "source": "IF-MIB::ifName",
+    "index": "12",
+    "state": "present",
+    "summary": "Gi0/12",
+    "device": "switch-02",
+    "platform": "cisco C130024T4X",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "12",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifName",
+        "completion": "complete",
+        "rows": 3
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifInErrors",
+    "source": "IF-MIB::ifInErrors",
+    "index": "1",
+    "state": "present",
+    "summary": "0",
+    "device": "switch-02",
+    "platform": "cisco C130024T4X",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "1",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifInErrors",
+        "completion": "complete",
+        "rows": 1
+      }
+    ]
+  },
+  {
+    "kind": "coverage",
+    "name": "ports.duplex",
+    "state": "empty",
+    "summary": "",
+    "device": "edge-01",
+    "platform": "layer3",
+    "status": "complete",
+    "completion": "complete",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "EtherLike-MIB::dot3StatsDuplexStatus",
+        "completion": "complete",
+        "rows": 0
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifName",
+    "source": "IF-MIB::ifName",
+    "index": "1",
+    "state": "present",
+    "summary": "eth1",
+    "device": "edge-01",
+    "platform": "layer3",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "1",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifName",
+        "completion": "complete",
+        "rows": 2
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifName",
+    "source": "IF-MIB::ifName",
+    "index": "2",
+    "state": "present",
+    "summary": "eth2",
+    "device": "edge-01",
+    "platform": "layer3",
+    "status": "complete",
+    "completion": "complete",
+    "source_index": "2",
+    "stage": "reading",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifName",
+        "completion": "complete",
+        "rows": 2
+      }
+    ]
+  },
+  {
+    "kind": "value",
+    "name": "IF-MIB::ifInErrors",
+    "source": "IF-MIB::ifInErrors",
+    "index": "1",
+    "state": "present",
+    "summary": "0",
+    "device": "edge-01",
+    "platform": "layer3",
+    "status": "partial",
+    "completion": "partial",
+    "source_index": "1",
+    "stage": "reading",
+    "issue": "incomplete",
+    "attempts": [
+      {
+        "symbol": "IF-MIB::ifInErrors",
+        "completion": "partial",
+        "rows": 1,
+        "issue": "incomplete"
+      }
+    ]
+  }
+]

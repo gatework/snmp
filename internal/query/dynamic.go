@@ -1,0 +1,69 @@
+package query
+
+import (
+	"fmt"
+
+	"github.com/gatework/snmp/internal/mib"
+	"github.com/gatework/snmp/internal/model"
+	"github.com/gatework/snmp/internal/protocol"
+	"github.com/gatework/snmp/internal/schema"
+)
+
+// Selection restricts a column by canonical INDEX arcs. Exact and Prefix are
+// mutually exclusive. Their zero values request a scalar or a full column.
+type Selection struct {
+	Exact, Prefix model.Index
+}
+
+type leaf struct {
+	symbol    model.Symbol
+	object    mib.Object
+	wire      protocol.WireType
+	root      model.OID
+	check     func(model.Index) error
+	selection Selection
+}
+
+// CheckLeaf validates a method and selection locally, without consulting the
+// transport. Classification is based on the module's own SMI declaration.
+func CheckLeaf(dir schema.Catalog, s model.Symbol, sel Selection) error {
+	_, err := bindLeaf(dir, s, sel)
+	return err
+}
+
+func bindLeaf(dir schema.Catalog, s model.Symbol, sel Selection) (leaf, error) {
+	o, ok := dir.Lookup(s)
+	if !ok || !schema.Readable(o) {
+		return leaf{}, fmt.Errorf("%s: %w", s, model.ErrUnsupported)
+	}
+	wire, ok := protocol.LookupWireType(o.Type)
+	if !ok {
+		return leaf{}, fmt.Errorf("%s: SMI type %s: %w", s, o.Type, model.ErrUnsupported)
+	}
+	root, check, err := resolveObject(dir, s, o.Column)
+	if err != nil {
+		return leaf{}, err
+	}
+	switch {
+	case !o.Column && sel != (Selection{}), sel.Exact != "" && sel.Prefix != "":
+		return leaf{}, fmt.Errorf("%s: invalid selection: %w", s, model.ErrMalformed)
+	case sel.Exact != "":
+		if err := check(sel.Exact); err != nil {
+			return leaf{}, fmt.Errorf("%s: %w", s, err)
+		}
+		root += "." + model.OID(sel.Exact)
+	case sel.Prefix != "":
+		if !dir.ValidPrefix(s, sel.Prefix) {
+			return leaf{}, fmt.Errorf("%s: invalid INDEX prefix: %w", s, model.ErrMalformed)
+		}
+		root += "." + model.OID(sel.Prefix)
+	}
+	return leaf{symbol: s, object: o, wire: wire, root: root, check: check, selection: sel}, nil
+}
+
+// LeafKind returns the native kind for an SMI primitive, or UnknownKind
+// when this build cannot decode the primitive.
+func LeafKind(smiType string) model.Kind {
+	typ, _ := protocol.LookupWireType(smiType)
+	return typ.Kind()
+}

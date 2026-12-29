@@ -1,0 +1,1620 @@
+{
+  "bitmap": [
+    1,
+    8,
+    9
+  ],
+  "fdb": {
+    "10": "0",
+    "7": null,
+    "9": "300"
+  },
+  "identities": [
+    {
+      "description": "Fixture",
+      "expected": "layer3.ciscoswitch",
+      "id": ".1.3.6.1.4.1.9.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.hp",
+      "id": ".1.3.6.1.4.1.11.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.bayrs",
+      "id": ".1.3.6.1.4.1.18.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.sun",
+      "id": ".1.3.6.1.4.1.42.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.3com",
+      "id": ".1.3.6.1.4.1.43.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.baystack",
+      "id": ".1.3.6.1.4.1.45.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.whiterabbit",
+      "id": ".1.3.6.1.4.1.96.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.dlink",
+      "id": ".1.3.6.1.4.1.171.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.allied",
+      "id": ".1.3.6.1.4.1.207.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.lantronix",
+      "id": ".1.3.6.1.4.1.244.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.microsoft",
+      "id": ".1.3.6.1.4.1.311.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.adtran",
+      "id": ".1.3.6.1.4.1.664.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.dell",
+      "id": ".1.3.6.1.4.1.674.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.foundry",
+      "id": ".1.3.6.1.4.1.1588.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.alteonad",
+      "id": ".1.3.6.1.4.1.1872.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.redlion",
+      "id": ".1.3.6.1.4.1.1890.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.extreme",
+      "id": ".1.3.6.1.4.1.1916.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.foundry",
+      "id": ".1.3.6.1.4.1.1991.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.huawei",
+      "id": ".1.3.6.1.4.1.2011.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.netsnmp",
+      "id": ".1.3.6.1.4.1.2021.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.passport",
+      "id": ".1.3.6.1.4.1.2272.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.lancom",
+      "id": ".1.3.6.1.4.1.2356.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.sophos",
+      "id": ".1.3.6.1.4.1.2604.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.checkpoint",
+      "id": ".1.3.6.1.4.1.2620.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.juniper",
+      "id": ".1.3.6.1.4.1.2636.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer1.cyclades",
+      "id": ".1.3.6.1.4.1.2925.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.altiga",
+      "id": ".1.3.6.1.4.1.3076.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.netscreen",
+      "id": ".1.3.6.1.4.1.3224.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.f5",
+      "id": ".1.3.6.1.4.1.3375.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.bluecoatsg",
+      "id": ".1.3.6.1.4.1.3417.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.genua",
+      "id": ".1.3.6.1.4.1.3717.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.ubiquiti",
+      "id": ".1.3.6.1.4.1.4413.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.netgear",
+      "id": ".1.3.6.1.4.1.4526.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.erx",
+      "id": ".1.3.6.1.4.1.4874.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.enterasys",
+      "id": ".1.3.6.1.4.1.5624.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.force10",
+      "id": ".1.3.6.1.4.1.6027.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.ciena",
+      "id": ".1.3.6.1.4.1.6141.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.alcatellucent",
+      "id": ".1.3.6.1.4.1.6486.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.timetra",
+      "id": ".1.3.6.1.4.1.6527.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.vmware",
+      "id": ".1.3.6.1.4.1.6876.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.netsnmp",
+      "id": ".1.3.6.1.4.1.8072.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.packetfront",
+      "id": ".1.3.6.1.4.1.9303.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.ubiquiti",
+      "id": ".1.3.6.1.4.1.10002.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer1.cyclades",
+      "id": ".1.3.6.1.4.1.10418.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.stormshield",
+      "id": ".1.3.6.1.4.1.11256.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.kemp",
+      "id": ".1.3.6.1.4.1.12196.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.f5os",
+      "id": ".1.3.6.1.4.1.12276.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.pf",
+      "id": ".1.3.6.1.4.1.12325.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.fortinet",
+      "id": ".1.3.6.1.4.1.12356.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.oneaccess",
+      "id": ".1.3.6.1.4.1.13191.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.airespace",
+      "id": ".1.3.6.1.4.1.14179.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.trapeze",
+      "id": ".1.3.6.1.4.1.14525.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.aruba",
+      "id": ".1.3.6.1.4.1.14823.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.mikrotik",
+      "id": ".1.3.6.1.4.1.14988.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.steelhead",
+      "id": ".1.3.6.1.4.1.17163.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.cambium",
+      "id": ".1.3.6.1.4.1.17713.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.lenovo",
+      "id": ".1.3.6.1.4.1.19046.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.exinda",
+      "id": ".1.3.6.1.4.1.21091.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.silverpeak",
+      "id": ".1.3.6.1.4.1.23867.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.paloalto",
+      "id": ".1.3.6.1.4.1.25461.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.h3c",
+      "id": ".1.3.6.1.4.1.25506.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.ibmgbtor",
+      "id": ".1.3.6.1.4.1.26543.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.aerohive",
+      "id": ".1.3.6.1.4.1.26928.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.meraki",
+      "id": ".1.3.6.1.4.1.29671.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.arista",
+      "id": ".1.3.6.1.4.1.30065.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.vyos",
+      "id": ".1.3.6.1.4.1.30803.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.pica8",
+      "id": ".1.3.6.1.4.1.35098.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.cumulus",
+      "id": ".1.3.6.1.4.1.40310.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.ubiquiti",
+      "id": ".1.3.6.1.4.1.41112.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.vyos",
+      "id": ".1.3.6.1.4.1.44641.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.netonix",
+      "id": ".1.3.6.1.4.1.46242.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.arubacx",
+      "id": ".1.3.6.1.4.1.47196.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.teltonika",
+      "id": ".1.3.6.1.4.1.48690.999",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.cisco",
+      "id": ".1.3.6.1.4.1.9.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.hp",
+      "id": ".1.3.6.1.4.1.11.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.3com",
+      "id": ".1.3.6.1.4.1.43.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.baystack",
+      "id": ".1.3.6.1.4.1.45.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.whiterabbit",
+      "id": ".1.3.6.1.4.1.96.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.dlink",
+      "id": ".1.3.6.1.4.1.171.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.allied",
+      "id": ".1.3.6.1.4.1.207.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.hirschmann",
+      "id": ".1.3.6.1.4.1.248.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.nexans",
+      "id": ".1.3.6.1.4.1.266.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.adtran",
+      "id": ".1.3.6.1.4.1.664.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.dell",
+      "id": ".1.3.6.1.4.1.674.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.alteonad",
+      "id": ".1.3.6.1.4.1.1872.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.redlion",
+      "id": ".1.3.6.1.4.1.1890.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.extreme",
+      "id": ".1.3.6.1.4.1.1916.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.foundry",
+      "id": ".1.3.6.1.4.1.1991.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.huawei",
+      "id": ".1.3.6.1.4.1.2011.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.passport",
+      "id": ".1.3.6.1.4.1.2272.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer1.cyclades",
+      "id": ".1.3.6.1.4.1.2925.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.microsens",
+      "id": ".1.3.6.1.4.1.3181.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.netscreen",
+      "id": ".1.3.6.1.4.1.3224.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.f5",
+      "id": ".1.3.6.1.4.1.3375.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.netgear",
+      "id": ".1.3.6.1.4.1.4526.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.enterasys",
+      "id": ".1.3.6.1.4.1.5624.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.ciena",
+      "id": ".1.3.6.1.4.1.6141.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.alcatellucent",
+      "id": ".1.3.6.1.4.1.6486.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.packetfront",
+      "id": ".1.3.6.1.4.1.9303.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer1.cyclades",
+      "id": ".1.3.6.1.4.1.10418.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.tplink",
+      "id": ".1.3.6.1.4.1.11863.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.orinoco",
+      "id": ".1.3.6.1.4.1.11898.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.atmedia",
+      "id": ".1.3.6.1.4.1.13458.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.airespace",
+      "id": ".1.3.6.1.4.1.14179.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.trapeze",
+      "id": ".1.3.6.1.4.1.14525.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.aruba",
+      "id": ".1.3.6.1.4.1.14823.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.steelhead",
+      "id": ".1.3.6.1.4.1.17163.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.cambium",
+      "id": ".1.3.6.1.4.1.17713.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.sixnet",
+      "id": ".1.3.6.1.4.1.20540.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.exinda",
+      "id": ".1.3.6.1.4.1.21091.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.ibmgbtor",
+      "id": ".1.3.6.1.4.1.26543.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.aerohive",
+      "id": ".1.3.6.1.4.1.26928.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.netonix",
+      "id": ".1.3.6.1.4.1.46242.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.arubacx",
+      "id": ".1.3.6.1.4.1.47196.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.teltonika",
+      "id": ".1.3.6.1.4.1.48690.999",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer1.cyclades",
+      "id": ".1.3.6.1.4.1.2925.999",
+      "services": 1
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer1.cyclades",
+      "id": ".1.3.6.1.4.1.10418.999",
+      "services": 1
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.apc",
+      "id": ".1.3.6.1.4.1.318.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.liebert",
+      "id": ".1.3.6.1.4.1.476.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.netscaler",
+      "id": ".1.3.6.1.4.1.5951.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.arbor",
+      "id": ".1.3.6.1.4.1.9694.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.stormshield",
+      "id": ".1.3.6.1.4.1.11256.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.kemp",
+      "id": ".1.3.6.1.4.1.12196.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.neoteris",
+      "id": ".1.3.6.1.4.1.12532.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.trapeze",
+      "id": ".1.3.6.1.4.1.14525.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.hwgroup",
+      "id": ".1.3.6.1.4.1.21796.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.qnap",
+      "id": ".1.3.6.1.4.1.24681.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.gigamon",
+      "id": ".1.3.6.1.4.1.26866.999",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.qnap",
+      "id": ".1.3.6.1.4.1.55062.999",
+      "services": 64
+    },
+    {
+      "description": "SONiC Software Version: Test",
+      "expected": "layer3.sonic",
+      "id": ".1.3.6.1.4.1.8072.99",
+      "services": 72
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.fortiap",
+      "id": ".1.3.6.1.4.1.12356.120.5",
+      "services": 0
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.ruckuscontroller",
+      "id": ".1.3.6.1.4.1.25053.3.1.10.1",
+      "services": 6
+    },
+    {
+      "description": "Catalyst 1300X Series Managed Switch",
+      "expected": "layer3.c1300",
+      "id": ".1.3.6.1.4.1.9.1.99",
+      "services": 6
+    },
+    {
+      "description": "ArubaOS Version 8.10.0",
+      "expected": "layer3.arubainstant",
+      "id": ".1.3.6.1.4.1.14823.1.2.42",
+      "services": 6
+    },
+    {
+      "description": "Example (8.9.1.0)",
+      "expected": "layer3.voss",
+      "id": ".1.3.6.1.4.1.1916.2",
+      "services": 2
+    },
+    {
+      "description": "Onyx, Test",
+      "expected": "layer3.onyx",
+      "id": ".1.3.6.1.4.1.33049.1.1.1.2",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "standard",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 0
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer1",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 1
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 4
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.ruckuscontroller",
+      "id": ".1.3.6.1.4.1.25053.3.1.11",
+      "services": 6,
+      "source": 2711
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.ruckusap",
+      "id": ".1.3.6.1.4.1.25053.3.1.2.1",
+      "services": 6,
+      "source": 2867
+    },
+    {
+      "description": "Ruckus Wireless R850",
+      "expected": "layer2.ruckusap",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2873
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.fortiap",
+      "id": ".1.3.6.1.4.1.12356.120",
+      "services": 6,
+      "source": 2878
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.tachyon",
+      "id": ".1.3.6.1.4.1.57344.1",
+      "services": 6,
+      "source": 2883
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.maipu",
+      "id": ".1.3.6.1.4.1.5651.1.102.8",
+      "services": 6,
+      "source": 2888
+    },
+    {
+      "description": "\"SONiC Software Version: 1\"",
+      "expected": "layer3.sonic",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2894
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.teltonikarutos",
+      "extra": "RUT951",
+      "id": ".1.3.6.1.4.1.8072.3.2.10",
+      "services": 6,
+      "source": 2917
+    },
+    {
+      "description": "LigoDLB 5",
+      "expected": "layer2.ligowave",
+      "id": ".1.3.6.1.4.1.32750.2",
+      "services": 6,
+      "source": 2925
+    },
+    {
+      "description": "Catalyst 1200 Series Smart Switch",
+      "expected": "layer3.c1300",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2937
+    },
+    {
+      "description": "C3560",
+      "expected": "layer3.c3550",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2940
+    },
+    {
+      "description": "Catalyst 4500",
+      "expected": "layer3.c4000",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2941
+    },
+    {
+      "description": "Foundry",
+      "expected": "layer3.foundry",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2942
+    },
+    {
+      "description": "ERX",
+      "expected": "layer3.erx",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2943
+    },
+    {
+      "description": "Cisco AP340 Radio",
+      "expected": "layer3.aironet",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2946
+    },
+    {
+      "description": "Aironet AP4800 Radio",
+      "expected": "layer3.aironet",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2949
+    },
+    {
+      "description": "Cisco VG350 Telephone",
+      "expected": "layer3.cisco",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2953
+    },
+    {
+      "description": "c6sup2",
+      "expected": "layer3.c6500",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2956
+    },
+    {
+      "description": "s72033_rp",
+      "expected": "layer3.c6500",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2959
+    },
+    {
+      "description": "Cisco 3750",
+      "expected": "layer3.c6500",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2963
+    },
+    {
+      "description": "Cisco CAT3K",
+      "expected": "layer3.c6500",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2967
+    },
+    {
+      "description": "C2970",
+      "expected": "layer3.c6500",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2971
+    },
+    {
+      "description": "ME340x",
+      "expected": "layer3.c3550",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2975
+    },
+    {
+      "description": "Cisco CBS3ABC",
+      "expected": "layer3.c6500",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2979
+    },
+    {
+      "description": "Cisco NX-OS",
+      "expected": "layer3.nexus",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2983
+    },
+    {
+      "description": "J4122B",
+      "expected": "layer2.hp4000",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2987
+    },
+    {
+      "description": "J4841A",
+      "expected": "layer3.hp9300",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2991
+    },
+    {
+      "description": "Passport-16",
+      "expected": "layer3.n1600",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2995
+    },
+    {
+      "description": "BayStack 4526",
+      "expected": "layer2.baystack",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 2999
+    },
+    {
+      "description": "CES",
+      "expected": "layer3.contivity",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3004
+    },
+    {
+      "description": "SonicWALL",
+      "expected": "layer3.sonicwall",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3009
+    },
+    {
+      "description": "Allied AT-8001",
+      "expected": "layer2.allied",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3012
+    },
+    {
+      "description": "Cisco Adaptive Security Appliance",
+      "expected": "layer3.ciscoasa",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3017
+    },
+    {
+      "description": "Cisco Firepower Threat Defense",
+      "expected": "layer3.ciscoasa",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3021
+    },
+    {
+      "description": "Cisco Firewall Services Module",
+      "expected": "layer3.ciscofwsm",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3025
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.ciscosb",
+      "id": ".1.3.6.1.4.1.9.6.1.2",
+      "services": 6,
+      "source": 3030
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.extremewing",
+      "id": ".1.3.6.1.4.1.388.50",
+      "services": 6,
+      "source": 3034
+    },
+    {
+      "description": "Avaya SR 1000",
+      "expected": "layer3.tasman",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3038
+    },
+    {
+      "description": "HP VC module",
+      "expected": "layer2.hpvc",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3042
+    },
+    {
+      "description": "IOS C3700",
+      "expected": "layer2.aironet",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3048
+    },
+    {
+      "description": "Cisco Controller",
+      "expected": "layer2.airespace",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3053
+    },
+    {
+      "description": "Cisco IOS Software C9800-L Software",
+      "expected": "layer3.c9800",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3057
+    },
+    {
+      "description": "Nortel Networks WLAN - Security Switch",
+      "expected": "layer2.n2270",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3061
+    },
+    {
+      "description": "Wireless Security Switch 2350",
+      "expected": "layer2.nwss2300",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3066
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.scalance",
+      "id": ".1.3.6.1.4.1.4329.6.1.2.1",
+      "services": 6,
+      "source": 3074
+    },
+    {
+      "description": "Siemens SIMATIC S7",
+      "expected": "layer3.siemens",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3080
+    },
+    {
+      "description": "ArubaOS",
+      "expected": "layer3.aruba",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3084
+    },
+    {
+      "description": "Teltonika RUT955",
+      "expected": "layer3.teltonika",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 6,
+      "source": 3088
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.steelheadex",
+      "id": ".1.3.6.1.4.1.17163.1.51",
+      "services": 6,
+      "source": 3093
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.steelfusion",
+      "id": ".1.3.6.1.4.1.17163.1.52",
+      "services": 6,
+      "source": 3095
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.whiterabbit",
+      "id": ".1.3.6.1.4.1.96.100.1000",
+      "services": 6,
+      "source": 3099
+    },
+    {
+      "description": "EFOS",
+      "expected": "layer3.edgeswitch",
+      "id": ".1.3.6.1.4.1.4413.1",
+      "services": 6,
+      "source": 3103
+    },
+    {
+      "description": "NMM Agent",
+      "expected": "layer1.bayhub",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3123
+    },
+    {
+      "description": "BayStack Hub",
+      "expected": "layer1.bayhub",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3125
+    },
+    {
+      "description": "NMM 3000 Agent",
+      "expected": "layer1.s3000",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3131
+    },
+    {
+      "description": "Catalyst 1900",
+      "expected": "layer2.c1900",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3135
+    },
+    {
+      "description": "C2950",
+      "expected": "layer2.c2900",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3139
+    },
+    {
+      "description": "WS-C4000",
+      "expected": "layer2.catalyst",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3143
+    },
+    {
+      "description": "C3550",
+      "expected": "layer3.c3550",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3147
+    },
+    {
+      "description": "Cisco CBS3ABC",
+      "expected": "layer3.c6500",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3151
+    },
+    {
+      "description": "C2970",
+      "expected": "layer3.c6500",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3155
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer2.ciscosb",
+      "id": ".1.3.6.1.4.1.9.6.1.2",
+      "services": 2,
+      "source": 3160
+    },
+    {
+      "description": "J4122B",
+      "expected": "layer2.hp4000",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3164
+    },
+    {
+      "description": "J4841A",
+      "expected": "layer3.hp9300",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3168
+    },
+    {
+      "description": "IBM Gigabit Ethernet Switch Module",
+      "expected": "layer3.dell",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3172
+    },
+    {
+      "description": "24-Port 10/100/1000 Gigabit Switch w/WebView",
+      "expected": "layer3.dell",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3176
+    },
+    {
+      "description": "MCP",
+      "expected": "layer2.centillion",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3181
+    },
+    {
+      "description": "Business Policy Switch",
+      "expected": "layer2.baystack",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3184
+    },
+    {
+      "description": "Ethernet Switch 4526",
+      "expected": "layer2.baystack",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3188
+    },
+    {
+      "description": "DataSMART",
+      "expected": "layer2.kentrox",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3194
+    },
+    {
+      "description": "Business Ethernet Switch 150",
+      "expected": "layer2.baystack",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3198
+    },
+    {
+      "description": "Access Point 222",
+      "expected": "layer2.nap222x",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3202
+    },
+    {
+      "description": "WavePOINT",
+      "expected": "layer2.orinoco",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3206
+    },
+    {
+      "description": "IOS C1100",
+      "expected": "layer2.aironet",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3210
+    },
+    {
+      "description": "Cisco BR500 Radio",
+      "expected": "layer3.aironet",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3215
+    },
+    {
+      "description": "Cisco Controller",
+      "expected": "layer2.airespace",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3219
+    },
+    {
+      "description": "Cisco IOS Software C9800-L Software",
+      "expected": "layer3.c9800",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3223
+    },
+    {
+      "description": "Nortel Networks WLAN - Security Switch",
+      "expected": "layer2.n2270",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3227
+    },
+    {
+      "description": "HP VC module",
+      "expected": "layer2.hpvc",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3232
+    },
+    {
+      "description": "8-port ADSL Module(Annex B)",
+      "expected": "layer2.zyxel_dslam",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3235
+    },
+    {
+      "description": "<<HW_REV: A; VENDOR: V; BOOTR: B; SW_REV: S; MODEL: M>>",
+      "expected": "docsiscm",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 2,
+      "source": 3240
+    },
+    {
+      "description": "Allied",
+      "expected": "layer1.allied",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 1,
+      "source": 3258
+    },
+    {
+      "description": "Asante",
+      "expected": "layer1.asante",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 1,
+      "source": 3259
+    },
+    {
+      "description": "NMM Agent",
+      "expected": "layer1.bayhub",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 1,
+      "source": 3262
+    },
+    {
+      "description": "BayStack Hub",
+      "expected": "layer1.bayhub",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 1,
+      "source": 3264
+    },
+    {
+      "description": "NMM 3000 Agent",
+      "expected": "layer1.s3000",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 1,
+      "source": 3270
+    },
+    {
+      "description": "8-port ADSL Module(Annex B)",
+      "expected": "layer2.zyxel_dslam",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3283
+    },
+    {
+      "description": "AirOS",
+      "expected": "layer3.aruba",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3287
+    },
+    {
+      "description": "AOS-W",
+      "expected": "layer3.aruba",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3291
+    },
+    {
+      "description": "Cisco PIX Security Appliance",
+      "expected": "layer3.cisco",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3295
+    },
+    {
+      "description": "Cisco Adaptive Security Appliance",
+      "expected": "layer3.ciscoasa",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3299
+    },
+    {
+      "description": "HP VC module",
+      "expected": "layer2.hpvc",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3303
+    },
+    {
+      "description": "Wireless Security Switch 2350",
+      "expected": "layer2.nwss2300",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3307
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.ciscoips",
+      "id": ".1.3.6.1.4.1.9.1.1545",
+      "services": 64,
+      "source": 3312
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.scalance",
+      "id": ".1.3.6.1.4.1.4329.6.1.2.1",
+      "services": 64,
+      "source": 3319
+    },
+    {
+      "description": "Siemens SIMATIC S7",
+      "expected": "layer3.siemens",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3325
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer3.whiterabbit",
+      "id": ".1.3.6.1.4.1.96.100.1000",
+      "services": 64,
+      "source": 3329
+    },
+    {
+      "description": "Teltonika RUT955",
+      "expected": "layer3.teltonika",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3333
+    },
+    {
+      "description": "D-Link DGS-3000",
+      "expected": "layer3.dlink",
+      "id": ".1.3.6.1.4.1.999999.1",
+      "services": 64,
+      "source": 3339
+    },
+    {
+      "description": "Fixture",
+      "expected": "layer7.synology",
+      "extra": "DSM 7",
+      "id": ".1.3.6.1.4.1.6574.1",
+      "services": 64,
+      "source": 3351
+    },
+    {
+      "description": "Onyx, Switch",
+      "expected": "layer3.onyx",
+      "id": ".1.3.6.1.4.1.33049.1.1.1.23",
+      "services": 2,
+      "source": 3370
+    },
+    {
+      "description": "Switch (1.2.3.4)",
+      "expected": "layer3.voss",
+      "id": ".1.3.6.1.4.1.1916.2",
+      "services": 2,
+      "source": 3378
+    },
+    {
+      "description": "ArubaOS Version 8.2",
+      "expected": "layer3.arubainstant",
+      "id": ".1.3.6.1.4.1.14823.1.2.3",
+      "services": 2,
+      "source": 3384
+    }
+  ],
+  "ports": {
+    "input": {
+      "alias": {
+        "10": "  ",
+        "2": "uplink"
+      },
+      "description": {
+        "10": "duplicate",
+        "11": "Port11",
+        "2": " duplicate "
+      },
+      "high": {
+        "10": 10000
+      },
+      "name": {
+        "10": "Gi10",
+        "11": "Gi11",
+        "2": "Gi2"
+      },
+      "speed": {
+        "10": 4294967295,
+        "11": 1000000000,
+        "2": 0
+      }
+    },
+    "bps": {
+      "10": 10000000000,
+      "11": 1000000000,
+      "2": 0
+    }
+  }
+}

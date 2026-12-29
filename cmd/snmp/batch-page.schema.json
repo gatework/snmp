@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gatework SNMP offline batch page v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "operation", "snapshot", "observed_at", "completion", "counts", "rows"],
+  "if": {"properties":{"operation":{"enum":["batch.read","batch.results","batch.summary"]}}},
+  "then": {"properties":{"counts":{"required":["with_values"]}}},
+  "else": {"properties":{"counts":{"not":{"required":["with_values"]}}}},
+  "properties": {
+    "version": {"const": 1},
+    "operation": {"enum": ["batch.inventory", "batch.learning", "batch.bindings", "batch.read", "batch.summary", "batch.results"]},
+    "snapshot": {"type": "string", "minLength": 1},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "completion": {"enum": ["complete", "partial", "failed"]},
+    "next": {"type": "string", "minLength": 1},
+    "counts": {
+      "type": "object", "additionalProperties": false,
+      "required": ["devices", "complete", "partial", "failed"],
+      "properties": {
+        "devices": {"type":"integer","minimum":0},
+        "complete": {"type":"integer","minimum":0},
+        "partial": {"type":"integer","minimum":0},
+        "failed": {"type":"integer","minimum":0},
+        "canceled": {"type":"integer","minimum":0},
+        "with_values": {"type":"integer","minimum":0}
+      }
+    },
+    "rows": {
+      "type": "array", "maxItems": 100,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["device", "status", "completion", "kind", "summary"],
+        "properties": {
+          "device": {"type":"string","minLength":1},
+          "platform": {"type":"string"},
+          "status": {"enum":["complete","partial","failed","canceled","not_started"]},
+          "completion": {"$ref":"#/$defs/coverage"},
+          "stage": {"type":"string"},
+          "issue": {"type":"string"},
+          "kind": {"type":"string"},
+          "name": {"type":"string"},
+          "if_index": {"type":"integer","minimum":1},
+          "mac": {"type":"string"},
+          "ip": {"type":"string"},
+          "zone": {"type":"integer","minimum":0},
+          "vlans": {"type":"array","items":{"type":"integer","minimum":0}},
+          "state": {"type":"string"},
+          "index": {"type":"string"},
+          "exact": {"type":"string"},
+          "prefix": {"type":"string"},
+          "source": {"type":"string"},
+          "source_index": {"type":"string"},
+          "derived": {"type":"boolean"},
+          "summary": {"type":"string"},
+          "attempts": {
+            "type":"array",
+            "items": {
+              "type":"object", "additionalProperties":false,
+              "required":["completion","rows"],
+              "properties":{
+                "symbol": {"type":"string"},
+                "algorithm": {"type":"string"},
+                "exact": {"type":"string"},
+                "prefix": {"type":"string"},
+                "completion": {"$ref":"#/$defs/coverage"},
+                "rows": {"type":"integer","minimum":0},
+                "fallback": {"enum":["empty","unsupported"]},
+                "no_such_instance": {"type":"boolean"},
+                "issue": {"type":"string"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "coverage": {"enum":["complete","partial","unverified","unsupported"]}
+  }
+}

@@ -1,0 +1,78 @@
+# 离线验收
+
+本地 MIB 验证环境为 darwin/arm64、Go 1.27.5。主模块关闭工作区覆盖，使用固定依赖。验证只使用合成数据、脱敏样本、本机环回代理及本地 MIB 文件。未连接真实设备，也未在设备上执行 SET。
+
+## 验收命令
+
+- `make check MIB_INPUTS=目录` 用于检查规范、依赖、lint、架构、普通与竞态测试、govulncheck、生成器、离线构建、跨包覆盖及短时模糊测试。离线脚本覆盖 linux/amd64、linux/arm64、darwin/arm64 的编译。
+- `make verify-mib-sources` 要求固定输入，缺失时失败。常规检查未传入 `MIB_INPUTS` 时明确报告未核验来源。CI 的同名独立任务负责对照原始文件。此次本地重建一致，共 524 个模块、148,466 个对象和 748 条[问题记录](mib-issues.csv)。[编译诊断](mib-diagnostics.csv)按模块分组。
+- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。本轮主模块的语句覆盖率为 84.8%。单个测试包的数字只代表该包测试触发的代码。
+- `make fuzz` 以两个 worker 运行下表的 7 个目标。默认每个目标 3 秒，仅覆盖部分输入空间。
+
+| 包 | 模糊测试 |
+| --- | --- |
+| 根包 | FuzzIndexRoundTrip |
+| internal/model | FuzzValidIndex |
+| internal/indexcodec | FuzzDecode |
+| internal/capability | FuzzIndexes |
+| internal/switching | FuzzFDBIdentity |
+| internal/driver | FuzzOID、FuzzParsePlan |
+
+## 目录校验
+
+`make verify-mib-sources MIB_INPUTS=目录` 还会使用运行时加载器直接读取 Netdisco 4.065。已核对未内置的 `ARISTA-IF-MIB::aristaIfErrDisabledReason` 的 OID、显示提示和外部 `ifIndex`。另两项观测共用 `1.0.8802.1.1.3.1.1.1.1.4`，其中 `IEEE802171-CFM-MIB::dot1agCfmStackMacAddress` 具有四段索引，`IEEE8021-SECY-MIB::secyIfTxMaxKeys` 只有一段。测试将运行时结果与内嵌目录逐项比较，并用合成模块覆盖单独、联合与反序加载。
+
+`MIB_INPUTS=目录 go test -count=1 -run TestNetdiscoRuntimeLibrary .` 已用[示例规则](arista-read.json)和合成 Arista 设备验证 `ports.disabled_reason`。索引为 `ifIndex`，端口 1 返回合成值 `link-flap`。该用例核验了本地模块从加载到业务读取的链路。
+
+## 重点回归
+
+| 约束 | 可复核的测试 |
+| --- | --- |
+| 按设备完成顺序交付、按输入顺序对账、并发边界、超时与消费失败 | [batch_test.go](../batch_test.go) |
+| 数字 OID、限定符号、歧义、精确实例和前缀范围 | [method_binding_test.go](../method_binding_test.go) |
+| 混合请求缺失身份、回退原因、相同对象不同索引及读取中断 | [method_result_test.go](../method_result_test.go) |
+| 离线批量命令、派生值、完成数与有值数、跨页筛选约束、MCP 结果授权 | [cmd/snmp/batch_test.go](../cmd/snmp/batch_test.go) |
+| 单目标连接、3 个识别字段、9 个环回选源场景及预算耗尽、取消、缺失 | [vendor_open_test.go](../vendor_open_test.go) |
+| 产品目录识别、层级缺失、OEM、系列冲突、245 个身份样本 | [read_test.go](../internal/identify/read_test.go) |
+| 发现视图、厂商及型号规则、交换上下文、跨视图隔离、失败后的变更保护 | [platform_test.go](../platform_test.go) |
+| 厂商资产归一、Fortinet 系列版本选源 | [strategy_test.go](../internal/inventory/strategy_test.go) |
+| 原始 MIB、同名选源、索引隔离与模块清单 | [load_test.go](../internal/mibcompile/load_test.go)、[modules_test.go](../internal/schema/modules_test.go) |
+| 模板冲突、映射与回退、原生前缀、空 IMPLIED | [profile_test.go](../internal/profile/profile_test.go)、[dynamic_test.go](../internal/query/dynamic_test.go) |
+| 新模块、双工选源、视图隔离与接入证据 | [methods_test.go](../methods_test.go) |
+| 方法筛选、索引及 MCP 发布范围 | [methods_test.go](../cmd/snmp/methods_test.go) |
+| 同轮去重、断开连接后查询、跨作用域隔离、同 IP 多个位置 | [collection_test.go](../collection_test.go) |
+| 结果白名单、超长记录、并发快照、游标约束 | [results_test.go](../results_test.go) |
+| 离线操作、MCP 参数约束、刷新与分页 | [cli_test.go](../cmd/snmp/cli_test.go)、[mcp_test.go](../cmd/snmp/mcp_test.go) |
+| v4 必需效果、目标复核、RapidCity 删除前检查与独立对账 | [resolution_test.go](../internal/change/resolution_test.go) |
+| 当前视图与旧视图隔离，关闭后撤销借用 | [device_test.go](../device_test.go)、[scope_test.go](../scope_test.go) |
+| 预算与缓存生命周期、借用读连接 | [operation_test.go](../internal/collect/operation_test.go)、[session_test.go](../internal/driver/session_test.go) |
+| 跨读取器请求与字节限制、作用域归属、混合错误 | [session_test.go](../internal/driver/session_test.go)、[scope_test.go](../scope_test.go)、[projection_test.go](../internal/driver/projection_test.go) |
+| 多来源 ARP/ND、Zone、FDB 学习状态、终端证据 | [bindings_test.go](../internal/driver/bindings_test.go)、[bridge_test.go](../internal/driver/bridge_test.go)、[evidence_test.go](../internal/endpoint/evidence_test.go) |
+| 245 个身份样本、端口速率、复合索引与缺失状态 | [observations_test.go](../internal/driver/observations_test.go)、[index_test.go](../internal/query/index_test.go) |
+| 端口关系、STP 防护、MST、FDB 0 与未知 | [ports_test.go](../ports_test.go)、[switching_test.go](../switching_test.go)、[领域测试](../internal/switching/switching_test.go) |
+| VRF 成员不全、归属冲突、上下文隔离 | [vrf_test.go](../internal/driver/vrf_test.go)、[routing_test.go](../routing_test.go) |
+| 设备部件实体键、主控与私有目录 | [components_test.go](../internal/driver/components_test.go)、[optional_inventory_test.go](../internal/driver/optional_inventory_test.go) |
+| 多 AP 上联、二进制 SSID、无线统计 | [wireless_test.go](../wireless_test.go)、[optional_wireless_test.go](../internal/driver/optional_wireless_test.go) |
+| 计划导入、映射复查、介质前后置条件和失败核验 | [changes_view_test.go](../changes_view_test.go)、[change_target_test.go](../internal/driver/change_target_test.go)、[target_test.go](../internal/change/target_test.go) |
+
+## 采集基准
+
+在 Apple M5 上使用 `-benchmem -benchtime=300ms -count=1` 记录一次本地基线。[BenchmarkReadLeaf](../internal/query/dynamic_test.go) 的三种读取使用同一份 FDB 回放，测试同时核对结果行数。
+
+| 读取范围 | 行数 | 每次耗时 | 每次分配字节 |
+| --- | ---: | ---: | ---: |
+| 整列 | 1,024 | 345 µs | 395,471 |
+| 一个 FDB 前缀 | 32 | 14.0 µs | 15,570 |
+| 精确实例 | 1 | 1.63 µs | 2,864 |
+
+同样的基准参数下，[BenchmarkBatchCollect](../batch_test.go) 对 64 台合成设备各读取一次 `sysName` 并交付结果，每批约 733 µs、672,205 字节。[BenchmarkMethodJoin](../method_result_test.go) 将 768 条 Cisco Stack 端口记录关联到接口索引并核对来源，每轮约 1.69 ms、1,434,730 字节。
+
+`BenchmarkPortSnapshot` 采集 48 和 2,048 个接口时均调用 21 次 `Reader.Walk`，快照内按接口查找均为零分配。`BenchmarkSharedFDB` 中 5 万条 MAC 在 1 个及 4,094 个 VLAN 共享 FDB 时，每次分别分配约 13.4 MB 和 14.2 MB。运行方式见[工程检查](../tools/README.md)。合成读取器的遍历次数和耗时不能外推生产网络的报文数量与延迟。
+
+## 命令与工具
+
+独立验证使用 `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3，按 Draft 2020-12 启用格式断言。14 个[单设备离线操作](collection.md)的实际 JSON 输出符合 [ResultPage v1](../result-page.schema.json)。另有 11 个批量 CLI 页面和 2 个 MCP 结果页面通过 [Batch Page v1](../cmd/snmp/batch-page.schema.json) 校验。MCP 测试覆盖初始化、工具发现、同一快照翻页、授权版本变更、方法授权及输入限制。
+
+## 已知边界
+
+资产、无线、交换和路由等领域根据原生驱动及只读规则选择数据源。当前未对每款硬件、固件、访问控制视图做实机验收。可选的 19 个私有来源依赖额外目录，范围列在[设计说明](design.md)。合成扩展只验证目录路由和返回状态。项目不承诺原 Perl 方法覆盖率或旧输出格式。

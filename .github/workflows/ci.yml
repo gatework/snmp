@@ -1,0 +1,53 @@
+name: Go
+on:
+  push:
+    branches: ['**']
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: go-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+env:
+  GOWORK: 'off'
+  GOFLAGS: '-mod=readonly'
+  GOTOOLCHAIN: local
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+      - run: make check
+  verify-mib-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: internal/cmd/mibgen/go.sum
+      - name: Check out pinned Netdisco MIBs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: netdisco/netdisco-mibs
+          ref: 1dff2274ce5b6bf89524642cb367961550a272ed
+          path: .artifacts/snmp-mibs-4065
+          persist-credentials: false
+      - name: Fetch locked supplemental MIBs
+        run: sh tools/fetch-mib-supplements.sh .artifacts
+      - run: make verify-mib-sources MIB_INPUTS=.artifacts

@@ -1,0 +1,401 @@
+[
+   {
+      "class" : "layer1.cyclades",
+      "expected" : {
+         "ps1_status" : "statePowerOn",
+         "ps2_status" : "powerOFF"
+      },
+      "inputs" : {
+         "acs8k_ps2_status" : {
+            "" : null
+         },
+         "acs_ps1_status" : {
+            "" : "statePowerOn"
+         },
+         "acs_ps2_status" : {
+            "" : null
+         },
+         "cy5k_ps2_status" : {
+            "" : "powerOFF"
+         }
+      }
+   },
+   {
+      "class" : "layer2.aironet",
+      "expected" : {
+         "ps1_status" : "14.85W (full)"
+      },
+      "inputs" : {
+         "cpoePdCurrentPowerLevel" : {
+            "" : "2"
+         },
+         "cpoePdSupportedPower" : {
+            "2" : "14850"
+         },
+         "cpoePdSupportedPowerMode" : {
+            "2" : "full"
+         }
+      }
+   },
+   {
+      "class" : "layer2.hp",
+      "expected" : {
+         "fan" : "warning",
+         "ps1_status" : "good",
+         "ps2_status" : "bad"
+      },
+      "inputs" : {
+         "hp_s_name" : {
+            "1" : "Rack fans",
+            "2" : "Power Supply Sensor",
+            "3" : "Redundant PS"
+         },
+         "hp_s_oid" : {
+            "1" : "1.3.6.1.4.1.11.2.3.7.11.174.9",
+            "2" : "1.3.6.1.4.1.11.2.3.7.8.7.59",
+            "3" : "1.3.6.1.4.1.11.2.3.7.8.7.59"
+         },
+         "hp_s_status" : {
+            "1" : "warning",
+            "2" : "good",
+            "3" : "bad"
+         }
+      }
+   },
+   {
+      "class" : "layer2.hp4000",
+      "expected" : {
+         "fan" : "warning",
+         "ps1_status" : "good",
+         "ps2_status" : "bad"
+      },
+      "inputs" : {
+         "hp_s_name" : {
+            "1" : "Rack fans",
+            "2" : "Power Supply Sensor",
+            "3" : "Redundant PS"
+         },
+         "hp_s_oid" : {
+            "1" : "1.3.6.1.4.1.11.2.3.7.11.174.9",
+            "2" : "1.3.6.1.4.1.11.2.3.7.8.7.59",
+            "3" : "1.3.6.1.4.1.11.2.3.7.8.7.59"
+         },
+         "hp_s_status" : {
+            "1" : "warning",
+            "2" : "good",
+            "3" : "bad"
+         }
+      }
+   },
+   {
+      "class" : "layer3.alcatellucent",
+      "expected" : {
+         "ps1_status" : "up",
+         "ps1_type" : "B",
+         "ps2_status" : "down",
+         "ps2_type" : "A"
+      },
+      "inputs" : {
+         "alu_chas_oper_status" : {
+            "10" : "up",
+            "2" : "down"
+         },
+         "e_class" : {
+            "1" : "chassis",
+            "10" : "powerSupply",
+            "2" : "powerSupply"
+         },
+         "e_descr" : {
+            "10" : "B",
+            "2" : "A"
+         }
+      }
+   },
+   {
+      "class" : "layer3.alteonad",
+      "expected" : {
+         "ps1_status" : "ok",
+         "ps2_status" : "failed"
+      },
+      "inputs" : {
+         "new_ps_stat" : {
+            "" : "secondPowerSupplyFailed"
+         },
+         "old_ps1_stat" : {
+            "" : "ok"
+         },
+         "old_ps2_stat" : {
+            "" : null
+         }
+      }
+   },
+   {
+      "class" : "layer3.altiga",
+      "expected" : {
+         "fan" : "Fan 1: OK, Fan 2: FAIL, Fan 3: OK",
+         "ps1_status" : "3V: FAIL, 5V: OK",
+         "ps2_status" : "3V: OK, 5V: OK"
+      },
+      "inputs" : {
+         "fan1_alarm" : {
+            "" : "false"
+         },
+         "fan2_alarm" : {
+            "" : "true"
+         },
+         "fan3_alarm" : {
+            "" : "false"
+         },
+         "ps1_3v_alarm" : {
+            "" : "true"
+         },
+         "ps1_5v_alarm" : {
+            "" : "false"
+         },
+         "ps2_3v_alarm" : {
+            "" : "false"
+         },
+         "ps2_5v_alarm" : {
+            "" : "false"
+         }
+      }
+   },
+   {
+      "class" : "layer3.arubacx",
+      "expected" : {
+         "fan" : "A: n/a, B: ok"
+      },
+      "inputs" : {
+         "fan_names" : {
+            "1.1.10" : "A",
+            "1.1.2" : "B"
+         },
+         "fan_states" : {
+            "1.1.2" : "ok"
+         }
+      }
+   },
+   {
+      "class" : "layer3.c4000",
+      "expected" : {
+         "fan" : "F2: normal, F10: critical"
+      },
+      "inputs" : {
+         "fan_descr" : {
+            "10" : "F10",
+            "2" : "F2"
+         },
+         "fan_state" : {
+            "10" : "critical",
+            "2" : "normal"
+         }
+      }
+   },
+   {
+      "class" : "layer3.ciena",
+      "expected" : {
+         "fan" : "fixed fan 2 failed.",
+         "ps1_status" : "online",
+         "ps1_type" : "ac",
+         "ps2_status" : "faulted",
+         "ps2_type" : "dc"
+      },
+      "inputs" : {
+         "fan_name" : {
+            "2" : "2"
+         },
+         "fan_status" : {
+            "1" : "ok",
+            "2" : "failure"
+         },
+         "fan_type" : {
+            "2" : "fixed"
+         },
+         "ps_status" : {
+            "1" : "online",
+            "2" : "faulted"
+         },
+         "ps_type" : {
+            "1" : "ac",
+            "2" : "dc"
+         }
+      }
+   },
+   {
+      "class" : "layer3.dell",
+      "expected" : {
+         "fan" : "Left: warning",
+         "ps1_status" : "critical",
+         "ps1_type" : "dc",
+         "ps2_status" : "normal",
+         "ps2_type" : "ac"
+      },
+      "inputs" : {
+         "dell_fan_desc" : {
+            "1" : "Left",
+            "2" : "Right"
+         },
+         "dell_fan_state" : {
+            "1" : "warning",
+            "2" : "normal"
+         },
+         "dell_os10_fan_ent" : {},
+         "dell_os10_fan_slot" : {},
+         "dell_os10_fan_state" : {},
+         "dell_pwr_src" : {
+            "10" : "dc",
+            "2" : "ac"
+         },
+         "dell_pwr_state" : {
+            "10" : "critical",
+            "2" : "normal"
+         }
+      }
+   },
+   {
+      "class" : "layer3.dell",
+      "expected" : {
+         "fan" : "fanTray_3: down, 1 fans OK"
+      },
+      "inputs" : {
+         "dell_fan_desc" : {},
+         "dell_fan_state" : {},
+         "dell_os10_fan_ent" : {
+            "1" : "fanTray"
+         },
+         "dell_os10_fan_slot" : {
+            "1" : "3"
+         },
+         "dell_os10_fan_state" : {
+            "1" : "down"
+         }
+      }
+   },
+   {
+      "class" : "layer3.extreme",
+      "expected" : {
+         "fan" : "2: OK, 10: Not OK",
+         "ps1_status" : "OK",
+         "ps2_status" : "Not Present"
+      },
+      "inputs" : {
+         "fan_state" : {
+            "10" : "false",
+            "2" : "true"
+         },
+         "ps1_status_new" : {
+            "" : "presentOK"
+         },
+         "ps2_status_new" : {
+            "" : null
+         },
+         "ps2_status_old" : {
+            "" : "notPresent"
+         }
+      }
+   },
+   {
+      "class" : "layer3.f5",
+      "expected" : {
+         "fan" : "2: good, 10: bad"
+      },
+      "inputs" : {
+         "fan_state" : {
+            "10" : "bad",
+            "2" : "good"
+         }
+      }
+   },
+   {
+      "class" : "layer3.huawei",
+      "expected" : {
+         "fan" : "Slot 1,Fan 2: abnormal",
+         "ps1_status" : "main: supply, Slot 2,PS 1: notSupply",
+         "ps2_status" : "Slot 1,PS 2: sleep"
+      },
+      "inputs" : {
+         "hw_fan_descr" : {},
+         "hw_fan_state" : {
+            "1.2" : "abnormal",
+            "1.3" : "normal"
+         },
+         "hw_pwr_descr" : {
+            "1.1" : "main"
+         },
+         "hw_pwr_state" : {
+            "1.1" : "supply",
+            "1.2" : "sleep",
+            "2.1" : "notSupply"
+         }
+      }
+   },
+   {
+      "class" : "layer3.lantronix",
+      "expected" : {
+         "ps1_status" : "up",
+         "ps2_status" : "notInstalled"
+      },
+      "inputs" : {
+         "slc_psu_a_status" : {
+            "" : "up"
+         },
+         "slc_psu_b_status" : {
+            "" : "notInstalled"
+         }
+      }
+   },
+   {
+      "class" : "layer3.mikrotik",
+      "expected" : {
+         "fan" : "ok, fan10 0 rpm, fan2 123 rpm",
+         "ps1_status" : "ok",
+         "ps2_status" : "no-input"
+      },
+      "inputs" : {
+         "mt_backup_psu_state" : {
+            "" : null
+         },
+         "mt_fan1_speed" : {
+            "" : null
+         },
+         "mt_fan2_speed" : {
+            "" : null
+         },
+         "mt_gauge_name" : {
+            "1" : "fan-state",
+            "2" : "fan2-speed",
+            "3" : "fan10-speed",
+            "4" : "psu2-state"
+         },
+         "mt_gauge_value" : {
+            "1" : "0",
+            "2" : "123",
+            "3" : "0",
+            "4" : "4"
+         },
+         "mt_psu_state" : {
+            "" : "true"
+         }
+      }
+   },
+   {
+      "class" : "layer3.timetra",
+      "expected" : {
+         "fan" : "Fan 2, Chassis 1: Failed",
+         "ps1_status" : "Chassis 1 PS 1: Ok",
+         "ps2_status" : "Chassis 1 PS 2: NotEquipped"
+      },
+      "inputs" : {
+         "tmnx_fan_state" : {
+            "1.1" : "deviceStateOk",
+            "1.2" : "deviceStateFailed"
+         },
+         "tmnx_ps1_state" : {
+            "1.1" : "deviceStateOk"
+         },
+         "tmnx_ps2_state" : {
+            "1.2" : "deviceNotEquipped"
+         }
+      }
+   }
+]
