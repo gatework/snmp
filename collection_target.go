@@ -7,7 +7,7 @@ import (
 )
 
 func (q CollectionQuery) domains() bool {
-	return q.Inventory != nil || q.Ports != nil || q.Learning != nil || q.Bindings != nil || q.Endpoints != nil
+	return q.Counters != nil || q.Inventory != nil || q.Ports != nil || q.Learning != nil || q.Bindings != nil || q.Endpoints != nil
 }
 
 func (q CollectionQuery) empty() bool {
@@ -31,6 +31,13 @@ func (q CollectionQuery) directOnly() bool {
 // Validate transport-independent structure before dispatching any work.
 // Definition and INDEX validity can differ between devices.
 func validateCollectionQuery(q CollectionQuery) error {
+	if q.Counters != nil {
+		for _, id := range q.Counters.Interfaces {
+			if id == 0 || id > 2147483647 {
+				return ErrMalformed
+			}
+		}
+	}
 	requested := make(map[MethodQuery]bool, len(q.Methods))
 	for _, m := range q.Methods {
 		if requested[m] || !validMethodQuery(m) {
@@ -66,7 +73,7 @@ func (c *Client) collectTarget(ctx context.Context, q CollectionQuery) (*Collect
 }
 
 func (d *Device) blockedTarget(ctx context.Context, q CollectionQuery, err error) *CollectionSnapshot {
-	s := &CollectionSnapshot{scope: d.scope, protocol: d.ProtocolContext()}
+	s := d.newCollectionSnapshot()
 	s.blockDomains(q, err)
 	s.collectMethods(ctx, d, q.Methods, MethodIdentity, err)
 	for _, scope := range q.Scopes {
@@ -77,7 +84,7 @@ func (d *Device) blockedTarget(ctx context.Context, q CollectionQuery, err error
 }
 
 func (d *Device) blockedScope(ctx context.Context, q CollectionQuery, scope Scope, stage MethodStage, err error) *CollectionSnapshot {
-	s := &CollectionSnapshot{scope: scope, coverage: []Coverage{{Domain: "scope", Scope: scope, Err: err}}}
+	s := &CollectionSnapshot{device: d.engine.DeviceID, scope: scope, coverage: []Coverage{{Domain: "scope", Scope: scope, Err: err}}}
 	s.collectMethods(ctx, d, q.Methods, stage, err)
 	return s
 }
@@ -88,7 +95,7 @@ func (s *CollectionSnapshot) blockDomains(q CollectionQuery, err error) {
 		name      string
 		requested bool
 	}{
-		{"inventory", q.Inventory != nil}, {"ports", q.Ports != nil}, {"learning", q.Learning != nil},
+		{"counters", q.Counters != nil}, {"inventory", q.Inventory != nil}, {"ports", q.Ports != nil}, {"learning", q.Learning != nil},
 		{"bindings", q.Bindings != nil}, {"endpoints", q.Endpoints != nil},
 	} {
 		if domain.requested {

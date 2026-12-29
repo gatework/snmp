@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs":{
+    "guard":{
+      "type":"object","additionalProperties":false,
+      "required":["identity","completion"],
+      "properties":{
+        "identity":{"enum":["stable","changed","unknown","missing"]},
+        "completion":{"enum":["complete","partial","unverified","unsupported"]},
+        "start_uptime":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},
+        "end_uptime":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},
+        "start_discontinuity":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},
+        "end_discontinuity":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"}
+      }
+    }
+  },
+  "title": "Gatework SNMP result page v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version","operation","device","snapshot","observed_at","completion","rows","issues"],
+  "properties": {
+    "version": {"const": 2},
+    "operation": {"enum": ["device.inventory","device.collect","mac.list","binding.list","node.locate","port.observe","port.issues","port.counters","port.rates","plan.review","change.preview","mib.inspect","method.list","method.describe","method.check","method.read"]},
+    "device": {"type": "string","minLength": 1},
+    "snapshot": {"type": "string","minLength": 1},
+    "observed_at": {"type": "string","format": "date-time"},
+    "scope": {"enum": ["vlan","vrf","mst"]},
+    "scope_name": {"type": "string"},
+    "completion": {"enum": ["complete","partial","unsupported","unverified"]},
+    "issues": {"type": "array","items":{"type":"string"}},
+    "next": {"type": "string","minLength": 1},
+    "rows": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind","summary"],
+        "properties": {
+          "kind": {"enum": ["coverage","device","entity","component","port","neighbor","forwarding","binding","location","candidate","wireless","plan","intent","session","role","access_point","radio","mib","method","value","counter","rate"]},
+          "name": {"type":"string"},
+          "if_index": {"type":"integer","minimum":1,"maximum":2147483647},
+          "mac": {"type":"string","pattern":"^([0-9a-f]{2}:){5}[0-9a-f]{2}$"},
+          "ip": {"type":"string"},
+          "zone": {"type":"integer","minimum":0,"maximum":4294967295},
+          "source": {"type":"string"},
+          "index": {"type":"string"},
+          "vlans": {"type":"array","items":{"type":"integer","minimum":0,"maximum":2147483647}},
+          "state": {"type":"string"},
+          "evidence": {"type":"array","items":{"type":"string"}},
+          "barriers": {"type":"array","items":{"type":"string"}},
+          "exact": {"type":"string"},
+          "prefix": {"type":"string"},
+          "lldpv2_agent": {"type":"integer","minimum":0,"maximum":4294967295},
+          "nearest_bridge": {"type":"boolean"},
+          "source_index": {"type":"string"},
+          "derived": {"type":"boolean"},
+          "trust": {"enum":["trusted","untrusted"]},
+          "status":{"enum":["complete","partial","failed","canceled","not_started"]},
+          "completion":{"enum":["complete","partial","unverified","unsupported"]},
+          "stage": {"type":"string"},
+          "issue": {"type":"string"},
+          "inputs": {
+            "type":"array",
+            "items":{
+              "type":"object","additionalProperties":false,
+              "required":["symbol","state"],
+              "properties":{
+                "symbol":{"type":"string"},
+                "index":{"type":"string"},
+                "state":{"type":"string"}
+              }
+            }
+          },
+          "catalog_version": {"type":"string"},
+          "rules_version": {"type":"string"},
+          "attempts": {
+            "type":"array",
+            "items": {
+              "type":"object", "additionalProperties":false,
+              "required":["completion","rows"],
+              "properties":{
+                "symbol": {"type":"string"},
+                "algorithm": {"type":"string"},
+                "exact": {"type":"string"},
+                "prefix": {"type":"string"},
+                "completion": {"enum":["complete","partial","unverified","unsupported"]},
+                "rows": {"type":"integer","minimum":0},
+                "fallback": {"enum":["empty","unsupported"]},
+                "no_such_instance": {"type":"boolean"},
+                "issue": {"type":"string"}
+              }
+            }
+          },
+          "counter": {
+            "type":"object", "additionalProperties":false,
+            "required":["started_at","ended_at"],
+            "properties":{
+              "state":{"type":"string"},
+              "completion":{"enum":["complete","partial","unverified","unsupported"]},
+              "previous_state":{"type":"string"},
+              "previous_completion":{"enum":["complete","partial","unverified","unsupported"]},
+              "guard":{"$ref":"#/$defs/guard"},
+              "previous_guard":{"$ref":"#/$defs/guard"},
+              "identity_match":{"type":"boolean"},
+              "max_bits_per_second":{"type":"string","pattern":"^[1-9][0-9]*$"},
+              "max_events_per_second":{"type":"string","pattern":"^[1-9][0-9]*$"},
+              "min_interval_seconds":{"type":"number"},
+              "max_interval_seconds":{"type":"number"},
+              "started_at":{"type":"string","format":"date-time"},
+              "ended_at":{"type":"string","format":"date-time"},
+              "width":{"enum":[32,64]},
+              "value":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},
+              "previous_start":{"type":"string","format":"date-time"},
+              "previous_end":{"type":"string","format":"date-time"},
+              "previous_width":{"enum":[32,64]},
+              "previous_value":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},
+              "previous_source":{"type":"string"},
+              "delta":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},
+              "interval_seconds":{"type":"number"},
+              "per_second":{"type":"number","minimum":0},
+              "bits_per_second":{"type":"number","minimum":0},
+              "reason":{"type":"string"}
+            }
+          },
+          "summary": {"type":"string"}
+        }
+      }
+    }
+  }
+}

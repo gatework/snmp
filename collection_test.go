@@ -14,6 +14,7 @@ import (
 func endpointReader() *snapshotReader {
 	r := newSnapshotReader(2)
 	r.tables[remoteChassis] = nil
+	r.tables[destMAC] = []snapshotCell{{"1", octets(nearestMAC)}}
 	r.tables["1.3.6.1.2.1.2.2.1.8"] = []snapshotCell{{"1", integer(1)}, {"2", integer(1)}}
 	r.tables["1.3.6.1.2.1.2.2.1.6"] = []snapshotCell{{"1", octets("abcdef")}}
 	r.tables["1.3.6.1.2.1.17.7.1.2.2.1.3"] = []snapshotCell{{"7.0.1.2.3.0.1", integer(3)}, {"7.0.1.2.3.0.2", integer(3)}}

@@ -25,22 +25,37 @@ func publishedMethods(leavesOnly bool) []string {
 	return names
 }
 
-func (s *service) methodPage(ctx context.Context, op string, a arguments) (snmp.ResultPage, error) {
+func (s *service) methodReport(ctx context.Context, op string, a arguments, version int) (snmp.Report, error) {
 	d := s.client.Device()
+	filter := fmt.Sprintf("%t/%q/%q/%q/%q", a.tool, a.Name, a.Symbol, a.Index, a.Prefix)
+	if op == "method.read" {
+		return readMethodReport(ctx, d, a, filter, version)
+	}
 	result, err := methodRows(ctx, d, op, a)
 	if err != nil {
-		return snmp.ResultPage{}, err
+		return snmp.Report{}, err
 	}
-	// Only the offline fixture has a fixed observation time and revision.
-	// Live hosts must page a retained result rather than repeat a read.
-	filter := fmt.Sprintf("%t/%q/%q/%q/%q", a.tool, a.Name, a.Symbol, a.Index, a.Prefix)
-	report := snmp.MethodReport(op, filter, result.ObservedAt, result.Completion, result.Data)
-	snapshot := fmt.Sprintf("fixture-v1-%d-%s", s.revision, d.Catalog().Version())
-	page, err := report.Page(snmp.PageRequest{Device: defaultDevice, Snapshot: snapshot, Limit: a.Limit, Cursor: a.Cursor})
-	if err == nil && result.Completion != snmp.Complete {
-		page.Issues = append(page.Issues, "method_"+page.Completion)
+	return snmp.MethodReport(op, filter, result.ObservedAt, result.Completion, result.Data), nil
+}
+
+// Single and batch reads use the same selector, source evidence and projection.
+func readMethodReport(ctx context.Context, d *snmp.Device, a arguments, filter string, version int) (snmp.Report, error) {
+	query := snmp.MethodQuery{Name: a.Name, Exact: a.Index, Prefix: a.Prefix}
+	snapshot, err := d.Collect(ctx, snmp.CollectionQuery{Methods: []snmp.MethodQuery{query}})
+	if snapshot == nil {
+		return snmp.Report{}, methodFailure(err, snmp.Unverified)
 	}
-	return page, err
+	for m := range snapshot.MethodResults() {
+		if err := methodFailure(m.Err, m.Sample.Completion); err != nil {
+			return snmp.Report{}, err
+		}
+		rows := m.Project(valueText)
+		if version == 1 && len(m.Sample.Data) == 0 {
+			rows = nil
+		}
+		return snmp.EvidenceReport("method.read", filter, m.Sample.ObservedAt, m.Sample.Completion, rows), nil
+	}
+	return snmp.Report{}, errors.New("missing method observation")
 }
 
 func methodRows(ctx context.Context, d *snmp.Device, op string, a arguments) (snmp.Sample[[]snmp.ResultRow], error) {
@@ -94,46 +109,10 @@ func methodRows(ctx context.Context, d *snmp.Device, op string, a arguments) (sn
 		r.ObservedAt = demoReader{}.SnapshotTime()
 		r.Completion = check.Completion
 		r.Data = []snmp.ResultRow{{Kind: "method", Name: a.Name, Summary: fmt.Sprintf("observed=%t rows=%d", check.Observed, check.Rows)}}
-	case "method.read":
-		return readMethod(ctx, m, a)
 	default:
 		return r, errors.New("unknown operation")
 	}
 	return r, methodFailure(err, r.Completion)
-}
-
-func readMethod(ctx context.Context, m snmp.Method, a arguments) (snmp.Sample[[]snmp.ResultRow], error) {
-	var data snmp.Sample[[]snmp.MethodRow]
-	var err error
-	switch {
-	case a.Index != "":
-		data, err = m.At(ctx, a.Index)
-	case a.Prefix != "":
-		data, err = m.Prefix(ctx, a.Prefix)
-	default:
-		data, err = m.Read(ctx)
-	}
-	out := snmp.Sample[[]snmp.ResultRow]{Completion: data.Completion, ObservedAt: data.ObservedAt}
-	for _, v := range data.Data {
-		out.Data = append(out.Data, methodValueRow(a.Name, v))
-	}
-	return out, methodFailure(err, out.Completion)
-}
-
-func methodValueRow(name string, v snmp.MethodRow) snmp.ResultRow {
-	row := snmp.ResultRow{Kind: "value", Name: name, Index: v.Index, Source: v.Symbol}
-	switch v.Value.State {
-	case snmp.Present:
-		row.State = "present"
-		row.Summary = valueText(v.Value.Value)
-	case snmp.Unknown:
-		row.State = "unknown"
-	case snmp.Invalid:
-		row.State = "invalid"
-	case snmp.Absent:
-		row.State = "absent"
-	}
-	return row
 }
 
 // Keep incomplete observations, but suppress implementation and transport

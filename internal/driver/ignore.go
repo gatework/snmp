@@ -85,7 +85,7 @@ func (c *Client) applyIgnore(ctx context.Context, ports Sample[[]Interface], err
 	if r.typeName != "" || r.source == "i_type" {
 		dir := c.Directory
 		obj, _ := dir.Lookup(ifType)
-		types, te := query.ReadColumn(ctx, c.reader, dir, query.Column[uint32]{Symbol: ifType, Decode: unsigned32})
+		types, te := query.ReadColumn(ctx, c.reader, dir, typedColumn(dir, ifType, unsigned32))
 		for k, t := range types.Data {
 			idx, e := ParseIfIndex(k)
 			if e != nil || t.State != Present {

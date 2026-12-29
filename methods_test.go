@@ -111,6 +111,22 @@ func TestRuntimeLibrary(t *testing.T) {
 	if err != nil || len(ports.Data) != 1 || ports.Data[0].Name.Value != "eth1" {
 		t.Fatal(err, ports)
 	}
+	snapshot, err := d.Ports().Snapshot(t.Context(), snmp.PortQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := snapshot.Data.LookupKey("eth1")
+	if len(keys.Data) != 1 || !slices.Equal(keys.Data[0].Sources, []snmp.Symbol{"IF-MIB::ifDescr"}) {
+		t.Fatal(keys)
+	}
+	evidence := []snmp.PortSource{{Symbol: "IF-MIB::ifDescr", SourceIndex: "1"}}
+	if !slices.Equal(keys.Data[0].Evidence, evidence) {
+		t.Fatal(keys)
+	}
+	keys.Data[0].Evidence[0].SourceIndex = "2"
+	if !slices.Equal(snapshot.Data.LookupKey("eth1").Data[0].Evidence, evidence) {
+		t.Fatal("port evidence mutated")
+	}
 	after, err := c.Discover(t.Context(), snmp.Evidence{Firmware: "8"})
 	if err != nil {
 		t.Fatal(err)
@@ -218,6 +234,27 @@ func TestExternalEvidenceCannotConfirm(t *testing.T) {
 	ip := s.Endpoints().LookupIP(netip.MustParseAddr("192.0.2.1"))
 	if len(ip.Locations) != 1 || ip.Confirmed.State == snmp.Present || ip.Locations[0].Confirmed.State == snmp.Present {
 		t.Fatal(ip)
+	}
+	if !slices.Contains(ip.Reasons, snmp.ReasonUntrustedSource) || slices.Contains(ip.Reasons, snmp.ReasonIncomplete) {
+		t.Fatal(ip.Reasons)
+	}
+	status := snmp.Unverified
+	for c := range s.Coverage() {
+		if c.Domain == "endpoints" {
+			status = c.Completion
+		}
+	}
+	if status != snmp.Complete {
+		t.Fatal(status)
+	}
+	r.partial = "1.3.6.1.2.1.2.2.1.8"
+	partial, err := d.Collect(t.Context(), snmp.CollectionQuery{Endpoints: &snmp.EndpointQuery{}})
+	if !errors.Is(err, snmp.ErrIncomplete) {
+		t.Fatal(err)
+	}
+	ip = partial.Endpoints().LookupIP(netip.MustParseAddr("192.0.2.1"))
+	if !slices.Contains(ip.Reasons, snmp.ReasonUntrustedSource) || !slices.Contains(ip.Reasons, snmp.ReasonIncomplete) {
+		t.Fatal(ip.Reasons)
 	}
 }
 
@@ -344,6 +381,7 @@ func TestC1300MAUDuplex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	r.tables[mauStatus] = []snapshotCell{{"1.3", integer(3)}}
 	r.tables[root] = []snapshotCell{{"1.3", snmp.Value{Kind: snmp.ObjectID, OID: ".1.3.6.1.2.1.26.4.16"}}}
 	d, err := openClient(t, r).Discover(t.Context())
 	if err != nil || d.Profile().Driver != "layer3.c1300" {

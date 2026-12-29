@@ -8,7 +8,6 @@ import (
 	"errors"
 	"maps"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/gatework/snmp/internal/model"
@@ -110,6 +109,22 @@ func (c *Client) Business(name string) (profile.Descriptor, error) {
 	return profile.Descriptor{Name: name, Rule: "native", Origin: "native", Schema: typ, Sources: []profile.Source{{Algorithm: name}}}, nil
 }
 
+// SourceSymbols describes the fixed candidate objects known before I/O.
+// Composite projections with runtime-dependent tables record actual reads
+// separately in MethodAttempt.
+func SourceSymbols(src profile.Source) []Symbol {
+	if src.Algorithm == "ports.mau_duplex" {
+		return []Symbol{mauActiveType, mauStatus}
+	}
+	if src.Algorithm != "" {
+		return nil
+	}
+	if src.IndexBy != "" {
+		return []Symbol{src.Symbol, src.IndexBy}
+	}
+	return []Symbol{src.Symbol}
+}
+
 // ReadBusiness runs the selected implementation, sharing a single budget.
 func (c *Client) ReadBusiness(ctx context.Context, name string, sel query.Selection) (Sample[[]profile.Row], error) {
 	return c.MethodReader(nil).ReadBusiness(ctx, name, sel)
@@ -169,25 +184,6 @@ func methodText(f Field[string]) Field[Value] {
 	return out
 }
 
-func (r MethodReader) mauDuplex(ctx context.Context, sel query.Selection) (Sample[[]profile.Row], error) {
-	if err := checkAlgorithmSelection("ports.mau_duplex", sel); err != nil {
-		return Sample[[]profile.Row]{}, err
-	}
-	col, err := r.source(ctx, mauActiveType, query.Selection{Prefix: sel.Exact})
-	out := Sample[[]profile.Row]{ObservedAt: col.ObservedAt, Completion: col.Completion}
-	for _, k := range SortedIndices(col.Data) {
-		raw := col.Data[k]
-		idx, _, _ := strings.Cut(string(k), ".")
-		value := Field[string]{State: raw.State}
-		if raw.State == Present {
-			d := ports.Type(profile.Normalize(raw, ObjectID).Value.OID).Duplex
-			value = Field[string]{State: d.State, Value: string(d.Value)}
-		}
-		out.Data = append(out.Data, profile.Row{Index: Index(idx), SourceIndex: k, Symbol: mauActiveType, Raw: raw, Value: methodText(value)})
-	}
-	return out, err
-}
-
 // A business candidate may need its driver's guard. A direct MIB read
 // cannot silently authorize that guard, even under an alias for the root.
 func (r MethodReader) leaf(ctx context.Context, s Symbol, sel query.Selection, direct bool) (Sample[map[Index]Field[Value]], error) {
@@ -215,7 +211,7 @@ func (r MethodReader) leaf(ctx context.Context, s Symbol, sel query.Selection, d
 
 // readTextColumn checks that the business key remains a validated ifIndex,
 // and refuses ambiguous joins instead of choosing a row by traversal order.
-func (c *Client) readTextColumn(ctx context.Context, name string, base map[Index]Field[uint32], issues *[]error) map[Index]Field[string] {
+func (c *Client) readTextColumn(ctx context.Context, name string, base map[Index]Field[uint32], issues *[]error, sources map[Index][]ports.Source) map[Index]Field[string] {
 	sample, err := c.ReadBusiness(ctx, name, query.Selection{})
 	out := make(map[Index]Field[string], len(sample.Data))
 	if err != nil && !model.Only(err, ErrUnsupported) {
@@ -241,6 +237,9 @@ func (c *Client) readTextColumn(ctx context.Context, name string, base map[Index
 			*issues = append(*issues, ErrMalformed)
 		}
 		out[row.Index] = val
+		if sources != nil && val.State == Present {
+			sources[row.Index] = append(sources[row.Index], ports.Source{Symbol: row.Symbol, SourceIndex: row.SourceIndex, Derived: row.Derived()})
+		}
 	}
 	if sample.Completion == Complete {
 		for k := range base {

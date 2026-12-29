@@ -48,7 +48,7 @@ func ReadLeaf(ctx context.Context, r model.Reader, dir schema.Catalog, s model.S
 		return b.readOne(ctx, r, sel.Exact)
 	}
 	if sel.Prefix == "" || b.check(sel.Prefix) != nil {
-		return b.walk(ctx, r)
+		return b.walk(ctx, r, false)
 	}
 	first, firstErr := b.readOne(ctx, r, sel.Prefix)
 	row := first.Data[sel.Prefix]
@@ -57,8 +57,9 @@ func ReadLeaf(ctx context.Context, r model.Reader, dir schema.Catalog, s model.S
 	if firstErr != nil && row.State != model.Invalid && !model.Only(firstErr, model.ErrOfflineMiss) {
 		return first, firstErr
 	}
-	out, err = b.walk(ctx, r)
-	if row.State == model.Present || row.State == model.Invalid {
+	included := row.State == model.Present || row.State == model.Invalid
+	out, err = b.walk(ctx, r, included)
+	if included {
 		out.Data[sel.Prefix] = row
 	}
 	if firstErr != nil || err != nil && row.State == model.Present {
@@ -75,10 +76,7 @@ func (b leaf) readOne(ctx context.Context, r model.Reader, key model.Index) (lea
 	if source, ok := r.(interface{ SnapshotTime() time.Time }); ok {
 		out.ObservedAt = source.SnapshotTime()
 	}
-	v, err := r.Read(ctx, b.root)
-	if cancel := ctx.Err(); cancel != nil && !errors.Is(err, cancel) {
-		err = errors.Join(err, cancel)
-	}
+	v, err := readExact(ctx, r, b.root)
 	if model.OnlyMissing(err) || err == nil && v.Kind == model.Missing {
 		if protocol.NoSuchObject(v) {
 			out.Completion = model.Unsupported
@@ -104,9 +102,12 @@ func (b leaf) readOne(ctx context.Context, r model.Reader, key model.Index) (lea
 	return out, err
 }
 
-func (b leaf) walk(ctx context.Context, r model.Reader) (leafSample, error) {
+func (b leaf) walk(ctx context.Context, r model.Reader, included bool) (leafSample, error) {
 	column := boundColumn[model.Value]{
 		root: b.root, symbol: b.symbol, prefix: b.selection.Prefix, check: b.check, decode: b.field,
+	}
+	if source, ok := r.(interface{ ColumnLimit() int }); included && ok {
+		column.limitWithPrefix = source.ColumnLimit()
 	}
 	return column.read(ctx, r)
 }

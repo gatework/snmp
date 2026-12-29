@@ -116,9 +116,9 @@ func lldpNeighbors(ctx context.Context, reader Reader, bridgePorts bool) (Sample
 		enabled = "LLDP-V2-MIB::lldpV2RemSysCapEnabled"
 	}
 	t.load(ctx, enabled, cols.chassisType, cols.port, cols.portType, cols.name, cols.management, cols.platform, cols.capabilities, cols.portDesc)
-	agent := uint32(0)
+	var nearest map[uint32]Field[bool]
 	if v2 {
-		agent = t.nearestAgent(ctx)
+		nearest = t.nearestAgents(ctx)
 	}
 	var rows []Neighbor
 	byKey := make(map[Index]int)
@@ -128,12 +128,9 @@ func lldpNeighbors(ctx context.Context, reader Reader, bridgePorts bool) (Sample
 			t.invalid(t.primary, k)
 			continue
 		}
-		if agent != 0 && remote.Agent != agent {
-			continue
-		}
 		byKey[k] = len(rows)
 		rows = append(rows, Neighbor{
-			Key: k, Protocol: LLDP, Source: t.primary, Remote: remote, EnabledCapabilities: t.octets(enabled, k),
+			Key: k, Protocol: LLDP, Source: t.primary, Remote: remote, NearestBridge: nearest[remote.Agent], EnabledCapabilities: t.octets(enabled, k),
 			Name: cell(t, cols.name, k, interfaceText), Platform: cell(t, cols.platform, k, interfaceText), Capabilities: t.octets(cols.capabilities, k), PortDescription: cell(t, cols.portDesc, k, interfaceText), ChassisID: t.octets(t.primary, k), PortID: t.octets(cols.port, k),
 			ChassisSubtype: t.number(cols.chassisType, k), PortSubtype: t.number(cols.portType, k),
 		})
@@ -143,25 +140,31 @@ func lldpNeighbors(ctx context.Context, reader Reader, bridgePorts bool) (Sample
 	return finishProjection(t, rows)
 }
 
-func (t *projection) nearestAgent(ctx context.Context) uint32 {
+// LLDPv2 can report several agents per local port. An unverified mapping
+// must not silently turn all their observations into nearest-bridge ones.
+func (t *projection) nearestAgents(ctx context.Context) map[uint32]Field[bool] {
 	t.load(ctx, lldpV2DestMACAddress)
-	if t.columns[lldpV2DestMACAddress].Completion != Complete {
-		return 0
+	dest := t.columns[lldpV2DestMACAddress]
+	if dest.Completion != Complete {
+		return nil
 	}
-	var agent uint32
-	for _, k := range SortedIndices(t.columns[lldpV2DestMACAddress].Data) {
-		mac := cell(t, lldpV2DestMACAddress, k, MAC)
-		if !bytes.Equal(mac.Value, []byte{1, 128, 194, 0, 0, 14}) {
-			continue
-		}
+	result := make(map[uint32]Field[bool], len(dest.Data))
+	found := false
+	for _, k := range SortedIndices(dest.Data) {
 		p, err := indexParts(k, 1)
-		if err != nil || p[0] == 0 || agent != 0 {
+		mac := cell(t, lldpV2DestMACAddress, k, MAC)
+		nearest := bytes.Equal(mac.Value, []byte{1, 128, 194, 0, 0, 14})
+		if err != nil || p[0] == 0 || nearest && found {
 			t.invalid(lldpV2DestMACAddress, k)
-			return 0
+			return nil
 		}
-		agent = p[0]
+		if mac.State != Present {
+			return nil
+		}
+		result[p[0]] = Field[bool]{State: Present, Value: nearest}
+		found = found || nearest
 	}
-	return agent
+	return result
 }
 
 func (t *projection) reverseInterfaces(sym Symbol) map[string]IfIndex {

@@ -16,8 +16,8 @@ func TestAttachmentRequiresIndependentProof(t *testing.T) {
 	m := [6]byte{0, 1, 2, 3, 4, 5}
 	f := switching.ForwardingEntry{Interface: present(model.IfIndex(7)), Port: 2, Key: switching.FDBIndex{MAC: m}, Status: present(switching.FDBLearned), VLANs: switching.NewVLANSet(1, 2)}
 	client := ports.AuthorizationSession{Interface: 7, ClientMAC: present(m), Status: present(uint32(6)), VLAN: present(model.VLANIndex(1))}
-	peer := neighbors.Neighbor{Protocol: neighbors.LLDP, Remote: neighbors.RemoteIndex{V2: true}, PortSubtype: present(uint32(3)), PortID: present(m[:]), EnabledCapabilities: present([]byte{1, 0})}
-	for _, name := range []string{"edge_only", "authentication_only", "authorized", "station", "capable_only", "wrong_mac", "blocked", "inferred", "ap", "local", "same_port", "two_ports", "no_bridge", "partial", "stale", "vlan_conflict", "pvid_conflict", "ambiguous_peer", "lag", "other_peer", "down", "ignored", "trunk"} {
+	peer := neighbors.Neighbor{Protocol: neighbors.LLDP, Remote: neighbors.RemoteIndex{V2: true}, NearestBridge: present(true), PortSubtype: present(uint32(3)), PortID: present(m[:]), EnabledCapabilities: present([]byte{1, 0})}
+	for _, name := range []string{"edge_only", "authentication_only", "authorized", "station", "capable_only", "wrong_mac", "blocked", "inferred", "ap", "local", "same_port", "two_ports", "no_bridge", "partial", "stale", "vlan_conflict", "pvid_conflict", "ambiguous_peer", "lag", "other_peer", "down", "ignored", "trunk", "unverified_agent", "other_agent", "identity_conflict"} {
 		t.Run(name, func(t *testing.T) {
 			port := &Interface{Up: true}
 			e := Evidence{Complete: true, Ports: map[model.IfIndex]*Interface{7: port, 8: {Up: true}}}
@@ -68,6 +68,18 @@ func TestAttachmentRequiresIndependentProof(t *testing.T) {
 				auth[0].VLAN.Value = 3
 			case "lag":
 				port.Role.Aggregated = true
+			case "identity_conflict":
+				e.SourceBarrier = IdentityConflict
+			case "unverified_agent", "other_agent":
+				if name == "unverified_agent" {
+					other.NearestBridge.State = model.Unknown
+				} else {
+					other.NearestBridge = present(false)
+				}
+				other.Interface = present(model.IfIndex(8))
+				e.TrackPeer(other)
+				other.PortID = present([]byte{0, 1, 2, 3, 4, 9})
+				port.Peer(other)
 			case "other_peer":
 				port.Peer(neighbors.Neighbor{Protocol: neighbors.CDP})
 			case "down":
@@ -78,7 +90,7 @@ func TestAttachmentRequiresIndependentProof(t *testing.T) {
 				port.Membership(switching.Membership{Untagged: present(false)})
 			}
 			got := e.Locate(m, rows, auth, name == "ap")
-			want := slices.Contains([]string{"authorized", "station", "same_port"}, name)
+			want := slices.Contains([]string{"authorized", "station", "same_port", "unverified_agent", "other_agent"}, name)
 			if len(got.Candidates) != len(rows) || want != (got.Confirmed.State == model.Present) || !want && len(got.Reasons)+len(got.Candidates[0].Barriers) == 0 {
 				t.Fatalf("%+v", got)
 			}

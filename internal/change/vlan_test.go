@@ -114,11 +114,9 @@ func bridgeFixture(t *testing.T, profile string) *fixture {
 	return f
 }
 
-func TestHPAndArista(t *testing.T) {
+func TestHPAccess(t *testing.T) {
 	q := Request{Action: PortVLAN, Interface: 42, VLAN: 100}
-	f := bridgeFixture(t, "layer3.arista")
-	checkSet(t, f.plan(t, q), 0, 0, dot1qPvid, "8", unsigned(100))
-	f = bridgeFixture(t, "layer2.hp")
+	f := bridgeFixture(t, "layer2.hp")
 	f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(1))
 	if _, err := f.build(t, q); !errors.Is(err, ErrConflict) {
 		t.Fatal("missing old membership allowed", err)

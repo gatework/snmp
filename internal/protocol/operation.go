@@ -26,6 +26,11 @@ type readBinding struct {
 	limit  *budget
 }
 
+// ColumnLimit includes an exact prefix row when a traversal also uses GET.
+func (r *Reader) ColumnLimit() int { return r.limit }
+
+func (b readBinding) ColumnLimit() int { return b.reader.ColumnLimit() }
+
 func (b readBinding) Read(ctx context.Context, oid model.OID) (model.Value, error) {
 	return b.reader.Read(b.bind(ctx), oid)
 }

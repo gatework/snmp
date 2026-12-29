@@ -53,7 +53,7 @@ func TestTargetMovedAtReadback(t *testing.T) {
 	}{
 		{"layer2.catalyst", Request{Action: PortName, Interface: 42, Text: "new"}, portIfIndex, portName, "2.5", octets([]byte("old"))},
 		{"layer2.c2900", Request{Action: PortSpeed, Interface: 42, Mbps: 100}, c2900PortIfIndex, c2900PortAdminSpeed, "2.5", integer(1)},
-		{"layer3.arista", Request{Action: PortVLAN, Interface: 42, VLAN: 100}, dot1dBasePortIfIndex, dot1qPvid, "8", unsigned(10)},
+		{"layer2.hp", Request{Action: PortVLAN, Interface: 42, VLAN: 100}, dot1dBasePortIfIndex, dot1qPvid, "8", unsigned(10)},
 		{"layer2.hp", Request{Action: TagVLAN, Interface: 42, VLAN: 100}, dot1dBasePortIfIndex, dot1qPvid, "8", unsigned(10)},
 		{"layer3.extreme", Request{Action: TagVLAN, Interface: 42, VLAN: 100}, dot1dBasePortIfIndex, dot1qPvid, "8", unsigned(10)},
 		{"layer2.hp4000", Request{Action: VLANName, VLAN: 100, Text: "new"}, hpVLANDot1QID, hpVLANIdentName, "9", octets([]byte("old"))},

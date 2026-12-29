@@ -160,11 +160,15 @@ func (s *mcpServer) call(ctx context.Context, id, raw json.RawMessage) *rpcRespo
 		page, err := s.batch.page(name, args)
 		return respond(id, page, err)
 	}
+	if op.counterTool() {
+		page, err := s.service.callV2(ctx, op.name, args)
+		return respond(id, page, err)
+	}
 	page, err := s.service.call(ctx, op.name, args)
 	return respond(id, page, err)
 }
 
-func respond[T snmp.ResultPage | batchPage](id json.RawMessage, page T, err error) *rpcResponse {
+func respond[T snmp.ResultPage | snmp.ResultPageV2 | batchPage](id json.RawMessage, page T, err error) *rpcResponse {
 	result := structuredResult[T]{}
 	var text string
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"text/tabwriter"
@@ -83,14 +84,53 @@ func summarizeBatch(op string, rows []batchRow) ([]batchRow, batchCounts) {
 	return summary, counts
 }
 
+// Keep enough room for our fixed snapshot ID, device counts and cursor. A
+// row that cannot fit must not strand the cursor or hide later devices.
+const batchRowsBudget = (64 << 10) - 512
+
+func oversizeCoverage(row batchRow) batchRow {
+	status := row.Status
+	if status == snmp.DeviceComplete {
+		status = snmp.DevicePartial
+	}
+	out := batchRow{Device: row.Device, Status: status, Completion: "partial", Kind: "coverage", State: "unknown", Issue: "row_too_large"}
+	if len(row.Name) <= 255 && (row.Kind == "value" || row.Kind == "coverage") {
+		out.Name = row.Name
+	}
+	return out
+}
+
+// Count the projected results on every page, including the first page when
+// a later device has an oversized value. Keep the recording immutable.
+func boundedBatchRows(rows []batchRow) []batchRow {
+	var bounded []batchRow
+	for i, row := range rows {
+		encoded, _ := json.Marshal(row) // makeBatchPage already validated the recording.
+		if len(encoded)+1 <= batchRowsBudget {
+			continue
+		}
+		if bounded == nil {
+			bounded = slices.Clone(rows)
+		}
+		bounded[i] = oversizeCoverage(row)
+	}
+	if bounded == nil {
+		return rows
+	}
+	return bounded
+}
+
 // A token binds the redacted recording, its authorization revision and
 // selection. Authorization is checked separately on every tool call.
 func makeBatchPage(op, revision string, rows []batchRow, args arguments) (batchPage, error) {
-	sum, counts := summarizeBatch(op, rows)
 	identity, err := json.Marshal(rows)
 	if err != nil {
 		return batchPage{}, errors.New("invalid offline recording")
 	}
+	if len(identity) > batchRowsBudget {
+		rows = boundedBatchRows(rows)
+	}
+	sum, counts := summarizeBatch(op, rows)
 	page := batchPage{
 		Version: 1, Operation: op, Snapshot: fmt.Sprintf("%s-%x", revision, sha256.Sum256(identity)),
 		ObservedAt: demoReader{}.SnapshotTime(), Completion: "complete", Counts: counts,
@@ -135,7 +175,12 @@ func (p batchPage) slice(rows []batchRow, token string, args arguments) (batchPa
 		room -= len(row) + 1
 		end++
 	}
-	p.Rows = rows[start:end:end]
+	// Only detach the selected rows. A returned page must not retain mutable
+	// slices from a frozen recording or affect the identity of its next page.
+	p.Rows = make([]batchRow, end-start)
+	for i, row := range rows[start:end] {
+		p.Rows[i] = row.clone()
+	}
 	if end < len(rows) {
 		p.Next = token + strconv.Itoa(end)
 	}
@@ -143,14 +188,15 @@ func (p batchPage) slice(rows []batchRow, token string, args arguments) (batchPa
 }
 
 func (cmd *command) invokeBatch(ctx context.Context, out io.Writer) (int, error) {
-	rows, err := collectDemo(ctx, cmd.batchQuery())
+	rows, err := collectVersion(ctx, cmd.batchQuery(), cmd.version)
 	if err != nil {
 		if errors.Is(err, snmp.ErrMalformed) {
 			return exitUsage, errors.New("invalid batch query")
 		}
 		return exitFailure, errors.New("offline batch failed")
 	}
-	page, err := makeBatchPage(cmd.name, "demo-v1", rows, cmd.args)
+	page, err := makeBatchPage(cmd.name, "demo-v"+strconv.Itoa(cmd.version), rows, cmd.args)
+	page.Version = cmd.version
 	if errors.Is(err, snmp.ErrPage) {
 		return exitUsage, errors.New("invalid batch cursor for this query")
 	}

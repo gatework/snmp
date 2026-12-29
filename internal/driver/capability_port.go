@@ -2,7 +2,6 @@ package driver
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/gatework/snmp/internal/ports"
@@ -37,7 +36,7 @@ func (c *Client) portStates(ctx context.Context, t *projection) (Sample[[]PortSt
 	}
 	var modes map[Index]Field[string]
 	if len(base) > 0 {
-		modes = c.readTextColumn(ctx, "ports.duplex", base, &t.issues)
+		modes = c.readTextColumn(ctx, "ports.duplex", base, &t.issues, nil)
 	}
 	var rows []PortState
 	for _, k := range t.keys() {
@@ -73,74 +72,6 @@ type TrafficCounters = ports.TrafficCounters
 // InterfaceCounters is a raw snapshot. Rates require a second observation
 // and a check for counter discontinuity and device restart.
 type InterfaceCounters = ports.InterfaceCounters
-
-// Counters reads all interfaces, or filters the projection by ifIndex.
-// Each high-capacity counter falls back independently on explicit absence.
-func (c *Client) Counters(ctx context.Context, selection ...IfIndex) (Sample[[]InterfaceCounters], error) {
-	ctx = c.operation(ctx)
-	selected := make(map[IfIndex]bool, len(selection))
-	for _, i := range selection {
-		if !portNumber(uint32(i)) {
-			return Sample[[]InterfaceCounters]{}, fmt.Errorf("ifIndex %d: %w", i, ErrMalformed)
-		}
-		selected[i] = true
-	}
-	t := project(ctx, c.reader, ifIndex)
-	var keys []Index
-	for _, k := range t.keys() {
-		if i, ok := t.validPort(k); ok && (len(selected) == 0 || selected[i]) {
-			keys = append(keys, k)
-		}
-	}
-	if len(keys) > 0 {
-		t.load(ctx, ifInErrors, ifOutErrors, ifInDiscards, ifOutDiscards, ifInUnknownProtos, ifCounterDiscontinuityTime)
-		t.loadCounters(ctx, keys)
-	}
-	var rows []InterfaceCounters
-	for _, k := range keys {
-		rows = append(rows, InterfaceCounters{
-			Index: t.port(ifIndex, k).Value, DiscontinuityTicks: t.number(ifCounterDiscontinuityTime, k),
-			UnknownProtocols: t.number(ifInUnknownProtos, k),
-			In: TrafficCounters{
-				Octets: t.counter(k, ifHCInOctets, ifInOctets), Unicast: t.counter(k, ifHCInUcastPkts, ifInUcastPkts),
-				Broadcast: t.counter(k, ifHCInBroadcastPkts, ifInBroadcastPkts), Multicast: t.counter(k, ifHCInMulticastPkts, ifInMulticastPkts),
-				Errors: t.number(ifInErrors, k), Discards: t.number(ifInDiscards, k),
-			},
-			Out: TrafficCounters{
-				Octets: t.counter(k, ifHCOutOctets, ifOutOctets), Unicast: t.counter(k, ifHCOutUcastPkts, ifOutUcastPkts),
-				Broadcast: t.counter(k, ifHCOutBroadcastPkts, ifOutBroadcastPkts), Multicast: t.counter(k, ifHCOutMulticastPkts, ifOutMulticastPkts),
-				Errors: t.number(ifOutErrors, k), Discards: t.number(ifOutDiscards, k),
-			},
-		})
-	}
-	return finishProjection(t, rows)
-}
-
-func (t *projection) loadCounters(ctx context.Context, keys []Index) {
-	for _, pair := range [][2]Symbol{
-		{ifHCInOctets, ifInOctets}, {ifHCOutOctets, ifOutOctets},
-		{ifHCInUcastPkts, ifInUcastPkts}, {ifHCOutUcastPkts, ifOutUcastPkts},
-		{ifHCInMulticastPkts, ifInMulticastPkts}, {ifHCOutMulticastPkts, ifOutMulticastPkts},
-		{ifHCInBroadcastPkts, ifInBroadcastPkts}, {ifHCOutBroadcastPkts, ifOutBroadcastPkts},
-	} {
-		t.load(ctx, pair[0])
-		for _, k := range keys {
-			if t.raw(pair[0], k).State == Absent || t.columns[pair[0]].Completion == Unsupported {
-				t.load(ctx, pair[1])
-				break
-			}
-		}
-	}
-}
-
-func (t *projection) counter(k Index, high, low Symbol) Field[Counter] {
-	n := cell(t, high, k, Uint64)
-	if n.State == Absent || t.columns[high].Completion == Unsupported {
-		lowValue := t.number(low, k)
-		return Field[Counter]{State: lowValue.State, Value: Counter{Width: 32, Value: uint64(lowValue.Value)}}
-	}
-	return Field[Counter]{State: n.State, Value: Counter{Width: 64, Value: n.Value}}
-}
 
 func operationalDuplex(raw Field[string]) Field[ports.Duplex] {
 	if raw.State != Present {

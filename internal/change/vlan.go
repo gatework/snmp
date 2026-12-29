@@ -18,10 +18,6 @@ func (p *planner) vlan(ctx context.Context, handler string, q Request, index, vi
 		p.hp(ctx, q, index, vid)
 	case "hp4000":
 		p.hp4000(ctx, q, vid)
-	case "arista":
-		port := p.bridgePort(ctx, index)
-		p.checkEgress(ctx, q.vlanIndex(), port)
-		p.set(ctx, dot1qPvid, decimal(port), unsigned(vid))
 	case "foundry":
 		p.foundry(ctx, q, vid)
 	case "rapid":

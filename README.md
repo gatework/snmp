@@ -5,8 +5,10 @@
 需要 Go 1.27 或更高版本。默认使用内嵌的 Netdisco 4.065 目录，协议由 GoSNMP 实现。可以用纯 Go 加载本地原始 MIB 与设备规则。无需安装 Net-SNMP、Perl 或后台服务。公开接口集中在根包。
 
 ```sh
-go get github.com/gatework/snmp@v0.1.0
+go get github.com/gatework/snmp@v0.2.0
 ```
+
+从 v0.1.0 升级时，写策略 4.1 要求重新规划并审批所有旧计划。Arista 接入 VLAN 暂停写入，仍可[只读核查](docs/changes.md)。其他接口变化请参阅[迁移说明](CHANGELOG.md#v020)。
 
 ## 从一个管理 IP 取得设备
 
@@ -143,13 +145,24 @@ func uplinks(ctx context.Context, cfg snmp.Config, ids []snmp.IfIndex) error {
 
 对所有客户端调用 `Close` 会结束视图的生命周期。借来的资源由提供方释放。并发调用需要底层读取器支持并发。
 
+## 诊断端口流量、错误和丢弃
+
+用 `WithDeviceID` 绑定资产，分别调用两次 `device.Ports().SampleCounters(ctx, query)`。宿主安排间隔、保存完整样本，再用 `CompareCounters(before, after, limits)` 比较。只对端口身份、连续性、采集窗口和速率上界充分的指标给出差值。可以用以下离线示例比较接口 1 和 2 的判定。
+
+```sh
+go run ./cmd/snmp port rates --if-index 1
+go run ./cmd/snmp port rates --if-index 2 --output json
+```
+
+详见[计数与采样](docs/counters.md)、[协议错误与预算](docs/protocol.md)和 [CLI 与 MCP 证据页](docs/tools-v2.md)。旧命令仍默认使用 v1，选择 v2 可附加 `--result-version 2 --output json`。
+
 ## 结果与边界
 
 - `Sample[T]` 同时返回数据、采集时间和完整性。遇到 `ErrIncomplete` 可处理已确认的行，清理历史数据前应检查相关表的 `Completion`。
 - `Field[T]` 独立区分已观测、确认缺失、未知和无效。要判断零计数、空 SSID 或 FDB 0 是否有效，请检查 `State`。
 - `Device.Scope()` 表示逻辑作用域，`ProtocolContext()` 返回非秘密协议上下文标识。跨作用域采集需显式提供 `WithContextProvider`，离线使用 `WithReplayScopes`。
 - 私有目录通过 `DefaultCatalog().Extend` 和 `WithCatalog` 注入。目录扩展只影响读取。缺少可验证的定义时，对应查询返回不支持或部分结果。
-- 写入走 `Device.Changes()`。例如 `Plan(ctx, snmp.SetPortAlias(42, "uplink"))` 仅读取前置条件。上层核验批准后，开启写入的受管连接才可执行。计划已升级至 v4，旧计划需重新规划和审批。
+- 写入走 `Device.Changes()`。例如 `Plan(ctx, snmp.SetPortAlias(42, "uplink"))` 仅读取前置条件。上层核验批准后，开启写入的受管连接才可执行。当前计划格式 v4、写策略 4.1，旧策略下的所有计划需重新规划和审批。Arista 接入 VLAN 变更已暂停，可用 `Switching().AccessVLAN` 分别核查入口和出口配置。
 
 ## 运行与维护
 

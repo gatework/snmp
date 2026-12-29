@@ -63,7 +63,7 @@ func (t *projection) projectionResolver(sym Symbol) query.Resolver {
 }
 
 func (t *projection) fetch(ctx context.Context, sym Symbol) (Sample[map[Index]Field[Value]], error) {
-	spec := query.Column[Value]{Symbol: sym, Decode: func(v Value) (Value, error) { return v.Clone(), nil }}
+	spec := typedColumn(t.directory(), sym, copyCell)
 	col, err := query.ReadColumn(ctx, t.reader, t.projectionResolver(sym), spec)
 	if len(t.columns) == 0 {
 		t.observed = col.ObservedAt

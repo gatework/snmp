@@ -19,24 +19,26 @@ type LocationReason = endpoint.Reason
 
 // Location evidence and uncertainty codes.
 const (
-	ReasonLearned       = endpoint.Learned
-	ReasonAuthorized    = endpoint.Authorized
-	ReasonStation       = endpoint.Station
-	ReasonMissingProof  = endpoint.MissingProof
-	ReasonNotLearned    = endpoint.NotLearned
-	ReasonUnknownPort   = endpoint.UnknownPort
-	ReasonInactive      = endpoint.Inactive
-	ReasonIgnored       = endpoint.Ignored
-	ReasonLocal         = endpoint.Local
-	ReasonAggregate     = endpoint.Aggregate
-	ReasonTrunk         = endpoint.Trunk
-	ReasonOtherNeighbor = endpoint.OtherNeighbor
-	ReasonOtherLocation = endpoint.OtherLocation
-	ReasonConflict      = endpoint.Conflict
-	ReasonWireless      = endpoint.Wireless
-	ReasonIncomplete    = endpoint.Incomplete
-	ReasonNoObservation = endpoint.NoObservation
-	ReasonAmbiguousIP   = endpoint.AmbiguousIP
+	ReasonLearned          = endpoint.Learned
+	ReasonAuthorized       = endpoint.Authorized
+	ReasonStation          = endpoint.Station
+	ReasonMissingProof     = endpoint.MissingProof
+	ReasonNotLearned       = endpoint.NotLearned
+	ReasonUnknownPort      = endpoint.UnknownPort
+	ReasonInactive         = endpoint.Inactive
+	ReasonIgnored          = endpoint.Ignored
+	ReasonLocal            = endpoint.Local
+	ReasonAggregate        = endpoint.Aggregate
+	ReasonTrunk            = endpoint.Trunk
+	ReasonOtherNeighbor    = endpoint.OtherNeighbor
+	ReasonOtherLocation    = endpoint.OtherLocation
+	ReasonConflict         = endpoint.Conflict
+	ReasonWireless         = endpoint.Wireless
+	ReasonIncomplete       = endpoint.Incomplete
+	ReasonNoObservation    = endpoint.NoObservation
+	ReasonAmbiguousIP      = endpoint.AmbiguousIP
+	ReasonUntrustedSource  = endpoint.UntrustedSource
+	ReasonIdentityConflict = endpoint.IdentityConflict
 )
 
 // Location retains the matching observations and a separate conclusion.
@@ -64,6 +66,7 @@ type IPLocation struct {
 // EndpointSnapshot joins learning, address and client evidence in one scope.
 type EndpointSnapshot struct {
 	peers        map[[6]byte][]Neighbor
+	clients      map[IfIndex][][6]byte
 	learning     LearningSnapshot
 	bindings     BindingSnapshot
 	evidence     endpoint.Evidence
@@ -83,8 +86,11 @@ func (s *CollectionSnapshot) collectEndpoints(ctx context.Context, d *Device) {
 	indexEndpoints(e, &s.ports)
 	// An externally chosen mapping may explain a candidate, but cannot
 	// independently prove attachment. Preserve all observations for review.
-	if !d.engine.TrustedAttachmentSources() {
-		e.evidence.Complete = false
+	switch {
+	case d.Profile().Rule == "conflict":
+		e.evidence.SourceBarrier = endpoint.IdentityConflict
+	case !d.engine.TrustedAttachmentSources():
+		e.evidence.SourceBarrier = endpoint.UntrustedSource
 	}
 	status := Complete
 	if !e.evidence.Complete {
@@ -118,17 +124,26 @@ func indexEndpoints(e *EndpointSnapshot, s *PortSnapshot) {
 			e.evidence.Local[[6]byte(mac.Value)] = true
 		}
 	}
-	e.peers = make(map[[6]byte][]Neighbor)
-	for _, n := range s.neighbors.rows.Data {
-		e.evidence.TrackPeer(n)
-		if n.Protocol == LLDP && n.PortSubtype.State == Present && n.PortSubtype.Value == 3 && n.PortID.State == Present && len(n.PortID.Value) == 6 {
-			m := [6]byte(n.PortID.Value)
-			e.peers[m] = append(e.peers[m], n)
-		}
-	}
 	for _, edge := range e.edges.Data {
 		if p := e.evidence.Ports[edge.Interface.Value]; edge.Interface.State == Present && p != nil {
 			p.Edge(edge)
+		}
+	}
+	indexClients(e, s.neighbors.rows.Data)
+}
+
+// Keep the raw client observations independent of eligibility for a
+// reverse lookup, which requires a reliable local interface.
+func indexClients(e *EndpointSnapshot, peers []Neighbor) {
+	e.peers = make(map[[6]byte][]Neighbor)
+	e.clients = make(map[IfIndex][][6]byte)
+	for _, n := range peers {
+		e.evidence.TrackPeer(n)
+		if m, ok := endpoint.PeerMAC(n); ok {
+			e.peers[m] = append(e.peers[m], n)
+			if !n.Inferred && n.Interface.State == Present && n.Interface.Value != 0 && endpoint.LocalAgent(n) {
+				e.clients[n.Interface.Value] = append(e.clients[n.Interface.Value], m)
+			}
 		}
 	}
 	e.sessions = make(map[[6]byte][]AuthorizationSession)
@@ -136,6 +151,9 @@ func indexEndpoints(e *EndpointSnapshot, s *PortSnapshot) {
 		if a.ClientMAC.State == Present {
 			m := a.ClientMAC.Value
 			e.sessions[m] = append(e.sessions[m], a)
+			if a.Interface != 0 {
+				e.clients[a.Interface] = append(e.clients[a.Interface], m)
+			}
 		}
 	}
 	e.wireless = make(map[[6]byte][]Association)
@@ -200,17 +218,23 @@ func (e EndpointSnapshot) LookupMAC(mac [6]byte) Location {
 		Bindings: e.bindings.LookupMAC(mac).Data, Sessions: slices.Clone(e.sessions[mac]), Wireless: cloneAssociations(e.wireless[mac])}
 }
 
-// LookupPort locates every observed MAC on this local interface. All other
-// sightings of each MAC remain visible, including competing ports.
+// LookupPort locates MACs observed in forwarding rows, authorization sessions
+// or LLDP port identifiers mapped to this local interface. Each MAC appears
+// once, with its full evidence, even when the forwarding entry has aged out.
 func (e EndpointSnapshot) LookupPort(id IfIndex) []Location {
 	var out []Location
 	seen := make(map[[6]byte]bool)
-	for _, pos := range e.learning.port[id] {
-		m := e.learning.rows.Data[pos].Key.MAC
+	add := func(m [6]byte) {
 		if !seen[m] {
 			out = append(out, e.LookupMAC(m))
 			seen[m] = true
 		}
+	}
+	for _, pos := range e.learning.port[id] {
+		add(e.learning.rows.Data[pos].Key.MAC)
+	}
+	for _, mac := range e.clients[id] {
+		add(mac)
 	}
 	return out
 }
@@ -253,6 +277,8 @@ func (e EndpointSnapshot) LookupIP(ip netip.Addr) IPLocation {
 	if len(out.Reasons) == 0 {
 		out.Confirmed = out.Locations[0].Confirmed
 		out.Reasons = slices.Clone(out.Locations[0].Reasons)
+	} else if e.evidence.SourceBarrier != "" {
+		out.Reasons = append(out.Reasons, e.evidence.SourceBarrier)
 	}
 	return out
 }

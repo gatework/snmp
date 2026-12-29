@@ -102,9 +102,6 @@ func (d Document) guard(field Input, completed int) bool {
 	if field.Key == rcVLANID && d.Requests[0].Action == DeleteVLAN {
 		return false
 	}
-	if field.Key == dot1qVLANStaticEgressPorts && d.Resolution.Resolver == "arista" {
-		return false
-	}
 	for _, e := range d.Effects {
 		if field.Key == e.Key && field.Index == e.Index {
 			// Extreme may remove a tagged membership before moving the PVID.

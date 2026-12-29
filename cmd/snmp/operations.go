@@ -37,6 +37,8 @@ func operations() []operation {
 		{name: "method.read", description: "Read a method, optionally restricted by exact index or prefix.", fields: slices.Concat(method, []string{"index", "prefix"}), required: []string{"name"}},
 		{name: "device.inventory", description: "List assets from the offline device snapshot.", fields: page},
 		{name: "device.collect", description: "Collect a fresh snapshot of the authorized offline device.", fields: page},
+		{name: "port.counters", description: "Show authorized frozen IF-MIB readings on edge-01 (v2 only).", fields: slices.Concat(page, []string{"if_index"})},
+		{name: "port.rates", description: "Show authorized frozen rate comparisons and uncertainty on edge-01 (v2 only).", fields: slices.Concat(page, []string{"if_index"})},
 		{name: "port.observe", description: "Inspect one interface by index or exact port key.", fields: port, exclusive: []string{"if_index", "port"}},
 		{name: "port.issues", description: "Report interface issues for the device or a selected port.", fields: port},
 		{name: "mac.list", description: "List observed forwarding entries, including unresolved mappings.", fields: page},
@@ -45,6 +47,10 @@ func operations() []operation {
 		{name: "change.preview", description: "Preview a port alias change without applying it.", fields: []string{"device", "if_index", "alias"}, required: []string{"if_index", "alias"}},
 		{name: "plan.review", description: "Review a versioned change plan offline without approving it.", fields: []string{"plan"}, required: []string{"plan"}},
 	}
+}
+
+func (op operation) counterTool() bool {
+	return op.name == "port.counters" || op.name == "port.rates"
 }
 
 func lookupOperation(name string) (operation, bool) {

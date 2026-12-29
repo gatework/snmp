@@ -286,7 +286,7 @@ func Identity(ctx context.Context, r model.Reader) (model.OID, error) {
 		return "", err
 	}
 	oid, err := model.ParseOID(string(v.OID))
-	if err != nil || oid != v.OID || v.Kind != model.ObjectID {
+	if err != nil || oid != v.OID || v.Kind != model.ObjectID || !compatible(v, model.Value{Kind: model.ObjectID}) {
 		return "", fmt.Errorf("%w: invalid sysObjectID", ErrConflict)
 	}
 	return oid, nil

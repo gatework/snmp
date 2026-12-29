@@ -67,8 +67,20 @@ func read(ctx context.Context, r model.Reader, oid model.OID) (model.Value, erro
 		return model.Value{}, err
 	}
 	v, err := r.Read(ctx, oid)
-	if model.OnlyMissing(err) {
-		return missing(), nil
+	if canceled := ctx.Err(); canceled != nil && !errors.Is(err, canceled) {
+		return model.Value{}, errors.Join(canceled, err)
+	}
+	if model.OnlyMissing(err) || err == nil && v.Kind == model.Missing {
+		// A hidden column cannot prove that a specific row is missing.
+		// Untagged misses are retained for v1 and reader compatibility.
+		switch v.BERType {
+		case 0, 0x81: // noSuchInstance
+			return missing(), nil
+		case 0x80: // noSuchObject
+			return model.Value{}, model.ErrNoSuchObject
+		default:
+			return model.Value{}, model.ErrMalformed
+		}
 	}
 	if err != nil {
 		return model.Value{}, err
@@ -80,11 +92,17 @@ func read(ctx context.Context, r model.Reader, oid model.OID) (model.Value, erro
 }
 
 func (p *planner) get(ctx context.Context, key, index string) model.Value {
-	oid, err := resolve(p.binding(key), index)
+	b := p.binding(key)
+	oid, err := resolve(b, index)
 	if err != nil {
 		p.fail(fmt.Errorf("%s: %w", key, err))
 	}
-	return p.observe(ctx, key, index, oid)
+	v := p.observe(ctx, key, index, oid)
+	if !b.acceptsObservation(v) {
+		p.fail(fmt.Errorf("%s: %w", key, model.ErrMalformed))
+		return model.Value{}
+	}
+	return v
 }
 
 func (p *planner) numeric(ctx context.Context, key, index string) int64 {
@@ -117,6 +135,9 @@ func (p *planner) table(ctx context.Context, key string, optional bool) map[stri
 		}
 		if _, ok := values[idx]; ok || len(values) >= 1<<18 {
 			return ErrConflict
+		}
+		if !b.acceptsObservation(v) {
+			return fmt.Errorf("%s: %w", key, model.ErrMalformed)
 		}
 		n, e := number(v)
 		if e != nil {

@@ -70,7 +70,7 @@ func TestMCPReadOnlyCatalog(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	expected := []string{"batch.results", "batch.summary", "binding.list", "change.preview", "device.collect", "device.inventory", "mac.list", "method.check", "method.describe", "method.list", "method.read", "mib.inspect", "node.locate", "plan.review", "port.issues", "port.observe"}
+	expected := []string{"batch.results", "batch.summary", "binding.list", "change.preview", "device.collect", "device.inventory", "mac.list", "method.check", "method.describe", "method.list", "method.read", "mib.inspect", "node.locate", "plan.review", "port.counters", "port.issues", "port.observe", "port.rates"}
 	if !slices.Equal(names, expected) {
 		t.Fatal(names)
 	}

@@ -90,10 +90,7 @@ func (c *columns) walk(ctx context.Context, key columnKey, read walkFunc, yield 
 		if !errors.Is(err, interrupted) {
 			err = errors.Join(err, interrupted)
 		}
-		if ctx.Err() != nil && !errors.Is(err, ctx.Err()) {
-			err = errors.Join(err, ctx.Err())
-		}
-		return obs, err
+		return obs, withCancellation(ctx, err)
 	}
 	if err == nil && obs.Completion == model.Complete && size <= remaining {
 		c.mu.Lock()

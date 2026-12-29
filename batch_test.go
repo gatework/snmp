@@ -377,3 +377,115 @@ func BenchmarkBatchCollect(b *testing.B) {
 		}
 	}
 }
+
+func TestBatchRequestTimeout(t *testing.T) {
+	t.Parallel()
+	server, port := loopback(t)
+	defer server.Close()
+	b := snmp.BatchCollector{Timeout: 10 * time.Second, Dial: func(ctx context.Context, id string) (*snmp.Client, error) {
+		cfg := snmp.Config{Target: "127.0.0.1", Port: port, Community: "fixture", Timeout: 50 * time.Millisecond}
+		return snmp.Dial(ctx, cfg, snmp.WithDeviceID(id))
+	}}
+	report, err := b.Collect(t.Context(), []string{"silent"}, batchQuery(), func(_ context.Context, result snmp.DeviceResult) error {
+		if !errors.Is(result.Err, snmp.ErrRequestTimeout) || !errors.Is(result.Err, snmp.ErrTransport) || errors.Is(result.Err, context.DeadlineExceeded) {
+			t.Errorf("request deadline misclassified: %v", result.Err)
+		}
+		return nil
+	})
+	if err != nil || report.Delivered != 1 || report.Failed != 1 || !report.Receipts[0].TimedOut {
+		t.Fatal(report, err)
+	}
+}
+
+// serveBatch replies once to each expected request. A retry after the
+// last reply would hit the client timeout or its operation budget.
+func serveBatch(t *testing.T, name string, wants []gosnmp.PDUType, reply func(*gosnmp.SnmpPacket)) uint16 {
+	t.Helper()
+	server, port := loopback(t)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		codec := &gosnmp.GoSNMP{Version: gosnmp.Version2c}
+		for _, op := range wants {
+			var buf [4096]byte
+			n, addr, err := server.ReadFromUDP(buf[:])
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			q, err := codec.SnmpDecodePacket(buf[:n])
+			if err != nil || q.PDUType != op || len(q.Variables) != 1 || q.Variables[0].Name != name {
+				t.Errorf("unexpected request for %s, want %v, err=%v", name, op, err)
+				return
+			}
+			reply(q)
+			q.PDUType = gosnmp.GetResponse
+			data, err := q.MarshalMsg()
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			if _, err := server.WriteToUDP(data, addr); err != nil {
+				t.Error(err)
+				return
+			}
+		}
+	}()
+	t.Cleanup(func() { server.Close(); <-done })
+	return port
+}
+
+func TestBatchProtocolRejection(t *testing.T) {
+	t.Parallel()
+	port := serveBatch(t, "."+batchNameOID, []gosnmp.PDUType{gosnmp.GetRequest}, func(p *gosnmp.SnmpPacket) {
+		p.Error, p.ErrorIndex = gosnmp.NoAccess, 1
+	})
+	b := snmp.BatchCollector{Dial: func(ctx context.Context, id string) (*snmp.Client, error) {
+		cfg := snmp.Config{Target: "127.0.0.1", Port: port, Community: "fixture", Timeout: time.Second, Retries: 1}
+		return snmp.Dial(ctx, cfg, snmp.WithDeviceID(id))
+	}}
+	report, err := b.Collect(t.Context(), []string{"denied"}, batchQuery(), func(_ context.Context, result snmp.DeviceResult) error {
+		if !errors.Is(result.Err, snmp.ErrProtocolRejected) || errors.Is(result.Err, snmp.ErrRequestTimeout) || errors.Is(result.Err, snmp.ErrMissing) {
+			t.Errorf("rejection misclassified: %v", result.Err)
+		}
+		return nil
+	})
+	if err != nil || report.Delivered != 1 || report.Failed != 1 || report.Receipts[0].TimedOut {
+		t.Fatal(report, err)
+	}
+}
+
+func TestBatchImpliedPrefixLimit(t *testing.T) {
+	t.Parallel()
+	const symbol = "NET-SNMP-AGENT-MIB::nsLogType"
+	root, err := snmp.DefaultCatalog().Resolve(symbol)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := "." + string(root) + ".2"
+	port := serveBatch(t, prefix, []gosnmp.PDUType{gosnmp.GetRequest, gosnmp.GetNextRequest}, func(p *gosnmp.SnmpPacket) {
+		oid := prefix
+		if p.PDUType == gosnmp.GetNextRequest {
+			oid += ".65"
+		}
+		p.Variables[0] = gosnmp.SnmpPDU{Name: oid, Type: gosnmp.Integer, Value: 1}
+	})
+	b := snmp.BatchCollector{Dial: func(ctx context.Context, id string) (*snmp.Client, error) {
+		cfg := snmp.Config{Target: "127.0.0.1", Port: port, Community: "fixture", Timeout: time.Second, MaxRows: 1, MaxRequests: 2}
+		return snmp.Dial(ctx, cfg, snmp.WithDeviceID(id))
+	}}
+	q := snmp.MethodQuery{Name: symbol, Prefix: "2"}
+	report, err := b.Collect(t.Context(), []string{"limited"}, snmp.CollectionQuery{Methods: []snmp.MethodQuery{q}}, func(_ context.Context, r snmp.DeviceResult) error {
+		if r.Snapshot == nil || !errors.Is(r.Err, snmp.ErrBudgetExceeded) {
+			t.Fatalf("expected a partial observation: %v", r.Err)
+		}
+		rows, ok := r.Snapshot.Method(q)
+		if !ok || rows.Completion != snmp.Partial || len(rows.Data) != 1 || rows.Data[0].Index != "2" {
+			t.Fatal(rows, ok)
+		}
+		return nil
+	})
+	if err != nil || report.Partial != 1 || report.Delivered != 1 {
+		t.Fatal(report, err)
+	}
+}

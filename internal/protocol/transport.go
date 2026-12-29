@@ -13,6 +13,8 @@ import (
 	"github.com/gatework/snmp/internal/model"
 )
 
+var errReportRejected = fmt.Errorf("%w: %w", ErrTransport, ErrProtocolRejected)
+
 // WithBudget shares the per-operation request and response limits across
 // subqueries. A collection additionally limits all participating readers.
 func (r *Reader) WithBudget(ctx context.Context) context.Context {
@@ -92,10 +94,20 @@ func (r *Reader) exchange(ctx context.Context, attempt *SetAttempt, send func(*g
 		return nil, wire.failure
 	}
 	if err != nil {
+		// The library may replace a socket timeout with an exhaustion
+		// sentinel. Exhaustion by itself does not establish a timeout.
+		if wire.timeout && errors.Is(err, gosnmp.ErrMaxRetriesExceeded) {
+			return nil, ErrRequestTimeout
+		}
 		return nil, transportError(err)
 	}
 	if p == nil || p.Version != s.Version || !sameScope(s, p) {
 		return nil, model.ErrMalformed
+	}
+	// After one synchronization attempt GoSNMP can return a second
+	// Report as a packet, without a corresponding library error.
+	if p.Version == gosnmp.Version3 && p.PDUType == gosnmp.Report && len(p.Variables) == 1 {
+		return nil, errReportRejected
 	}
 	return p, nil
 }
@@ -125,11 +137,36 @@ func transportError(err error) error {
 		return context.Canceled
 	case errors.Is(err, net.ErrClosed):
 		return net.ErrClosed
-	case errors.Is(err, gosnmp.ErrMaxRetriesExceeded):
-		return fmt.Errorf("%w: request timed out", ErrTransport)
-	default:
+	case isReportError(err):
+		return errReportRejected
+	case isTimeout(err):
+		return ErrRequestTimeout
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
 		return ErrTransport
+	default:
+		return errSession
 	}
+}
+
+// GoSNMP handles engine discovery and time synchronization inside send.
+// Only errors that survive that exchange are terminal here.
+func isReportError(err error) bool {
+	for _, category := range [...]error{
+		gosnmp.ErrUnknownSecurityLevel, gosnmp.ErrUnknownUsername, gosnmp.ErrWrongDigest,
+		gosnmp.ErrDecryption, gosnmp.ErrUnknownSecurityModels, gosnmp.ErrInvalidMsgs,
+		gosnmp.ErrUnknownPDUHandlers, gosnmp.ErrUnknownReportPDU, gosnmp.ErrNotInTimeWindow,
+		gosnmp.ErrUnknownEngineID,
+	} {
+		if errors.Is(err, category) {
+			return true
+		}
+	}
+	return false
+}
+
+func isTimeout(err error) bool {
+	e, ok := errors.AsType[net.Error](err)
+	return ok && e.Timeout()
 }
 
 // Synchronize with any racing callback before another request sets deadlines.
@@ -161,6 +198,7 @@ type wireConn struct {
 	budget  *budget
 	attempt *SetAttempt
 	failure error
+	timeout bool
 }
 
 func (c *wireConn) SetDeadline(t time.Time) error {
@@ -181,7 +219,9 @@ func (c *wireConn) Write(p []byte) (int, error) {
 	if err := c.beforeSend(); err != nil {
 		return 0, err
 	}
-	return c.Conn.Write(p)
+	n, err := c.Conn.Write(p)
+	c.timeout = isTimeout(err)
+	return n, err
 }
 
 func (c *wireConn) beforeSend() error {
@@ -205,6 +245,7 @@ func (c *wireConn) beforeSend() error {
 }
 
 func (c *wireConn) received(n int, err error) (int, error) {
+	c.timeout = isTimeout(err)
 	c.budget.bytes -= int64(n)
 	if c.budget.shared != nil && !c.budget.shared.receive(n) || c.budget.bytes < 0 {
 		c.failure = exhausted()
@@ -228,7 +269,9 @@ func (c *packetConn) WriteTo(p []byte, addr net.Addr) (int, error) {
 	if err := c.beforeSend(); err != nil {
 		return 0, err
 	}
-	return c.packet.WriteTo(p, addr)
+	n, err := c.packet.WriteTo(p, addr)
+	c.timeout = isTimeout(err)
+	return n, err
 }
 
 func (c *packetConn) ReadFrom(p []byte) (int, net.Addr, error) {

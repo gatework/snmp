@@ -114,7 +114,8 @@ func (c *Client) system(ctx context.Context, business bool) (Sample[System], err
 type Interface = ports.Port
 
 func column[T any](ctx context.Context, r Reader, s Symbol, d query.Decoder[T], base map[Index]Field[uint32], issues *[]error) map[Index]Field[T] {
-	col, e := query.ReadColumn(ctx, r, schema.ForReader(r), query.Column[T]{Symbol: s, Decode: d})
+	dir := schema.ForReader(r)
+	col, e := query.ReadColumn(ctx, r, dir, typedColumn(dir, s, d))
 	if e != nil {
 		*issues = append(*issues, fmt.Errorf("%s: %w", s, e))
 	}
@@ -137,8 +138,14 @@ func column[T any](ctx context.Context, r Reader, s Symbol, d query.Decoder[T], 
 // Interfaces joins IF-MIB columns on validated ifIndex values. No auxiliary
 // row can create a port. Missing required walks remain visible to the caller.
 func (c *Client) Interfaces(ctx context.Context) (Sample[[]Interface], error) {
+	return c.InterfacesWithKeys(ctx, nil)
+}
+
+// InterfacesWithKeys emits key sources only for validated interfaces, in
+// interface order. Callers listing interfaces pay no indexing cost.
+func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, ports.Source, Field[string])) (Sample[[]Interface], error) {
 	ctx = c.operation(ctx)
-	indices, e := query.ReadColumn(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: "IF-MIB::ifIndex", Decode: unsigned32})
+	indices, e := query.ReadColumn(ctx, c.reader, c.Directory, typedColumn(c.Directory, ifIndex, unsigned32))
 	out := Sample[[]Interface]{Completion: indices.Completion, ObservedAt: indices.ObservedAt}
 	if len(indices.Data) == 0 {
 		return out, e
@@ -149,8 +156,13 @@ func (c *Client) Interfaces(ctx context.Context) (Sample[[]Interface], error) {
 	}
 	base := indices.Data
 	desc := column(ctx, c.reader, "IF-MIB::ifDescr", interfaceText, base, &issues)
-	names := c.readTextColumn(ctx, "ports.name", base, &issues)
-	alias := c.readTextColumn(ctx, "ports.alias", base, &issues)
+	var namesFrom, aliasesFrom map[Index][]ports.Source
+	if emit != nil {
+		namesFrom = make(map[Index][]ports.Source, len(base))
+		aliasesFrom = make(map[Index][]ports.Source, len(base))
+	}
+	names := c.readTextColumn(ctx, "ports.name", base, &issues, namesFrom)
+	alias := c.readTextColumn(ctx, "ports.alias", base, &issues, aliasesFrom)
 	rates := column(ctx, c.reader, "IF-MIB::ifSpeed", unsigned32, base, &issues)
 	var high map[Index]Field[uint32]
 	for _, rate := range rates {
@@ -167,6 +179,15 @@ func (c *Client) Interfaces(ctx context.Context) (Sample[[]Interface], error) {
 			continue
 		}
 		row := Interface{Index: n, Name: names[k], Alias: alias[k], Description: desc[k], Speed: rates[k], HighSpeed: high[k]}
+		if emit != nil {
+			for _, source := range namesFrom[k] {
+				emit(n, source, row.Name)
+			}
+			emit(n, ports.Source{Symbol: ifDescr, SourceIndex: k}, row.Description)
+			for _, source := range aliasesFrom[k] {
+				emit(n, source, row.Alias)
+			}
+		}
 		row.BPS = ports.BitRate(row.Speed, row.HighSpeed)
 		if row.Speed.State == Present && row.Speed.Value == math.MaxUint32 && row.BPS.State != Present {
 			issues = append(issues, fmt.Errorf("ifHighSpeed.%s: %w", k, ErrIncomplete))

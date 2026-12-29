@@ -57,7 +57,7 @@ var policyVersion = sync.OnceValue(func() string {
 	if err != nil {
 		panic(err)
 	}
-	return "4.0-" + hash(append(data, mib.Version()...))
+	return "4.1-" + hash(append(data, mib.Version()...))
 })
 
 // Endpoint is the non-secret execution scope for one reviewed driver.

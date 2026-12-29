@@ -18,7 +18,7 @@ type ForwardingEntry = switching.ForwardingEntry
 type numberColumn = Sample[map[Index]Field[uint32]]
 
 func (c *Client) bridgeColumn(ctx context.Context, sym Symbol) (numberColumn, error) {
-	col, err := query.ReadColumn(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: sym, Decode: unsigned32})
+	col, err := query.ReadColumn(ctx, c.reader, c.Directory, typedColumn(c.Directory, sym, unsigned32))
 	if err != nil {
 		return col, fmt.Errorf("%s: %w", sym, err)
 	}
@@ -154,7 +154,7 @@ func (c *Client) vlanIndex(ctx context.Context) (map[FDBID][]VLANIndex, error) {
 	if strategy.zeroTimeMark {
 		root, _ := c.Directory.Resolve(name)
 		reg, _ := NewRegistry(Object{Symbol: name, OID: root + ".0"})
-		col, err = query.ReadColumn(ctx, c.reader, reg, query.Column[uint32]{Symbol: name, Decode: unsigned32})
+		col, err = query.ReadColumn(ctx, c.reader, reg, typedColumn(c.Directory, name, unsigned32))
 	} else {
 		col, err = c.bridgeColumn(ctx, name)
 	}

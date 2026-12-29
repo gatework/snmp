@@ -128,6 +128,9 @@ func TestBatchReasons(t *testing.T) {
 	t.Parallel()
 	for err, want := range map[error]string{
 		snmp.ErrNoSuchObject: "no_such_object", snmp.ErrReadRestricted: "restricted",
+		errors.Join(snmp.ErrTransport, snmp.ErrRequestTimeout):   "request_timeout",
+		errors.Join(snmp.ErrTransport, snmp.ErrProtocolRejected): "protocol_rejected",
+		errors.Join(snmp.ErrIncomplete, snmp.ErrTransport):       "transport",
 		snmp.ErrUnsupported: "unsupported", snmp.ErrMissing: "missing",
 	} {
 		if got := batchIssue(fmt.Errorf("secret-canary: %w", err)); got != want {

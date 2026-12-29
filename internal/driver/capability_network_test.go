@@ -55,16 +55,18 @@ func TestCapabilityLLDPFallback(t *testing.T) {
 	records := []capRecord{
 		{lldpV2RemChassisID, "0.7.2.1", capText("nearest")}, {lldpV2RemChassisID, "0.7.3.1", capText("other")},
 		{lldpV2DestMACAddress, "2", capBytes(1, 128, 194, 0, 0, 14)},
+		{lldpV2DestMACAddress, "3", capBytes(1, 128, 194, 0, 0, 3)},
 		{lldpV2RemManAddrIfSubtype, "0.7.2.1.1.4.192.0.2.10", capUint(2)},
 	}
 	c = capClient(t, "", nil, records...)
 	s, err = c.Neighbors(t.Context())
-	if err != nil || len(s.Data) != 1 || s.Data[0].Remote.Agent != 2 || s.Data[0].Interface.Value != 7 || len(s.Data[0].ManagementAddresses) != 1 {
+	if err != nil || len(s.Data) != 2 || s.Data[0].Remote.Agent != 2 || !s.Data[0].NearestBridge.Value ||
+		s.Data[1].NearestBridge.State != Present || s.Data[1].NearestBridge.Value || s.Data[0].Interface.Value != 7 || len(s.Data[0].ManagementAddresses) != 1 {
 		t.Fatal(s, err)
 	}
 	c = capClient(t, "", map[Symbol]Completion{lldpV2DestMACAddress: Partial}, records...)
 	s, err = c.Neighbors(t.Context())
-	if !errors.Is(err, ErrIncomplete) || len(s.Data) != 2 {
+	if !errors.Is(err, ErrIncomplete) || len(s.Data) != 2 || s.Data[0].NearestBridge.State != Unknown {
 		t.Fatal(s, err)
 	}
 	c = capClient(t, "", map[Symbol]Completion{lldpRemChassisID: Partial}, records...)

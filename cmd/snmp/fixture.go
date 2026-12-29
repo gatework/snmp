@@ -88,6 +88,7 @@ func batchClient(ctx context.Context, device string) (*snmp.Client, error) {
 		extra["CISCO-STACK-MIB::portIfIndex"] = demoCell{"2.7", number(12)}
 		extra["CISCO-STACK-MIB::portDuplex"] = demoCell{"2.7", number(2)}
 	case "switch-02":
+		extra["MAU-MIB::ifMauStatus"] = demoCell{"12.3", number(3)}
 		extra["MAU-MIB::ifMauType"] = demoCell{"12.3", snmp.Value{Kind: snmp.ObjectID, OID: "1.3.6.1.2.1.26.4.16"}}
 	case defaultDevice:
 	default:
@@ -120,20 +121,21 @@ func demoRows() map[snmp.OID][]demoCell {
 	const fdb = "7.0.17.34.51.68.85"
 	const peer = "0.1.1.1"
 	return map[snmp.OID][]demoCell{
-		"1.3.6.1.2.1.2.2.1.1":        {{"1", number(1)}, {"2", number(2)}},
-		"1.3.6.1.2.1.2.2.1.2":        {{"1", text("eth1")}, {"2", text("eth2")}},
-		"1.3.6.1.2.1.31.1.1.1.1":     {{"1", text("eth1")}, {"2", text("eth2")}},
-		"1.3.6.1.2.1.31.1.1.1.18":    {{"1", text("desk-0")}},
-		"1.3.6.1.2.1.2.2.1.8":        {{"1", number(1)}, {"2", number(2)}},
-		"1.3.6.1.2.1.17.1.4.1.2":     {{"9", number(1)}},
-		"1.3.6.1.2.1.17.7.1.2.2.1.2": {{fdb, number(9)}},
-		"1.3.6.1.2.1.17.7.1.2.2.1.3": {{fdb, number(3)}},
-		"1.3.6.1.2.1.17.7.1.4.2.1.3": {{"0.100", number(7)}},
-		"1.3.6.1.2.1.4.22.1.2":       {{"101.192.0.2.10", text(mac)}},
-		remote + "6":                 {{peer, text("station")}},
-		remote + "7":                 {{peer, number(3)}},
-		remote + "8":                 {{peer, text(mac)}},
-		remote + "13":                {{peer, text("\x01\x00")}},
+		"1.3.6.1.2.1.2.2.1.1":            {{"1", number(1)}, {"2", number(2)}},
+		"1.3.6.1.2.1.2.2.1.2":            {{"1", text("eth1")}, {"2", text("eth2")}},
+		"1.3.6.1.2.1.31.1.1.1.1":         {{"1", text("eth1")}, {"2", text("eth2")}},
+		"1.3.6.1.2.1.31.1.1.1.18":        {{"1", text("desk-0")}},
+		"1.3.6.1.2.1.2.2.1.8":            {{"1", number(1)}, {"2", number(2)}},
+		"1.3.6.1.2.1.17.1.4.1.2":         {{"9", number(1)}},
+		"1.3.6.1.2.1.17.7.1.2.2.1.2":     {{fdb, number(9)}},
+		"1.3.6.1.2.1.17.7.1.2.2.1.3":     {{fdb, number(3)}},
+		"1.3.6.1.2.1.17.7.1.4.2.1.3":     {{"0.100", number(7)}},
+		"1.3.6.1.2.1.4.22.1.2":           {{"101.192.0.2.10", text(mac)}},
+		"1.3.111.2.802.1.1.13.1.1.9.1.2": {{"1", text("\x01\x80\xc2\x00\x00\x0e")}},
+		remote + "6":                     {{peer, text("station")}},
+		remote + "7":                     {{peer, number(3)}},
+		remote + "8":                     {{peer, text(mac)}},
+		remote + "13":                    {{peer, text("\x01\x00")}},
 	}
 }
 

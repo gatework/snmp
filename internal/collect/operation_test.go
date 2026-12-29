@@ -119,3 +119,38 @@ func TestCollectionTimeAndScopeIsolation(t *testing.T) {
 		t.Fatal(a.SnapshotTime(), b.SnapshotTime(), c.SnapshotTime())
 	}
 }
+
+type canceledSource struct{ cancel context.CancelFunc }
+
+func (r canceledSource) Read(context.Context, model.OID) (model.Value, error) {
+	r.cancel()
+	return model.Value{}, model.ErrMissing
+}
+
+func (r canceledSource) Walk(context.Context, model.OID, func(model.Index, model.Value) error) (model.Observation, error) {
+	r.cancel()
+	return model.Observation{Completion: model.Unsupported}, model.ErrUnsupported
+}
+
+func TestCanceledSourceCannotEstablishAbsence(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	const root model.OID = "1.3.6"
+	op := New(canceledSource{cancel: cancel}).Begin(ctx, nil)
+	if _, err := op.Read(ctx, root); !errors.Is(err, context.Canceled) || !errors.Is(err, model.ErrMissing) || model.OnlyMissing(err) {
+		t.Error(err)
+	}
+	for _, shared := range []bool{false, true} {
+		ctx, cancel := context.WithCancel(t.Context())
+		op := New(canceledSource{cancel: cancel}).Begin(ctx, nil)
+		if shared {
+			op.ShareColumns()
+		}
+		obs, err := op.Walk(ctx, root, func(model.Index, model.Value) error { return nil })
+		cancel()
+		if obs.Completion != model.Partial || !errors.Is(err, context.Canceled) || !errors.Is(err, model.ErrUnsupported) {
+			t.Error(shared, obs, err)
+		}
+	}
+}

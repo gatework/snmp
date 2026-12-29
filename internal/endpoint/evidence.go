@@ -13,24 +13,26 @@ type Reason string
 
 // Evidence codes are stable across SDK and machine projections.
 const (
-	Learned       Reason = "learned"
-	Authorized    Reason = "authorized_client"
-	Station       Reason = "lldp_station"
-	MissingProof  Reason = "missing_client_evidence"
-	NotLearned    Reason = "not_learned"
-	UnknownPort   Reason = "unresolved_interface"
-	Inactive      Reason = "inactive_interface"
-	Ignored       Reason = "ignored_interface"
-	Local         Reason = "local_or_non_unicast"
-	Aggregate     Reason = "aggregation"
-	Trunk         Reason = "tagged_uplink"
-	OtherNeighbor Reason = "competing_neighbor"
-	OtherLocation Reason = "multiple_locations"
-	Conflict      Reason = "conflicting_evidence"
-	Wireless      Reason = "wireless_association"
-	Incomplete    Reason = "incomplete_evidence"
-	NoObservation Reason = "no_observation"
-	AmbiguousIP   Reason = "ambiguous_binding"
+	Learned          Reason = "learned"
+	Authorized       Reason = "authorized_client"
+	Station          Reason = "lldp_station"
+	MissingProof     Reason = "missing_client_evidence"
+	NotLearned       Reason = "not_learned"
+	UnknownPort      Reason = "unresolved_interface"
+	Inactive         Reason = "inactive_interface"
+	Ignored          Reason = "ignored_interface"
+	Local            Reason = "local_or_non_unicast"
+	Aggregate        Reason = "aggregation"
+	Trunk            Reason = "tagged_uplink"
+	OtherNeighbor    Reason = "competing_neighbor"
+	OtherLocation    Reason = "multiple_locations"
+	Conflict         Reason = "conflicting_evidence"
+	Wireless         Reason = "wireless_association"
+	Incomplete       Reason = "incomplete_evidence"
+	NoObservation    Reason = "no_observation"
+	AmbiguousIP      Reason = "ambiguous_binding"
+	UntrustedSource  Reason = "untrusted_source"
+	IdentityConflict Reason = "identity_conflict"
 )
 
 // Role is independent of the client's identity. Edge is the observed protocol
@@ -58,23 +60,47 @@ type Decision struct {
 
 // Interface accumulates evidence once per local ifIndex.
 type Interface struct {
-	Role        Role
-	Up, Ignored bool
-	station     model.Field[[6]byte]
-	competing   bool
+	Role            Role
+	Up, Ignored     bool
+	station         model.Field[[6]byte]
+	competing       bool
+	stationConflict bool
+}
+
+// LocalAgent excludes remote LLDPv2 agents from both positive and
+// competing local evidence. Their raw observations are still indexed.
+func LocalAgent(n neighbors.Neighbor) bool {
+	return n.Protocol != neighbors.LLDP || !n.Remote.V2 || n.NearestBridge.State == model.Present && n.NearestBridge.Value
+}
+
+// PeerMAC identifies a MAC advertised as the LLDP remote port identifier.
+func PeerMAC(n neighbors.Neighbor) ([6]byte, bool) {
+	if n.Protocol != neighbors.LLDP || n.PortSubtype.State != model.Present || n.PortSubtype.Value != 3 || n.PortID.State != model.Present || len(n.PortID.Value) != 6 {
+		return [6]byte{}, false
+	}
+	return [6]byte(n.PortID.Value), true
 }
 
 // Peer uses only a direct LLDP local index or a verified bridge mapping.
 // Bit 7 is stationOnly. Unknown or additional capabilities cannot confirm.
 func (p *Interface) Peer(n neighbors.Neighbor) {
-	id, enabled := n.PortID, n.EnabledCapabilities
-	if n.Protocol != neighbors.LLDP || n.Inferred || (!n.Remote.V2 && n.InterfaceSource != "BRIDGE-MIB::dot1dBasePortIfIndex") ||
-		n.PortSubtype.State != model.Present || n.PortSubtype.Value != 3 || id.State != model.Present || len(id.Value) != 6 ||
-		enabled.State != model.Present || !stationOnly(enabled.Value) {
+	if !LocalAgent(n) {
+		return
+	}
+	mac, ok := PeerMAC(n)
+	if !ok || n.Inferred || (!n.Remote.V2 && n.InterfaceSource != "BRIDGE-MIB::dot1dBasePortIfIndex") ||
+		n.EnabledCapabilities.State != model.Present || !stationOnly(n.EnabledCapabilities.Value) {
 		p.competing = true
 		return
 	}
-	merge(&p.station, model.Field[[6]byte]{State: model.Present, Value: [6]byte(id.Value)})
+	// stationOnly explicitly precludes other capabilities. Some devices
+	// omit the supported mask, but an observed mask must agree.
+	if n.Capabilities.State == model.Invalid ||
+		n.Capabilities.State == model.Present && !stationOnly(n.Capabilities.Value) {
+		p.stationConflict = true
+		return
+	}
+	merge(&p.station, model.Field[[6]byte]{State: model.Present, Value: mac})
 }
 
 func stationOnly(b []byte) bool {
@@ -110,22 +136,23 @@ func (p *Interface) Membership(m switching.Membership) {
 
 // Evidence references pre-indexed rows from a single observation.
 type Evidence struct {
-	Ports    map[model.IfIndex]*Interface
-	Local    map[[6]byte]bool
-	Complete bool
-	Peers    map[[6]byte]model.Field[model.IfIndex]
+	Ports         map[model.IfIndex]*Interface
+	Local         map[[6]byte]bool
+	Complete      bool
+	SourceBarrier Reason
+	Peers         map[[6]byte]model.Field[model.IfIndex]
 }
 
 // TrackPeer retains conflicts involving the same client on another or
 // unresolved local port, even if the row could not be indexed by interface.
 func (e *Evidence) TrackPeer(n neighbors.Neighbor) {
-	if n.Protocol != neighbors.LLDP || n.PortSubtype.State != model.Present || n.PortSubtype.Value != 3 || n.PortID.State != model.Present || len(n.PortID.Value) != 6 {
+	mac, ok := PeerMAC(n)
+	if !ok || !LocalAgent(n) {
 		return
 	}
 	if e.Peers == nil {
 		e.Peers = make(map[[6]byte]model.Field[model.IfIndex])
 	}
-	mac := [6]byte(n.PortID.Value)
 	port := e.Peers[mac]
 	if n.Inferred || n.Interface.State != model.Present {
 		port.State = model.Invalid
@@ -139,6 +166,9 @@ func (e *Evidence) TrackPeer(n neighbors.Neighbor) {
 // A second location or an inconclusive row prevents a positive conclusion.
 func (e *Evidence) Locate(mac [6]byte, rows []switching.ForwardingEntry, sessions []ports.AuthorizationSession, wireless bool) Decision {
 	var out Decision
+	if e.SourceBarrier != "" {
+		out.Reasons = append(out.Reasons, e.SourceBarrier)
+	}
 	if !e.Complete {
 		out.Reasons = append(out.Reasons, Incomplete)
 	}
@@ -148,8 +178,13 @@ func (e *Evidence) Locate(mac [6]byte, rows []switching.ForwardingEntry, session
 	if wireless {
 		out.Reasons = append(out.Reasons, Wireless)
 	}
+	peer, observed := e.Peers[mac]
 	if len(rows) == 0 {
-		out.Reasons = append(out.Reasons, NoObservation)
+		if observed || len(sessions) != 0 || wireless {
+			out.Reasons = append(out.Reasons, NotLearned)
+		} else {
+			out.Reasons = append(out.Reasons, NoObservation)
+		}
 	}
 	var location model.Field[model.IfIndex]
 	viable := true
@@ -171,7 +206,7 @@ func (e *Evidence) Locate(mac [6]byte, rows []switching.ForwardingEntry, session
 		viable = viable && len(c.Barriers) == 0
 		out.Candidates = append(out.Candidates, c)
 	}
-	if peer, ok := e.Peers[mac]; ok && (peer.State != model.Present || peer.Value != location.Value) {
+	if observed && (peer.State != model.Present || location.State == model.Present && peer.Value != location.Value) {
 		out.Reasons = append(out.Reasons, OtherNeighbor)
 	}
 	if location.State == model.Invalid {
@@ -197,14 +232,11 @@ func (p *Interface) evaluate(mac [6]byte, sessions []ports.AuthorizationSession,
 	if p.Role.Tagged {
 		c.Barriers = append(c.Barriers, Trunk)
 	}
-	if p.Role.PVID.State == model.Invalid || p.Role.Edge.State == model.Invalid {
-		c.Barriers = append(c.Barriers, Conflict)
-	}
 	if p.competing || p.station.State == model.Invalid || p.station.State == model.Present && p.station.Value != mac {
 		c.Barriers = append(c.Barriers, OtherNeighbor)
 	}
 	authorized, conflict := authorization(c.Observation, mac, sessions, p.Role.PVID)
-	if conflict {
+	if conflict || p.stationConflict || p.Role.PVID.State == model.Invalid || p.Role.Edge.State == model.Invalid {
 		c.Barriers = append(c.Barriers, Conflict)
 	}
 	if authorized {

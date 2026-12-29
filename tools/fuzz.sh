@@ -12,6 +12,7 @@ while read -r pkg target; do
     "$GO" test -run '^$' -parallel=2 -fuzz "$pattern" -fuzztime "${FUZZTIME:-3s}" "$pkg"
 done <<'TARGETS'
 . FuzzIndexRoundTrip
+. FuzzCounterSnapshot
 ./internal/model FuzzValidIndex
 ./internal/indexcodec FuzzDecode
 ./internal/capability FuzzIndexes

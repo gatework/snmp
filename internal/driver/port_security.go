@@ -39,7 +39,7 @@ func (c *Client) securityColumn(ctx context.Context, sym Symbol, allowed bool) (
 	if !allowed {
 		return numberColumn{Completion: Unsupported}, ErrUnsupported
 	}
-	return query.ReadColumn(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: sym, Decode: unsigned32})
+	return query.ReadColumn(ctx, c.reader, c.Directory, typedColumn(c.Directory, sym, unsigned32))
 }
 
 // AuthorizationSessions returns a typed row for each authentication session.

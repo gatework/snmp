@@ -23,6 +23,8 @@ func toolList() map[string][]tool {
 		output := snmp.ResultSchema()
 		if op.batchTool() {
 			output = batchSchema
+		} else if op.counterTool() {
+			output = snmp.ResultSchemaV2()
 		}
 		tools = append(tools, tool{
 			Name: op.name, Output: output, Description: op.description, Input: op.schema(),
@@ -55,6 +57,9 @@ func (op operation) schema() map[string]any {
 			prop = map[string]any{"type": "integer", "minimum": 1, "maximum": 100, "default": 25}
 		case "if_index":
 			prop = map[string]any{"type": "integer", "minimum": 1, "maximum": 2147483647}
+			if op.counterTool() {
+				prop["enum"] = []int{1, 2}
+			}
 		case "plan":
 			prop = map[string]any{"type": []string{"string", "object"}, "description": "Canonical plan JSON, at most 1 MiB. Pass the exact JSON text if your client sorts object keys."}
 		}

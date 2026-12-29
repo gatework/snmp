@@ -17,6 +17,7 @@ import (
 type CollectionQuery struct {
 	Inventory *InventoryQuery
 	Ports     *PortQuery
+	Counters  *CounterQuery
 	Learning  *LearningQuery
 	Bindings  *BindingQuery
 	Endpoints *EndpointQuery
@@ -67,12 +68,14 @@ func (c Coverage) label() string {
 // CollectionSnapshot holds one time-bounded observation per authorized scope.
 // It owns all data. Lookups do not retain a device or perform I/O.
 type CollectionSnapshot struct {
+	device    string
 	scope     Scope
 	protocol  string
 	observed  time.Time
 	coverage  []Coverage
 	scopes    []*CollectionSnapshot
 	ports     PortSnapshot
+	counters  CounterSnapshot
 	inventory InventorySnapshot
 	learning  LearningSnapshot
 	bindings  BindingSnapshot
@@ -108,6 +111,9 @@ func (s *CollectionSnapshot) Scopes() iter.Seq[*CollectionSnapshot] {
 // Ports provides the observed interfaces, including ignored interfaces.
 func (s *CollectionSnapshot) Ports() *PortSnapshot { p := s.ports; return &p }
 
+// Counters returns the recorded counter window, or an unverified zero value.
+func (s *CollectionSnapshot) Counters() CounterSnapshot { return s.counters }
+
 // Inventory returns a detached view of the recorded assets.
 func (s *CollectionSnapshot) Inventory() InventorySnapshot { return s.inventory }
 
@@ -119,6 +125,10 @@ func (s *CollectionSnapshot) Bindings() BindingSnapshot { return s.bindings }
 
 // Endpoints returns the correlations for this scope only.
 func (s *CollectionSnapshot) Endpoints() EndpointSnapshot { return s.endpoints }
+
+func (d *Device) newCollectionSnapshot() *CollectionSnapshot {
+	return &CollectionSnapshot{device: d.engine.DeviceID, scope: d.scope, protocol: d.ProtocolContext()}
+}
 
 // Collect merges the selected dependencies and reads each scope synchronously.
 // On partial success the returned snapshot and error are both significant.
@@ -133,7 +143,7 @@ func (d *Device) Collect(ctx context.Context, q CollectionQuery) (*CollectionSna
 		return nil, ErrMalformed
 	}
 	if q.empty() {
-		return &CollectionSnapshot{scope: d.scope, protocol: d.ProtocolContext()}, nil
+		return d.newCollectionSnapshot(), nil
 	}
 	return d.collect(ctx, q, nil)
 }
@@ -182,7 +192,8 @@ func (d *Device) collectScope(ctx context.Context, q CollectionQuery, scope Scop
 }
 
 func (d *Device) collectOne(ctx context.Context, q CollectionQuery, identityErr error) (*CollectionSnapshot, error) {
-	s := &CollectionSnapshot{scope: d.scope, protocol: d.ProtocolContext(), observed: d.engine.ObservationTime(ctx)}
+	s := d.newCollectionSnapshot()
+	s.observed = d.engine.ObservationTime(ctx)
 	if identityErr == nil {
 		s.collectDomains(ctx, d, q)
 	} else {
@@ -200,6 +211,11 @@ func (d *Device) collectOne(ctx context.Context, q CollectionQuery, identityErr 
 }
 
 func (s *CollectionSnapshot) collectDomains(ctx context.Context, d *Device, q CollectionQuery) {
+	if q.Counters != nil {
+		var err error
+		s.counters, err = d.Ports().SampleCounters(ctx, *q.Counters)
+		s.coverage = append(s.coverage, Coverage{Domain: "counters", Completion: s.counters.Completion(), ObservedAt: s.counters.StartedAt(), Err: err})
+	}
 	var pq PortQuery
 	if q.Ports != nil {
 		pq = *q.Ports

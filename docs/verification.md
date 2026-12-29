@@ -6,12 +6,12 @@
 
 - `make check MIB_INPUTS=目录` 用于检查规范、依赖、lint、架构、普通与竞态测试、govulncheck、生成器、离线构建、跨包覆盖及短时模糊测试。离线脚本覆盖 linux/amd64、linux/arm64、darwin/arm64 的编译。
 - `make verify-mib-sources` 要求固定输入，缺失时失败。常规检查未传入 `MIB_INPUTS` 时明确报告未核验来源。CI 的同名独立任务负责对照原始文件。此次本地重建一致，共 524 个模块、148,466 个对象和 748 条[问题记录](mib-issues.csv)。[编译诊断](mib-diagnostics.csv)按模块分组。
-- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。本轮主模块的语句覆盖率为 84.8%。单个测试包的数字只代表该包测试触发的代码。
-- `make fuzz` 以两个 worker 运行下表的 7 个目标。默认每个目标 3 秒，仅覆盖部分输入空间。
+- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。本轮主模块的语句覆盖率为 85.5%。单个测试包的数字只代表该包测试触发的代码。
+- `make fuzz` 以两个 worker 运行下表的 8 个目标。默认每个目标 3 秒，仅覆盖部分输入空间。
 
 | 包 | 模糊测试 |
 | --- | --- |
-| 根包 | FuzzIndexRoundTrip |
+| 根包 | FuzzIndexRoundTrip、FuzzCounterSnapshot |
 | internal/model | FuzzValidIndex |
 | internal/indexcodec | FuzzDecode |
 | internal/capability | FuzzIndexes |
@@ -28,6 +28,15 @@
 
 | 约束 | 可复核的测试 |
 | --- | --- |
+| 例外回显、遍历尾部、复合错误和空 IMPLIED 限额 | [termination_test.go](../internal/protocol/termination_test.go)、[implied_limit_test.go](../internal/query/implied_limit_test.go) |
+| MAU 唯一性、代理归属、端口反查和来源信任 | [association_evidence_test.go](../association_evidence_test.go)、[methods_test.go](../methods_test.go) |
+| 旧批准拒绝、入口与出口分项核查 | [policy_revision_test.go](../internal/change/policy_revision_test.go)、[access_vlan_test.go](../access_vlan_test.go) |
+| 端口采集预算、持久化、批量隔离、唯一回绕和时钟 | [counters_test.go](../counters_test.go)、[rates_test.go](../internal/ports/rates_test.go) |
+| 证据页、筛选、v1 隔离和已授权冻结计数 | [results_v2_test.go](../results_v2_test.go)、[离线工具](../cmd/snmp/results_v2_test.go)、[录制校验](../cmd/snmp/counters_test.go) |
+| 共享重读成功列、保留取消原因和已读取行 | [observation_test.go](../internal/query/observation_test.go) |
+| 接入判据的 BER 线型、LLDP 能力冲突、MAU 缺少类型 | [association_wire_test.go](../association_wire_test.go) |
+| 变更映射、只读前提、对象不可见和独立读回 | [evidence_test.go](../internal/change/evidence_test.go)、[verify_test.go](../internal/change/verify_test.go) |
+| 中断后的存储与恢复、分页边界、空白端口名、宿主上界隔离 | [counter_snapshot_test.go](../counter_snapshot_test.go)、[counter_report_test.go](../counter_report_test.go) |
 | 按设备完成顺序交付、按输入顺序对账、并发边界、超时与消费失败 | [batch_test.go](../batch_test.go) |
 | 数字 OID、限定符号、歧义、精确实例和前缀范围 | [method_binding_test.go](../method_binding_test.go) |
 | 混合请求缺失身份、回退原因、相同对象不同索引及读取中断 | [method_result_test.go](../method_result_test.go) |
@@ -65,13 +74,36 @@
 | 一个 FDB 前缀 | 32 | 14.0 µs | 15,570 |
 | 精确实例 | 1 | 1.63 µs | 2,864 |
 
-同样的基准参数下，[BenchmarkBatchCollect](../batch_test.go) 对 64 台合成设备各读取一次 `sysName` 并交付结果，每批约 733 µs、672,205 字节。[BenchmarkMethodJoin](../method_result_test.go) 将 768 条 Cisco Stack 端口记录关联到接口索引并核对来源，每轮约 1.69 ms、1,434,730 字节。
+同样的基准参数下，[BenchmarkBatchCollect](../batch_test.go) 对 64 台合成设备各读取一次 `sysName` 并交付结果，每批约 476 µs、688,931 字节、5,570 次分配。[BenchmarkMethodJoin](../method_result_test.go) 将 768 条 Cisco Stack 端口记录关联到接口索引并核对来源，每轮约 1.69 ms、1,434,730 字节。
 
 `BenchmarkPortSnapshot` 采集 48 和 2,048 个接口时均调用 21 次 `Reader.Walk`，快照内按接口查找均为零分配。`BenchmarkSharedFDB` 中 5 万条 MAC 在 1 个及 4,094 个 VLAN 共享 FDB 时，每次分别分配约 13.4 MB 和 14.2 MB。运行方式见[工程检查](../tools/README.md)。合成读取器的遍历次数和耗时不能外推生产网络的报文数量与延迟。
+
+[BenchmarkSampleCounters](../counters_test.go) 对每个接口采一次带前后检查的 13 项计数，回放提供完整高容量列。下表是一次本机结果，`gets` 与 `walks` 均指 SDK 调用 `Reader` 的次数。低容量回退和重试会增加工作量。
+
+| 接口数 | 每次耗时 | 字节/次 | 分配次数 | gets | walks |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 个精确实例 | 39.4 µs | 65,296 | 458 | 20 | 0 |
+| 48 个全表 | 246 µs | 299,121 | 924 | 2 | 18 |
+| 2,048 个全表 | 9.74 ms | 16,590,816 | 73,790 | 2 | 18 |
+
+### 计数器报告首屏
+
+[BenchmarkCounterReport](../counter_report_bench_test.go) 在 Apple M5、darwin/arm64、Go 1.27.5 上串行运行，`-cpu=1 -benchtime=150ms -count=10 -benchmem`。包含创建报告和取得首屏 25 行，采集工作放在计时区间之外。基线为本轮调整前逐条构造完整结果的实现。下表为 `benchstat` 中位数，每组差异均达到统计显著水平（p < 0.001）。内存指标是每次操作累计分配量。
+
+| 接口数与报告 | 原耗时 | 当前耗时 | 原分配量 | 当前分配量 |
+| --- | ---: | ---: | ---: | ---: |
+| 48 口原始计数 | 323 µs | 50.2 µs | 1,341 KiB | 86.2 KiB |
+| 48 口速率 | 463 µs | 79.4 µs | 1,272 KiB | 108 KiB |
+| 2,048 口原始计数 | 18.3 ms | 50.0 µs | 76,558 KiB | 86.2 KiB |
+| 2,048 口速率 | 17.3 ms | 199 µs | 50,343 KiB | 375 KiB |
+
+该基准反映首屏延迟。翻完所有页面仍要逐个计算相应指标。需要整个差值集合的宿主可直接调用 `CompareCounters`。
 
 ## 命令与工具
 
 独立验证使用 `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3，按 Draft 2020-12 启用格式断言。14 个[单设备离线操作](collection.md)的实际 JSON 输出符合 [ResultPage v1](../result-page.schema.json)。另有 11 个批量 CLI 页面和 2 个 MCP 结果页面通过 [Batch Page v1](../cmd/snmp/batch-page.schema.json) 校验。MCP 测试覆盖初始化、工具发现、同一快照翻页、授权版本变更、方法授权及输入限制。
+
+本轮另对 66 页实际 CLI 输出按单设备或批量、v1 或 v2 逐页校验，均通过对应 [JSON Schema](tools-v2.md)。独立复审另抽验 100 页 CLI 输出，并以 200 组不同端口集合和分页大小核对 `RateReport` 与 `CompareCounters` 的次序、值和缺失证据。两次页面检查可能覆盖相同样例。另用独立 Go 模块离线消费模块压缩包，验证示例和 SDK 对外接口。
 
 ## 已知边界
 
