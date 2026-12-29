@@ -1,0 +1,7 @@
+.DS_Store
+/go.work
+/go.work.sum
+/coverage.out
+/.artifacts/
+*.prof
+__pycache__/
