@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gatework SNMP result page v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version","operation","device","snapshot","observed_at","completion","rows","issues"],
+  "properties": {
+    "version": {"const": 1},
+    "operation": {"enum": ["device.inventory","device.collect","mac.list","binding.list","node.locate","port.observe","port.issues","plan.review","change.preview","mib.inspect","method.list","method.describe","method.check","method.read"]},
+    "device": {"type": "string","minLength": 1},
+    "snapshot": {"type": "string","minLength": 1},
+    "observed_at": {"type": "string","format": "date-time"},
+    "scope": {"enum": ["vlan","vrf","mst"]},
+    "scope_name": {"type": "string"},
+    "completion": {"enum": ["complete","partial","unsupported","unverified"]},
+    "issues": {"type": "array","items":{"type":"string"}},
+    "next": {"type": "string","minLength": 1},
+    "rows": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind","summary"],
+        "properties": {
+          "kind": {"enum": ["coverage","device","entity","component","port","neighbor","forwarding","binding","location","candidate","wireless","plan","intent","session","role","access_point","radio","mib","method","value"]},
+          "name": {"type":"string"},
+          "if_index": {"type":"integer","minimum":1,"maximum":2147483647},
+          "mac": {"type":"string","pattern":"^([0-9a-f]{2}:){5}[0-9a-f]{2}$"},
+          "ip": {"type":"string"},
+          "zone": {"type":"integer","minimum":0,"maximum":4294967295},
+          "source": {"type":"string"},
+          "index": {"type":"string"},
+          "vlans": {"type":"array","items":{"type":"integer","minimum":0,"maximum":2147483647}},
+          "state": {"type":"string"},
+          "evidence": {"type":"array","items":{"type":"string"}},
+          "barriers": {"type":"array","items":{"type":"string"}},
+          "summary": {"type":"string"}
+        }
+      }
+    }
+  }
+}

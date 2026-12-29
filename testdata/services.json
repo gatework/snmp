@@ -1,0 +1,47 @@
+{
+   "Nexus" : {
+      "bindings" : {
+         "vni.102.22.0." : {
+            "id" : "102",
+            "ifindex" : 0,
+            "instance" : null,
+            "type" : "vni",
+            "vlan" : 22
+         }
+      },
+      "complete" : 1
+   },
+   "VOSS" : {
+      "bindings" : {
+         "isid.101.10.0." : {
+            "id" : 101,
+            "ifindex" : 0,
+            "instance" : null,
+            "type" : "isid",
+            "vlan" : "10"
+         },
+         "isid.102.22.1." : {
+            "id" : 102,
+            "ifindex" : 1,
+            "instance" : null,
+            "type" : "isid",
+            "vlan" : 22
+         },
+         "isid.102.22.2." : {
+            "id" : 102,
+            "ifindex" : 2,
+            "instance" : null,
+            "type" : "isid",
+            "vlan" : 22
+         },
+         "isid.201..8." : {
+            "id" : "201",
+            "ifindex" : "8",
+            "instance" : null,
+            "type" : "isid",
+            "vlan" : null
+         }
+      },
+      "complete" : 1
+   }
+}

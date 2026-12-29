@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "standard",
+      "layer": "standard",
+      "match": {},
+      "methods": {
+        "system.name": {"sources": [{"symbol": "SNMPv2-MIB::sysName"}]},
+        "system.description": {"sources": [{"symbol": "SNMPv2-MIB::sysDescr"}]},
+        "system.object_id": {"sources": [{"symbol": "SNMPv2-MIB::sysObjectID"}]},
+        "ports.name": {"sources": [{"symbol": "IF-MIB::ifName"}]},
+        "ports.alias": {"sources": [{"symbol": "IF-MIB::ifAlias"}]},
+        "ports.duplex": {"sources": [
+          {"symbol": "EtherLike-MIB::dot3StatsDuplexStatus", "enum": {"halfDuplex":"half", "fullDuplex":"full", "unknown":"unknown"}}
+        ]}
+      }
+    },
+    {
+      "id": "catalyst-stack",
+      "match": {"driver":"layer3.c3550"},
+      "methods": {
+        "ports.duplex": {"fallbackOnEmpty":true, "sources":[
+          {"symbol":"EtherLike-MIB::dot3StatsDuplexStatus", "enum":{"halfDuplex":"half","fullDuplex":"full","unknown":"unknown"}},
+          {"symbol":"CISCO-STACK-MIB::portDuplex","indexBy":"CISCO-STACK-MIB::portIfIndex","enum":{"half":"half","full":"full","auto":"unknown","disagree":"unknown"}}
+        ]}
+      }
+    },
+    {
+      "id": "catalyst-mau",
+      "match": {"driver":"layer3.c1300"},
+      "methods": {
+        "ports.duplex": {"fallbackOnEmpty":true, "sources":[
+          {"symbol":"EtherLike-MIB::dot3StatsDuplexStatus","enum":{"halfDuplex":"half","fullDuplex":"full","unknown":"unknown"}},
+          {"algorithm":"ports.mau_duplex"}
+        ]}
+      }
+    }
+  ]
+}

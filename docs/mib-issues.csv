@@ -1,0 +1,749 @@
+module,symbol,issue
+ALTEON-CHEETAH-SWITCH-MIB,agTftpImageAdc,duplicate definition
+ALTEON-CHEETAH-SWITCH-MIB,agTftpImageType,duplicate definition
+ALTEON-CHEETAH-SWITCH-MIB,agTftpImageVx,duplicate definition
+ATI-MIB,Counter,symbol_not_exported
+ATI-MIB,Gauge,symbol_not_exported
+ATI-MIB,NetworkAddress,symbol_not_exported
+ATI-MIB,fcFiltOctets,unverified column parent
+ATI-MIB,fcFiltPkts,unverified column parent
+ATI-MIB,fcForwOctets,unverified column parent
+ATI-MIB,fcForwPkts,unverified column parent
+ATI-MIB,fcInNUcastPkts,unverified column parent
+ATI-MIB,fcInOctets,unverified column parent
+ATI-MIB,fcInPkts,unverified column parent
+ATI-MIB,fcPort,unverified column parent
+ATI-MIB,ifeInAlgError,unverified column parent
+ATI-MIB,ifeInBadSize,unverified column parent
+ATI-MIB,ifeInBusErr,unverified column parent
+ATI-MIB,ifeInCRCErr,unverified column parent
+ATI-MIB,ifeInOverflow,unverified column parent
+ATI-MIB,ifeInShortPkt,unverified column parent
+ATI-MIB,ifeOutBusErr,unverified column parent
+ATI-MIB,ifeOutCol,unverified column parent
+ATI-MIB,ifeOutColl16,unverified column parent
+ATI-MIB,ifeOutShortPkt,unverified column parent
+ATI-MIB,ifeOutUnderflow,unverified column parent
+ATI-MIB,ifePort,unverified column parent
+ATI-MIB,systemCounters,unknown SYNTAX or MAX-ACCESS
+CHECKPOINT-MIB,fwAcceptBytesIn,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwAcceptBytesOut,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwAcceptPcktsIn,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwAcceptPcktsOut,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwDropPcktsIn,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwDropPcktsOut,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwIfIndex,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwIfName,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwLSConnIndex,unsupported INDEX type COUNTER for fwLSConnIndex
+CHECKPOINT-MIB,fwLSConnName,unsupported INDEX type COUNTER for fwLSConnIndex
+CHECKPOINT-MIB,fwLSConnSendRate,unsupported INDEX type COUNTER for fwLSConnIndex
+CHECKPOINT-MIB,fwLSConnState,unsupported INDEX type COUNTER for fwLSConnIndex
+CHECKPOINT-MIB,fwLSConnStateDesc,unsupported INDEX type COUNTER for fwLSConnIndex
+CHECKPOINT-MIB,fwLogIn,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwLogOut,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwNetIfFlags,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfIPAddr,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfIPV6Addr,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfIPV6AddrLen,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfIndex,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfName,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfNetmask,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfPeerName,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfPorts,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfProxyName,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfRemoteIp,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfSlaves,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwNetIfTopology,unsupported INDEX type COUNTER for fwNetIfIndex
+CHECKPOINT-MIB,fwRejectPcktsIn,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,fwRejectPcktsOut,unsupported INDEX type COUNTER for fwIfIndex
+CHECKPOINT-MIB,haClusterIpAddr,unsupported INDEX type COUNTER for haClusterIpIndex
+CHECKPOINT-MIB,haClusterIpIfName,unsupported INDEX type COUNTER for haClusterIpIndex
+CHECKPOINT-MIB,haClusterIpIndex,unsupported INDEX type COUNTER for haClusterIpIndex
+CHECKPOINT-MIB,haClusterIpMemberNet,unsupported INDEX type COUNTER for haClusterIpIndex
+CHECKPOINT-MIB,haClusterIpMemberNetMask,unsupported INDEX type COUNTER for haClusterIpIndex
+CHECKPOINT-MIB,haClusterIpNetMask,unsupported INDEX type COUNTER for haClusterIpIndex
+CHECKPOINT-MIB,haIP,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haIfIndex,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haIfName,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haProblemDescr,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haProblemIndex,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haProblemName,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haProblemPriority,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haProblemStatus,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haProblemVerified,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haShared,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haStatus,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haTrusted,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,haVerified,unsupported INDEX type COUNTER for haIfIndex
+CHECKPOINT-MIB,multiDiskFreeAvailableBytes,unsupported INDEX type COUNTER for multiDiskIndex
+CHECKPOINT-MIB,multiDiskFreeAvailablePercent,unsupported INDEX type COUNTER for multiDiskIndex
+CHECKPOINT-MIB,multiDiskFreeTotalBytes,unsupported INDEX type COUNTER for multiDiskIndex
+CHECKPOINT-MIB,multiDiskFreeTotalPercent,unsupported INDEX type COUNTER for multiDiskIndex
+CHECKPOINT-MIB,multiDiskIndex,unsupported INDEX type COUNTER for multiDiskIndex
+CHECKPOINT-MIB,multiDiskName,unsupported INDEX type COUNTER for multiDiskIndex
+CHECKPOINT-MIB,multiDiskSize,unsupported INDEX type COUNTER for multiDiskIndex
+CHECKPOINT-MIB,multiDiskUsed,unsupported INDEX type COUNTER for multiDiskIndex
+CHECKPOINT-MIB,multiProcIdleTime,unsupported INDEX type COUNTER for multiProcIndex
+CHECKPOINT-MIB,multiProcIndex,unsupported INDEX type COUNTER for multiProcIndex
+CHECKPOINT-MIB,multiProcInterrupts,unsupported INDEX type COUNTER for multiProcIndex
+CHECKPOINT-MIB,multiProcRunQueue,unsupported INDEX type COUNTER for multiProcIndex
+CHECKPOINT-MIB,multiProcSystemTime,unsupported INDEX type COUNTER for multiProcIndex
+CHECKPOINT-MIB,multiProcUsage,unsupported INDEX type COUNTER for multiProcIndex
+CHECKPOINT-MIB,multiProcUserTime,unsupported INDEX type COUNTER for multiProcIndex
+CHECKPOINT-MIB,routingDest,unsupported INDEX type COUNTER for routingIndex
+CHECKPOINT-MIB,routingGatweway,unsupported INDEX type COUNTER for routingIndex
+CHECKPOINT-MIB,routingIndex,unsupported INDEX type COUNTER for routingIndex
+CHECKPOINT-MIB,routingIntrfName,unsupported INDEX type COUNTER for routingIndex
+CHECKPOINT-MIB,routingMask,unsupported INDEX type COUNTER for routingIndex
+CHECKPOINT-MIB,svnNetIfAddress,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfDescription,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfIndex,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfMAC,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfMTU,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfMask,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfName,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfOperState,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfState,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,svnNetIfVsid,unsupported INDEX type COUNTER for svnNetIfIndex
+CHECKPOINT-MIB,vsRoutingDest,unsupported INDEX type COUNTER for vsRoutingIndex
+CHECKPOINT-MIB,vsRoutingGateway,unsupported INDEX type COUNTER for vsRoutingIndex
+CHECKPOINT-MIB,vsRoutingIndex,unsupported INDEX type COUNTER for vsRoutingIndex
+CHECKPOINT-MIB,vsRoutingIntrfName,unsupported INDEX type COUNTER for vsRoutingIndex
+CHECKPOINT-MIB,vsRoutingMask,unsupported INDEX type COUNTER for vsRoutingIndex
+CHECKPOINT-MIB,vsRoutingVsId,unsupported INDEX type COUNTER for vsRoutingIndex
+CHECKPOINT-MIB,vsxCountersAcceptedTotal,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersBytesAcceptedTotal,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersBytesDroppedTotal,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersBytesRejectedTotal,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersConnNum,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersConnPeakNum,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersConnTableLimit,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersDroppedTotal,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersIsDataValid,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersLoggedTotal,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersPackets,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersRejectedTotal,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxCountersVSId,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusCPUUsage10sec,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusCPUUsage1hr,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusCPUUsage1min,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusCPUUsage1sec,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusCPUUsage24hr,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusCPUUsageVSId,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusHAState,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusMainIP,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusPolicyName,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusSicTrustState,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusVRId,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusVSId,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusVSWeight,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusVsName,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusVsPolicyType,unsupported INDEX type COUNTER for vsxStatusVSId
+CHECKPOINT-MIB,vsxStatusVsType,unsupported INDEX type COUNTER for vsxStatusVSId
+CISCO-FRAME-RELAY-MIB,cfrCircuitDEins,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrCircuitDEouts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrCircuitDropPktsOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrCircuitType,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnClpBit,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnDeBit,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnEfciBit,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnFrSscsDlci,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnID,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnName,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnSegment1Dlci,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnSegment1Name,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnSegment1VCGroup,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnSegment2Name,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnSegment2Vci,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnSegment2Vpi,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnServiceTranslation,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrConnState,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitBECNOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitBandwidth,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitBcastByteOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitBcastPktOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitCreateType,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitFECNOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitIfName,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitIfType,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitMapStatus,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitMinThruputIn,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitMinThruputOut,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitMulticast,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitRcvDataRate,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitRcvPktRate,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitRoutedDlci,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitRoutedIf,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapeActive,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapeAdapting,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapeByteIncrement,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapeByteLimit,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapeBytes,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapeBytesDelay,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapeInterval,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapePkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitShapePktsDelay,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitSubifIndex,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitTxDataRate,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitTxPktRate,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitUncompressIns,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrExtCircuitUncompressOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragAssembledInOctets,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragAssembledInPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragDroppedFragmentedOutPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragDroppedReAssembledInPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragInOctets,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragInPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragInterleavedOutPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragNotInOctets,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragNotInPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragNotOutOctets,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragNotOutPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragOutOctets,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragOutOfSeqFragPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragOutPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragPreOutOctets,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragPreOutPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragSeqMissedPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragSize,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragTimeoutsIn,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragType,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrFragUnexpectedBBitSetPkts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiEnquiryIns,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiEnquiryOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiLinkType,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiLinkstatus,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiN392Dce,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiN393Dce,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiStatusEnqTimeouts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiStatusIns,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiStatusOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiStatusTimeouts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiT392Dce,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiUpdateStatusIns,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrLmiUpdateStatusOuts,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrMapAddress,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapBroadcast,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapEncaps,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapIndex,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapPayloadCompress,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapPayloadCompressType,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapProtocol,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapRtpHdrCompress,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapTcpHdrCompress,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrMapType,partial INDEX for cfrMapEntry
+CISCO-FRAME-RELAY-MIB,cfrSvcAddrLocal,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrSvcAddrRemote,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrSvcCommitBurstIn,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrSvcExcessBurstIn,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrSvcIdleTime,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrSvcMinThruputIn,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrSvcMinThruputOut,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,cfrSvcThroughputIn,missing INDEX or AUGMENTS
+CISCO-FRAME-RELAY-MIB,frCircuitDlci,module_not_found
+CISCO-FRAME-RELAY-MIB,frCircuitDlci,unknown_index_object
+CISCO-FRAME-RELAY-MIB,frCircuitDlci,unknown_index_object
+CISCO-FRAME-RELAY-MIB,frCircuitDlci,unknown_index_object
+CISCO-FRAME-RELAY-MIB,frCircuitDlci,unknown_index_object
+CISCO-FRAME-RELAY-MIB,frCircuitEntry,module_not_found
+CISCO-FRAME-RELAY-MIB,frCircuitEntry,unknown_parent
+CISCO-FRAME-RELAY-MIB,frCircuitEntry,unknown_parent
+CISCO-FRAME-RELAY-MIB,frCircuitIfIndex,module_not_found
+CISCO-FRAME-RELAY-MIB,frCircuitIfIndex,unknown_index_object
+CISCO-FRAME-RELAY-MIB,frCircuitIfIndex,unknown_index_object
+CISCO-FRAME-RELAY-MIB,frCircuitIfIndex,unknown_index_object
+CISCO-FRAME-RELAY-MIB,frCircuitIfIndex,unknown_index_object
+CISCO-FRAME-RELAY-MIB,frDlcmiEntry,module_not_found
+CISCO-FRAME-RELAY-MIB,frDlcmiEntry,unknown_parent
+CISCO-LWAPP-AP-MIB,CLApNtpStatus,unknown_type
+CISCO-LWAPP-AP-MIB,CLDot11Band,unknown_type
+CISCO-LWAPP-AP-MIB,bsnStationAPIfSlotId,unknown_object
+CISCO-LWAPP-AP-MIB,cLApNtpInfoStatus,unknown SYNTAX or MAX-ACCESS
+CISCO-LWAPP-AP-MIB,cLApRogueDot11RadioBand,unknown SYNTAX or MAX-ACCESS
+CISCO-LWAPP-DOT11-MIB,cLApDot11IfSlotId,unknown_index_object
+CISCO-LWAPP-DOT11-MIB,cLApDot11IfSlotId,unknown_index_object
+CISCO-LWAPP-DOT11-MIB,cLApSysMacAddress,unknown_index_object
+CISCO-LWAPP-DOT11-MIB,cLApSysMacAddress,unknown_index_object
+CISCO-LWAPP-DOT11-MIB,cld11axBssColor,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cld11axBssColorConfigType,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cld11axIsBssColorCapable,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cldDot11HeAmpduTidBmap,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cldDot11HeCapTxRxMcsNss,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cldDot11HeMuBF,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cldDot11HeStbcMode,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cldDot11HeSuBF,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cldDot11IsHeCapable,missing INDEX or AUGMENTS
+CISCO-LWAPP-DOT11-MIB,cldDot11IsHeEnable,missing INDEX or AUGMENTS
+DES-1210-10MEbx,lldpXdot3LocLinkAggPortId,unsupported INDEX type BITS for lldpXdot3LocLinkAggStatus
+DES-1210-10MEbx,lldpXdot3LocLinkAggStatus,unsupported INDEX type BITS for lldpXdot3LocLinkAggStatus
+DES-1210-10MEbx,lldpXdot3RemLinkAggPortId,unsupported INDEX type BITS for lldpXdot3RemLinkAggStatus
+DES-1210-10MEbx,lldpXdot3RemLinkAggStatus,unsupported INDEX type BITS for lldpXdot3RemLinkAggStatus
+DES-1210-26MEbx,lldpXdot3LocLinkAggPortId,unsupported INDEX type BITS for lldpXdot3LocLinkAggStatus
+DES-1210-26MEbx,lldpXdot3LocLinkAggStatus,unsupported INDEX type BITS for lldpXdot3LocLinkAggStatus
+DES-1210-26MEbx,lldpXdot3RemLinkAggPortId,unsupported INDEX type BITS for lldpXdot3RemLinkAggStatus
+DES-1210-26MEbx,lldpXdot3RemLinkAggStatus,unsupported INDEX type BITS for lldpXdot3RemLinkAggStatus
+EXINDA-MIB,wmCompression,duplicate definition
+EXINDA-MIB,wmDiskSize,duplicate definition
+EXINDA-MIB,wmDiskUsed,duplicate definition
+EXINDA-MIB,wmDiskUsedPercent,duplicate definition
+EXINDA-MIB,wmPeerConnections,duplicate definition
+EXINDA-MIB,wmPeerDiskStatus,duplicate definition
+EXINDA-MIB,wmPeerHostId,duplicate definition
+EXINDA-MIB,wmPeerIndex,unverified column parent
+EXINDA-MIB,wmPeerIndexNew,unverified column parent
+EXINDA-MIB,wmPeerIp,duplicate definition
+EXINDA-MIB,wmPeerReceiveReductionPercent,duplicate definition
+EXINDA-MIB,wmPeerSendReductionPercent,duplicate definition
+EXINDA-MIB,wmPeerStatus,duplicate definition
+EXINDA-MIB,wmPersistence,duplicate definition
+EXINDA-MIB,wmReceiveBytesIn,duplicate definition
+EXINDA-MIB,wmReceiveBytesOut,duplicate definition
+EXINDA-MIB,wmReceiveReductionPercent,duplicate definition
+EXINDA-MIB,wmSendBytesIn,duplicate definition
+EXINDA-MIB,wmSendBytesOut,duplicate definition
+EXINDA-MIB,wmSendReductionPercent,duplicate definition
+EXINDA-MIB,wmSmallMatcher,duplicate definition
+EXINDA-MIB,wmTable,duplicate definition
+FASTPATH-SWITCHING-MIB,InterfaceIndex,unknown_type
+FASTPATH-SWITCHING-MIB,InterfaceIndex,unknown_type
+FASTPATH-SWITCHING-MIB,InterfaceIndex,unknown_type
+FASTPATH-SWITCHING-MIB,InterfaceIndex,unknown_type
+FASTPATH-SWITCHING-MIB,agentDynamicDsBindingIfIndex,unknown SYNTAX or MAX-ACCESS
+FASTPATH-SWITCHING-MIB,agentDynamicIpsgBindingIfIndex,unknown SYNTAX or MAX-ACCESS
+FASTPATH-SWITCHING-MIB,agentDynamicIpsgBindingIpAddr,unsupported INDEX type  for agentDynamicIpsgBindingIfIndex
+FASTPATH-SWITCHING-MIB,agentDynamicIpsgBindingMacAddr,unsupported INDEX type  for agentDynamicIpsgBindingIfIndex
+FASTPATH-SWITCHING-MIB,agentDynamicIpsgBindingVlanId,unsupported INDEX type  for agentDynamicIpsgBindingIfIndex
+FASTPATH-SWITCHING-MIB,agentStaticDsBindingIfIndex,unknown SYNTAX or MAX-ACCESS
+FASTPATH-SWITCHING-MIB,agentStaticIpsgBindingIfIndex,unknown SYNTAX or MAX-ACCESS
+FASTPATH-SWITCHING-MIB,agentStaticIpsgBindingIpAddr,unsupported INDEX type  for agentStaticIpsgBindingIfIndex
+FASTPATH-SWITCHING-MIB,agentStaticIpsgBindingMacAddr,unsupported INDEX type  for agentStaticIpsgBindingIfIndex
+FASTPATH-SWITCHING-MIB,agentStaticIpsgBindingRowStatus,unsupported INDEX type  for agentStaticIpsgBindingIfIndex
+FASTPATH-SWITCHING-MIB,agentStaticIpsgBindingVlanId,unsupported INDEX type  for agentStaticIpsgBindingIfIndex
+FASTPATH-SWITCHING-MIB,agentSwitchCpuMBufRxUsed,duplicate definition
+FORTINET-FORTISWITCH-MIB,ifname,unknown_object
+HUAWEI-MIB,USG6525F,duplicate definition
+HUAWEI-MIB,USG6565F,duplicate definition
+HUAWEI-MIB,USG6635F,duplicate definition
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgDnsSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgDnsSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgFtpSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgFtpSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgH323SessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgH323SessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgIlsSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgIlsSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgIndex,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgMgcpSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgMgcpSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgMmsSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgMmsSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgMsnSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgMsnSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgNetbiosSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgNetbiosSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgPptpSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgPptpSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgQqSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgQqSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgRshSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgRshSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgRtspSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgRtspSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgSccpSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgSccpSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgSipSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgSipSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgSqlnetSessCount,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatAlgSqlnetSessSpeed,unsupported INDEX type GAUGE for hwSecStatAlgIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatDeviceAssignedperf,unsupported INDEX type GAUGE for hwSecStatDevicePerfSlot
+HUAWEI-SECURITY-STAT-MIB,hwSecStatDeviceCurrentusedperf,unsupported INDEX type GAUGE for hwSecStatDevicePerfSlot
+HUAWEI-SECURITY-STAT-MIB,hwSecStatDevicePerfCpu,unsupported INDEX type GAUGE for hwSecStatDevicePerfSlot
+HUAWEI-SECURITY-STAT-MIB,hwSecStatDevicePerfIndex,unsupported INDEX type GAUGE for hwSecStatDevicePerfSlot
+HUAWEI-SECURITY-STAT-MIB,hwSecStatDevicePerfSlot,unsupported INDEX type GAUGE for hwSecStatDevicePerfSlot
+HUAWEI-SECURITY-STAT-MIB,hwSecStatDevicePerfusage,unsupported INDEX type GAUGE for hwSecStatDevicePerfSlot
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServermapCpu,unsupported INDEX type GAUGE for hwSecStatServermapIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServermapCurNum,unsupported INDEX type GAUGE for hwSecStatServermapIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServermapIndex,unsupported INDEX type GAUGE for hwSecStatServermapIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServermapMaxNum,unsupported INDEX type GAUGE for hwSecStatServermapIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServermapSlot,unsupported INDEX type GAUGE for hwSecStatServermapIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityConnectRequset,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityConnectSucc,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityDropAddrExhaust,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityDropArpMiss,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityDropFibMiss,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityDropPkt,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityDropPortConflict,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityDropPortExhaust,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityDropRate,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityDropSessExhaust,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityIndex,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityProtocol,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityRcvPkt,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualitySuccessRate,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+HUAWEI-SECURITY-STAT-MIB,hwSecStatServiceQualityTime,unsupported INDEX type GAUGE for hwSecStatServiceQualityIndex
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryComment,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryEidAddressType,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryEidPrefix,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryLocator,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryLocatorAddressType,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryName,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryOperating,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryPriority,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupRoutProtLispEidMappingEntryWeight,unsupported INDEX type BITS for lcsSetupRoutProtLispEidMappingEntryEidAddressType
+LCOS-MIB,lcsSetupTimeTimeframeEntryName,unsupported INDEX type BITS for lcsSetupTimeTimeframeEntryWeekdays
+LCOS-MIB,lcsSetupTimeTimeframeEntryStart,unsupported INDEX type BITS for lcsSetupTimeTimeframeEntryWeekdays
+LCOS-MIB,lcsSetupTimeTimeframeEntryStop,unsupported INDEX type BITS for lcsSetupTimeTimeframeEntryWeekdays
+LCOS-MIB,lcsSetupTimeTimeframeEntryWeekdays,unsupported INDEX type BITS for lcsSetupTimeTimeframeEntryWeekdays
+LCOS-MIB,lcsSetupWlanMngmtApConfTimeframeEntryName,unsupported INDEX type BITS for lcsSetupWlanMngmtApConfTimeframeEntryWeekdays
+LCOS-MIB,lcsSetupWlanMngmtApConfTimeframeEntryStart,unsupported INDEX type BITS for lcsSetupWlanMngmtApConfTimeframeEntryWeekdays
+LCOS-MIB,lcsSetupWlanMngmtApConfTimeframeEntryStop,unsupported INDEX type BITS for lcsSetupWlanMngmtApConfTimeframeEntryWeekdays
+LCOS-MIB,lcsSetupWlanMngmtApConfTimeframeEntryWeekdays,unsupported INDEX type BITS for lcsSetupWlanMngmtApConfTimeframeEntryWeekdays
+LCOS-MIB,lcsStatusAccountingTimeLastSnapshotEntrySystemTime,unsupported INDEX type COUNTER for lcsStatusAccountingTimeLastSnapshotEntrySystemTime
+LCOS-MIB,lcsStatusCallInformationEntryBChan,unsupported INDEX type GAUGE for lcsStatusCallInformationEntrySystemTime
+LCOS-MIB,lcsStatusCallInformationEntryCapab,unsupported INDEX type GAUGE for lcsStatusCallInformationEntrySystemTime
+LCOS-MIB,lcsStatusCallInformationEntryClipCaller,unsupported INDEX type GAUGE for lcsStatusCallInformationEntrySystemTime
+LCOS-MIB,lcsStatusCallInformationEntryCounter,unsupported INDEX type GAUGE for lcsStatusCallInformationEntrySystemTime
+LCOS-MIB,lcsStatusCallInformationEntryDialCaller,unsupported INDEX type GAUGE for lcsStatusCallInformationEntrySystemTime
+LCOS-MIB,lcsStatusCallInformationEntryIfc,unsupported INDEX type GAUGE for lcsStatusCallInformationEntrySystemTime
+LCOS-MIB,lcsStatusCallInformationEntrySystemTime,unsupported INDEX type GAUGE for lcsStatusCallInformationEntrySystemTime
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientBytes,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientError,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientStart,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientStartNum,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientStartNum64,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientStop,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientStopNum,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryClientStopNum64,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryConnections,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryIndex,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryLocalIp,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryMode,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryRemoteIp,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerBytes,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerError,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerStart,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerStartNum,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerStartNum64,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerStop,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerStopNum,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsTcpEntryServerStopNum64,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsTcpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientBytes,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientError,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientPackets,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientStart,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientStartNum,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientStartNum64,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientStop,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientStopNum,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryClientStopNum64,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryConnections,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryIndex,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryLocalIp,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryMode,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryRemoteIp,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryRemoteServerBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryRemoteServerBytes,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryRemoteServerDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryRemoteServerJitterUs,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryRemoteServerLostPackets,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryRemoteServerOutOrderPackets,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryRemoteServerPackets,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerBytes,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerError,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerJitterUs,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerLostPackets,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerOutOrderPackets,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerPackets,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerStart,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerStartNum,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerStartNum64,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerStop,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerStopNum,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfLastResultsUdpEntryServerStopNum64,unsupported INDEX type GAUGE for lcsStatusIperfLastResultsUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientBytes,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientError,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientStart,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientStartNum,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientStartNum64,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientStop,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientStopNum,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryClientStopNum64,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryConnections,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryIndex,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryLocalIp,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryMode,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryRemoteIp,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerBytes,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerError,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerStart,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerStartNum,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerStartNum64,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerStop,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerStopNum,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryTcpEntryServerStopNum64,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryTcpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientBytes,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientError,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientPackets,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientStart,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientStartNum,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientStartNum64,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientStop,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientStopNum,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryClientStopNum64,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryConnections,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryIndex,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryLocalIp,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryMode,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryRemoteIp,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryRemoteServerBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryRemoteServerBytes,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryRemoteServerDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryRemoteServerJitterUs,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryRemoteServerLostPackets,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryRemoteServerOutOrderPackets,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryRemoteServerPackets,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerBandwidthKbps,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerBytes,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerDurationMs,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerError,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerJitterUs,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerLostPackets,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerOutOrderPackets,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerPackets,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerStart,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerStartNum,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerStartNum64,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerStop,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerStopNum,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusIperfResultHistoryUdpEntryServerStopNum64,unsupported INDEX type GAUGE for lcsStatusIperfResultHistoryUdpEntryIndex
+LCOS-MIB,lcsStatusLastAdminLoginsEntryAction,unsupported INDEX type GAUGE for lcsStatusLastAdminLoginsEntryTimestamp
+LCOS-MIB,lcsStatusLastAdminLoginsEntryIpAddress,unsupported INDEX type GAUGE for lcsStatusLastAdminLoginsEntryTimestamp
+LCOS-MIB,lcsStatusLastAdminLoginsEntryMacAddress,unsupported INDEX type GAUGE for lcsStatusLastAdminLoginsEntryTimestamp
+LCOS-MIB,lcsStatusLastAdminLoginsEntryProtocol,unsupported INDEX type GAUGE for lcsStatusLastAdminLoginsEntryTimestamp
+LCOS-MIB,lcsStatusLastAdminLoginsEntryTimestamp,unsupported INDEX type GAUGE for lcsStatusLastAdminLoginsEntryTimestamp
+LCOS-MIB,lcsStatusLastAdminLoginsEntryUserName,unsupported INDEX type GAUGE for lcsStatusLastAdminLoginsEntryTimestamp
+LENOVO-ENV-MIB,lenovoEnvMibFanRPM,unknown_object
+LENOVO-ENV-MIB,lenovoEnvMibFanRPM,unknown_object
+LLDP-EXT-MED-MIB,lldpXMedLocMediaPolicyAppType,unsupported INDEX type BITS for lldpXMedLocMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedLocMediaPolicyDscp,unsupported INDEX type BITS for lldpXMedLocMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedLocMediaPolicyPriority,unsupported INDEX type BITS for lldpXMedLocMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedLocMediaPolicyTagged,unsupported INDEX type BITS for lldpXMedLocMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedLocMediaPolicyUnknown,unsupported INDEX type BITS for lldpXMedLocMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedLocMediaPolicyVlanID,unsupported INDEX type BITS for lldpXMedLocMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedRemMediaPolicyAppType,unsupported INDEX type BITS for lldpXMedRemMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedRemMediaPolicyDscp,unsupported INDEX type BITS for lldpXMedRemMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedRemMediaPolicyPriority,unsupported INDEX type BITS for lldpXMedRemMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedRemMediaPolicyTagged,unsupported INDEX type BITS for lldpXMedRemMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedRemMediaPolicyUnknown,unsupported INDEX type BITS for lldpXMedRemMediaPolicyAppType
+LLDP-EXT-MED-MIB,lldpXMedRemMediaPolicyVlanID,unsupported INDEX type BITS for lldpXMedRemMediaPolicyAppType
+NS-ROOT-MIB,svcGrpMemberServiceType,conflicting enum labels
+NS-ROOT-MIB,svcServiceType,conflicting enum labels
+NS-ROOT-MIB,svcgrpSvcGroupType,conflicting enum labels
+NS-ROOT-MIB,vsvrType,conflicting enum labels
+PACKETFRONT-PRODUCTS-MIB,drg615,registration alias of drg600Telephony
+PACKETFRONT-PRODUCTS-MIB,drg635,registration alias of drg600Wifi
+PAN-COMMON-MIB,archiveCount,unverified INDEX index in panWFMonitorQStatusEntry
+PAN-COMMON-MIB,available,duplicate definition
+PAN-COMMON-MIB,avgLatency,unverified INDEX index in panPacketBrokerStatsEntry
+PAN-COMMON-MIB,cacheAccumulated,unverified INDEX index in panHAClusterSessStatsEntry
+PAN-COMMON-MIB,cacheCurrent,unverified INDEX index in panHAClusterSessStatsEntry
+PAN-COMMON-MIB,cacheCurrentPromoted,unverified INDEX index in panHAClusterSessStatsEntry
+PAN-COMMON-MIB,cacheCurrentTotal,unverified INDEX index in panHAClusterLocalSessStatsEntry
+PAN-COMMON-MIB,cacheMax,unverified INDEX index in panHAClusterLocalSessStatsEntry
+PAN-COMMON-MIB,chainName,unverified INDEX index in panPacketBrokerStatsEntry
+PAN-COMMON-MIB,docCount,unverified INDEX index in panWFMonitorQStatusEntry
+PAN-COMMON-MIB,elinkCount,unverified INDEX index in panWFMonitorQStatusEntry
+PAN-COMMON-MIB,inUse,duplicate definition
+PAN-COMMON-MIB,index,duplicate definition
+PAN-COMMON-MIB,name,duplicate definition
+PAN-COMMON-MIB,panDeviceLoggingDevice,non-terminal IMPLIED
+PAN-COMMON-MIB,panDeviceLoggingDeviceIndex,non-terminal IMPLIED
+PAN-COMMON-MIB,panDeviceLoggingLogLastLogCreated,non-terminal IMPLIED
+PAN-COMMON-MIB,panDeviceLoggingLogLastLogFwded,non-terminal IMPLIED
+PAN-COMMON-MIB,panDeviceLoggingLogLastSeqNumberAck,non-terminal IMPLIED
+PAN-COMMON-MIB,panDeviceLoggingLogLastSeqNumberFwded,non-terminal IMPLIED
+PAN-COMMON-MIB,panDeviceLoggingLogTotalLogsFwded,non-terminal IMPLIED
+PAN-COMMON-MIB,panDeviceLoggingLogType,non-terminal IMPLIED
+PAN-COMMON-MIB,portExecCount,unverified INDEX index in panWFMonitorQStatusEntry
+PAN-COMMON-MIB,promotedAccumulated,unverified INDEX index in panHAClusterSessStatsEntry
+PAN-COMMON-MIB,serialNumber,duplicate definition
+PAN-COMMON-MIB,sessionCount,unverified INDEX index in panPacketBrokerStatsEntry
+PAN-COMMON-MIB,tableActive,unverified INDEX index in panHAClusterLocalSessStatsEntry
+PAN-COMMON-MIB,tableMax,unverified INDEX index in panHAClusterLocalSessStatsEntry
+PAN-COMMON-MIB,urlUploadFileCount,unverified INDEX index in panWFMonitorQStatusEntry
+PowerNet-MIB,pcnsAdvancedGroupNMC,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedGroupName,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedGroupNo,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedShutdownCommandFile,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedShutdownCommandFileDuration,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedShutdownCommandFileEnabled,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedShutdownOnLostRedundancy,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedShutdownPowerchuteServer,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedShutdownUPSRequiredForLoad,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedTurnOffSOG,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsAdvancedTurnOffUps,unsupported INDEX type GAUGE for pcnsAdvancedGroupNo
+PowerNet-MIB,pcnsNmcAddr,unsupported INDEX type GAUGE for pcnsNmcIndex
+PowerNet-MIB,pcnsNmcIndex,unsupported INDEX type GAUGE for pcnsNmcIndex
+PowerNet-MIB,pcnsNmcOutlet,unsupported INDEX type GAUGE for pcnsNmcIndex
+RADLAN-MIB,rlWlanAccessPoint,registration alias of rlMacBasePrio
+RAPID-CITY,IsisPlsbNodeNickName,unknown_type
+RAPID-CITY,IsisPlsbNodeNickName,unknown_type
+RAPID-CITY,lldpRemPortId,unknown_object
+RAPID-CITY,lldpRemPortId,unknown_object
+RAPID-CITY,lldpRemPortIdSubtype,unknown_object
+RAPID-CITY,lldpRemPortIdSubtype,unknown_object
+RAPID-CITY,rcDiagMonitorByIsidNickname,unknown SYNTAX or MAX-ACCESS
+RAPID-CITY,rcEapPortMultiHostMaxClients,duplicate definition
+RAPID-CITY,rcIkeActiveSAAuthenticationMethod,duplicate definition
+RAPID-CITY,rcIkeActiveSADHGroup,duplicate definition
+RAPID-CITY,rcIkeActiveSADPDTimeout,duplicate definition
+RAPID-CITY,rcIkeActiveSAEncryptKeyLen,duplicate definition
+RAPID-CITY,rcIkeActiveSAEncryptionAlgorithm,duplicate definition
+RAPID-CITY,rcIkeActiveSAEntry,duplicate definition
+RAPID-CITY,rcIkeActiveSAExchangeMode,duplicate definition
+RAPID-CITY,rcIkeActiveSAHashAlgorithm,duplicate definition
+RAPID-CITY,rcIkeActiveSAId,duplicate definition
+RAPID-CITY,rcIkeActiveSAInitiator,duplicate definition
+RAPID-CITY,rcIkeActiveSALifetimeSeconds,duplicate definition
+RAPID-CITY,rcIkeActiveSALocalAddr,duplicate definition
+RAPID-CITY,rcIkeActiveSALocalAddrType,duplicate definition
+RAPID-CITY,rcIkeActiveSALocalIfIndex,duplicate definition
+RAPID-CITY,rcIkeActiveSAName,duplicate definition
+RAPID-CITY,rcIkeActiveSARemoteAddr,duplicate definition
+RAPID-CITY,rcIkeActiveSARemoteAddrType,duplicate definition
+RAPID-CITY,rcIkeActiveSAStatus,duplicate definition
+RAPID-CITY,rcIkeActiveSATable,duplicate definition
+RAPID-CITY,rcIkePolicyAdminState,duplicate definition
+RAPID-CITY,rcIkePolicyAuthenticationMethod,duplicate definition
+RAPID-CITY,rcIkePolicyDPDTimeout,duplicate definition
+RAPID-CITY,rcIkePolicyEntry,duplicate definition
+RAPID-CITY,rcIkePolicyLocalAddr,duplicate definition
+RAPID-CITY,rcIkePolicyLocalAddrType,duplicate definition
+RAPID-CITY,rcIkePolicyLocalIfIndex,duplicate definition
+RAPID-CITY,rcIkePolicyName,duplicate definition
+RAPID-CITY,rcIkePolicyOperStatus,duplicate definition
+RAPID-CITY,rcIkePolicyP2PFS,duplicate definition
+RAPID-CITY,rcIkePolicyP2PfsDHGroup,duplicate definition
+RAPID-CITY,rcIkePolicyP2PfsUseIkeGroup,duplicate definition
+RAPID-CITY,rcIkePolicyPSKValue,duplicate definition
+RAPID-CITY,rcIkePolicyPeerName,duplicate definition
+RAPID-CITY,rcIkePolicyProfileName,duplicate definition
+RAPID-CITY,rcIkePolicyProfileVersion,duplicate definition
+RAPID-CITY,rcIkePolicyRemoteAddr,duplicate definition
+RAPID-CITY,rcIkePolicyRemoteAddrType,duplicate definition
+RAPID-CITY,rcIkePolicyRevocationCheckMethod,duplicate definition
+RAPID-CITY,rcIkePolicyRowStatus,duplicate definition
+RAPID-CITY,rcIkePolicyTable,duplicate definition
+RAPID-CITY,rcIkeProfileDHGroup,duplicate definition
+RAPID-CITY,rcIkeProfileEncryptKeyLen,duplicate definition
+RAPID-CITY,rcIkeProfileEncryptionAlgorithm,duplicate definition
+RAPID-CITY,rcIkeProfileEntry,duplicate definition
+RAPID-CITY,rcIkeProfileExchangeMode,duplicate definition
+RAPID-CITY,rcIkeProfileHashAlgorithm,duplicate definition
+RAPID-CITY,rcIkeProfileLifetimeSeconds,duplicate definition
+RAPID-CITY,rcIkeProfileName,duplicate definition
+RAPID-CITY,rcIkeProfileRowStatus,duplicate definition
+RAPID-CITY,rcIkeProfileTable,duplicate definition
+RAPID-CITY,rcIkeV2ProfileDHGroup,duplicate definition
+RAPID-CITY,rcIkeV2ProfileEncryptKeyLen,duplicate definition
+RAPID-CITY,rcIkeV2ProfileEncryptionAlgorithm,duplicate definition
+RAPID-CITY,rcIkeV2ProfileEntry,duplicate definition
+RAPID-CITY,rcIkeV2ProfileExchangeMode,duplicate definition
+RAPID-CITY,rcIkeV2ProfileHashAlgorithm,duplicate definition
+RAPID-CITY,rcIkeV2ProfileIntegrityAlgorithm,duplicate definition
+RAPID-CITY,rcIkeV2ProfileLifetimeSeconds,duplicate definition
+RAPID-CITY,rcIkeV2ProfileName,duplicate definition
+RAPID-CITY,rcIkeV2ProfileRowStatus,duplicate definition
+RAPID-CITY,rcIkeV2ProfileTable,duplicate definition
+RAPID-CITY,rcIkeV2SAAuthenticationMethod,duplicate definition
+RAPID-CITY,rcIkeV2SADHGroup,duplicate definition
+RAPID-CITY,rcIkeV2SADPDTimeout,duplicate definition
+RAPID-CITY,rcIkeV2SAEncryptKeyLen,duplicate definition
+RAPID-CITY,rcIkeV2SAEncryptionAlgorithm,duplicate definition
+RAPID-CITY,rcIkeV2SAEntry,duplicate definition
+RAPID-CITY,rcIkeV2SAExchangeMode,duplicate definition
+RAPID-CITY,rcIkeV2SAHashAlgorithm,duplicate definition
+RAPID-CITY,rcIkeV2SAId,duplicate definition
+RAPID-CITY,rcIkeV2SAInitiator,duplicate definition
+RAPID-CITY,rcIkeV2SAIntegrityAlgorithm,duplicate definition
+RAPID-CITY,rcIkeV2SALifetimeSeconds,duplicate definition
+RAPID-CITY,rcIkeV2SALocalAddr,duplicate definition
+RAPID-CITY,rcIkeV2SALocalAddrType,duplicate definition
+RAPID-CITY,rcIkeV2SALocalIfIndex,duplicate definition
+RAPID-CITY,rcIkeV2SAName,duplicate definition
+RAPID-CITY,rcIkeV2SARemoteAddr,duplicate definition
+RAPID-CITY,rcIkeV2SARemoteAddrType,duplicate definition
+RAPID-CITY,rcIkeV2SAStatus,duplicate definition
+RAPID-CITY,rcIkeV2SATable,duplicate definition
+RAPID-CITY,rcIsisPlsbNodeNickName,unknown SYNTAX or MAX-ACCESS
+RAPID-CITY,rcLldpXMedLocMediaPolicyAppType,unsupported INDEX type BITS for rcLldpXMedLocMediaPolicyAppType
+RAPID-CITY,rcLldpXMedLocMediaPolicyDscp,unsupported INDEX type BITS for rcLldpXMedLocMediaPolicyAppType
+RAPID-CITY,rcLldpXMedLocMediaPolicyPortNum,unsupported INDEX type BITS for rcLldpXMedLocMediaPolicyAppType
+RAPID-CITY,rcLldpXMedLocMediaPolicyPriority,unsupported INDEX type BITS for rcLldpXMedLocMediaPolicyAppType
+RAPID-CITY,rcLldpXMedLocMediaPolicyRowStatus,unsupported INDEX type BITS for rcLldpXMedLocMediaPolicyAppType
+RAPID-CITY,rcLldpXMedLocMediaPolicyTagged,unsupported INDEX type BITS for rcLldpXMedLocMediaPolicyAppType
+RAPID-CITY,rcLldpXMedLocMediaPolicyUnknown,unsupported INDEX type BITS for rcLldpXMedLocMediaPolicyAppType
+RAPID-CITY,rcLldpXMedLocMediaPolicyVlanID,unsupported INDEX type BITS for rcLldpXMedLocMediaPolicyAppType
+RAPID-CITY,rcMsdpSACacheType,duplicate definition
+RAPID-CITY,rcMsdpVrfId,duplicate definition
+RFC1271-MIB,DisplayString,module_not_found
+RUCKUS-WLAN-MIB,IpAddress,symbol_not_exported
+SFOS-FIREWALL-MIB,sfosIPSecVpnPolicyName,duplicate definition
+STEELFUSIN-MIB,,module missing or ambiguous
+STEELHEAD-MIB,arcount,unknown_object
+SWPRIMGMT-DES3200-MIB,des3200-10,duplicate definition
+SWPRIMGMT-DES3200-MIB,des3200-18,duplicate definition
+SWPRIMGMT-DES3200-MIB,des3200-26,duplicate definition
+SWPRIMGMT-DES3200-MIB,des3200-28,duplicate definition
+SWPRIMGMT-DES3200-MIB,des3200-28f,duplicate definition
+TELTONIKA-MIB,NetworkAddress,symbol_not_exported
+TPLINK-POWER-OVER-ETHERNET-MIB,,recursive_oid
+TPLINK-POWER-OVER-ETHERNET-MIB,,recursive_oid
+TPLINK-POWER-OVER-ETHERNET-MIB,,recursive_oid
+TPLINK-POWER-OVER-ETHERNET-MIB,,recursive_oid
+TPLINK-POWER-OVER-ETHERNET-MIB,,recursive_oid
+TPLINK-POWER-OVER-ETHERNET-MIB,,recursive_oid
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeExtendPort,duplicate definition
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeExtendPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPort,duplicate definition
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+TPLINK-POWER-OVER-ETHERNET-MIB,tpPoeRecoveryPortEntry,unknown_parent
+WLSX-SWITCH-MIB,ArubaHTMode,unknown_type
+WLSX-SWITCH-MIB,ArubaHTMode,unknown_type
+WLSX-SWITCH-MIB,ArubaPhyType,unknown_type
+WLSX-SWITCH-MIB,apHTMode,unknown SYNTAX or MAX-ACCESS
+WLSX-SWITCH-MIB,apStatsHTMode,unknown SYNTAX or MAX-ACCESS
+WLSX-SWITCH-MIB,apStatsPhyType,unknown SYNTAX or MAX-ACCESS
+WLSX-WLAN-MIB,ArubaDual5GMode,unknown_type
+WLSX-WLAN-MIB,ArubaFlexRadioMode,unknown_type
+WLSX-WLAN-MIB,ArubaSplit5GMode,unknown_type
+WLSX-WLAN-MIB,wlanAPDual5GMode,unknown SYNTAX or MAX-ACCESS
+WLSX-WLAN-MIB,wlanAPFlexRadioMode,unknown SYNTAX or MAX-ACCESS
+WLSX-WLAN-MIB,wlanAPSplit5GMode,unknown SYNTAX or MAX-ACCESS
+WWP-LEOS-CHASSIS-MIB,cienaGlobalSeverity,unknown_object
+WWP-LEOS-CHASSIS-MIB,cienaGlobalSeverity,unknown_object
+WWP-LEOS-CHASSIS-MIB,cienaGlobalSeverity,unknown_object
+WWP-PRODUCTS-MIB,cn3932,duplicate definition
+WWP-PRODUCTS-MIB,cn5142,duplicate definition
+WWP-PRODUCTS-MIB,cn5160,duplicate definition

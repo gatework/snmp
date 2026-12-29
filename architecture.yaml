@@ -1,0 +1,75 @@
+declared:
+  - ./cmd/snmp
+  - .
+  - ./internal/model
+  - ./internal/mibcompile
+  - ./internal/profile
+  - ./internal/accessline
+  - ./internal/catalog
+  - ./internal/identify
+  - ./internal/indexcodec
+  - ./internal/collect
+  - ./internal/protocol
+  - ./internal/query
+  - ./internal/replay
+  - ./internal/capability
+  - ./internal/change
+  - ./internal/endpoint
+  - ./internal/driver
+  - ./internal/mib
+  - ./internal/schema
+  - ./internal/ports
+  - ./internal/switching
+  - ./internal/neighbors
+  - ./internal/routing
+  - ./internal/inventory
+  - ./internal/wireless
+rules:
+  - name: example consumes public API only
+    packages: [./cmd/snmp]
+    only_local: [.]
+  - name: root owns assembly
+    packages: [.]
+    deny: [github.com/gatework/netops/..., github.com/gatework/go-netdisco/..., github.com/gatework/motor/...]
+  - name: shared values and generated objects are independent
+    packages: [./internal/model, ./internal/mib]
+    deny: [./...]
+  - name: deterministic domain models and decoders
+    packages: [./internal/ports, ./internal/neighbors, ./internal/routing, ./internal/switching, ./internal/accessline, ./internal/identify, ./internal/replay, ./internal/capability]
+    only_local: [./internal/model]
+    deny: [github.com/gosnmp/gosnmp]
+  - name: read sources and SMI indexes
+    packages: [./internal/catalog, ./internal/schema, ./internal/indexcodec]
+    only_local: [./internal/model, ./internal/indexcodec, ./internal/mib, ./internal/schema]
+  - name: MIB compiler
+    packages: [./internal/mibcompile]
+    only_local: [./internal/mib]
+  - name: read profiles
+    packages: [./internal/profile]
+    only_local: [./internal/model, ./internal/identify, ./internal/query, ./internal/schema, ./internal/mib]
+  - name: wire adapter
+    packages: [./internal/protocol]
+    only_local: [./internal/model]
+  - name: approval and write policy are independent of read strategies
+    packages: [./internal/change]
+    only_local: [./internal/model, ./internal/indexcodec, ./internal/mib]
+    deny: [github.com/gosnmp/gosnmp]
+  - name: collection lifetime
+    packages: [./internal/collect]
+    only_local: [./internal/model, ./internal/replay]
+  - name: typed observation primitives
+    packages: [./internal/query]
+    only_local: [./internal/model, ./internal/collect, ./internal/protocol, ./internal/schema, ./internal/mib]
+  - name: device inventory sources
+    packages: [./internal/inventory]
+    only_local: [./internal/model, ./internal/accessline, ./internal/catalog, ./internal/schema]
+  - name: wireless observations
+    packages: [./internal/wireless]
+    only_local: [./internal/model, ./internal/query, ./internal/indexcodec, ./internal/schema]
+  - name: endpoint correlation consumes typed observations only
+    packages: [./internal/endpoint]
+    only_local: [./internal/model, ./internal/ports, ./internal/switching, ./internal/neighbors]
+    deny: [github.com/gosnmp/gosnmp]
+  - name: device adapters are independent of public assembly
+    packages: [./internal/driver]
+    deny: [.]

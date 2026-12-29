@@ -1,0 +1,6 @@
+module,file,sha256,url
+LIGO-GENERIC-MIB,ligowave/LIGO-GENERIC-MIB.mib,9643a7da72bed267ca334d2b466fa161831f92dca57392b9b22d7a89ec5cc43e,https://raw.githubusercontent.com/netdisco/netdisco-mibs/00e01a6d8fe0163ab8701845e96bc2ce1f3eb7e6/ligowave/LIGO-GENERIC-MIB.mib
+LIGO-WIRELESS-MIB,ligowave/LIGO-WIRELESS-MIB.mib,ed26f8a303bbf31dccf42c98b349860782ebf3d84e4de32bf69d4b8ee95a1e0e,https://raw.githubusercontent.com/netdisco/netdisco-mibs/00e01a6d8fe0163ab8701845e96bc2ce1f3eb7e6/ligowave/LIGO-WIRELESS-MIB.mib
+LIGOWAVE-MIB,ligowave/LIGOWAVE-MIB.mib,ce2eb79ef33b1ea58e8df900db39087d1c17d579c889dc2d2455c3cabdd8e491,https://raw.githubusercontent.com/netdisco/netdisco-mibs/00e01a6d8fe0163ab8701845e96bc2ce1f3eb7e6/ligowave/LIGOWAVE-MIB.mib
+TACHYON-MIB,tachyon/TACHYON-MIB.mib,6b10223a485013b8f02022b9c154eb42976c477ecbc5c82b11c587cca3a3eb91,https://raw.githubusercontent.com/netdisco/netdisco-mibs/00e01a6d8fe0163ab8701845e96bc2ce1f3eb7e6/tachyon/TACHYON-MIB.mib
+SYNOLOGY-SYSTEM-MIB,synology/SYNOLOGY-SYSTEM-MIB.mib,30e80d22c646b9de29ed50a6b2c1068088208b44efb255d23475acd5369c3421,https://raw.githubusercontent.com/netdisco/netdisco-mibs/e74100cffed3b3d5975abaf6f8fc6151eb8ad089/synology/SYNOLOGY-SYSTEM-MIB.mib
