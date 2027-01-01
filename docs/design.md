@@ -66,7 +66,7 @@
 
 - `ContextKinds` 和 `Context` 用当前会话查询命名规则。新作用域的读取器由 `WithContextProvider` 提供。提供方逐次授权并同步调用回调一次，回调返回后临时设备失效。禁止嵌套借用。回放只接受 `WithReplayScopes` 或 `WithReplayBindings` 提供的录制数据。
 - `Routing().VRFs(ctx, VRFQuery{})` 在同一观察中返回列表和 `Authoritative`。名称来自调用方回退、只知道管理上下文或成员表不可用时，不能据此确认所有接口归属。
-- `VRF("default").WithExclusions(...)` 复制调用方已确认的非默认成员。成员表不受支持时，必须覆盖每个缺少成员证据的实例。未知实例、冲突、错误作用域和部分采集均不能用来推断默认归属。
+- `VRF("default").WithExclusions(...)` 复制调用方已确认的非默认成员。成员表不受支持时，必须覆盖每个缺少成员证据的实例。未知实例、冲突、错误作用域和部分采集均不能用来推断默认归属。Cisco 回退表中的活动成员必须指向已知实例，多个 VRF 争用同一接口时不能按读取顺序决定归属。
 
 ## 目录与扩展
 
@@ -98,7 +98,7 @@
 | 分支 | 目标映射和读回边界 | 用例 |
 | --- | --- | --- |
 | Cisco VTP | `ifIndex`、唯一活动 VLAN 和 `vmVlan`。中继口原生 VLAN 另有操作 | [TestVTP](../internal/change/policies_test.go) |
-| HP 桥口 | 唯一桥端口、准入模式、PVID 与目标出口成员。依模式核查旧成员移除，未单独断言目标无标签位 | [TestHPAccess](../internal/change/vlan_test.go) |
+| HP 桥口 | 唯一桥端口、允许无标签帧、PVID、目标出口与无标签位。移除旧成员前再次核查目标成员关系 | [TestHPAccess](../internal/change/vlan_test.go) |
 | HP4000 | 设备 VLAN 编号与接口联合键，成员标签状态和旧成员过渡 | [TestPhaseBoundaries](../internal/change/resolution_test.go) |
 | Extreme | 封装接口按标签与堆栈关系定位。桥口分支另验 PVID、出口和无标签位 | [TestMandatoryBridgeEffects](../internal/change/resolution_test.go) |
 | Foundry | 接口对应的成员行状态和标签模式 | [TestFoundry](../internal/change/vlan_test.go) |

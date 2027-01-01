@@ -77,6 +77,12 @@ func (p *planner) expectMembership(key, vid string, before model.Value, port int
 	p.doc.Effects = append(p.doc.Effects, Effect{Key: key, Index: vid, OID: oid, Expected: p.modify(before, port-1, true)})
 }
 
+func (p *planner) untagged(ctx context.Context, vid string, port int64, egress model.Value) model.Value {
+	native := p.get(ctx, dot1qVLANStaticUntaggedPorts, vid)
+	p.require(!p.member(native, port-1) || p.member(egress, port-1), "untagged port absent from egress list")
+	return native
+}
+
 func (p *planner) hp(ctx context.Context, q Request, index, vid int64) {
 	port := p.bridgePort(ctx, index)
 	key := decimal(port)
@@ -89,9 +95,12 @@ func (p *planner) hp(ctx context.Context, q Request, index, vid int64) {
 		p.set(ctx, dot1qVLANStaticEgressPorts, q.vlanIndex(), p.modify(target, port-1, true))
 		return
 	}
+	p.require(mode == 1, "access VLAN requires admission of untagged frames")
+	native := p.untagged(ctx, q.vlanIndex(), port, target)
 	p.set(ctx, dot1qPvid, key, unsigned(vid))
 	p.expectMembership(dot1qVLANStaticEgressPorts, q.vlanIndex(), target, port)
-	if mode == 1 && current != vid {
+	p.expectMembership(dot1qVLANStaticUntaggedPorts, q.vlanIndex(), native, port)
+	if current != vid {
 		p.require(current > 0 && current <= 4094, "unknown native VLAN")
 		old := decimal(current)
 		members := p.get(ctx, dot1qVLANStaticEgressPorts, old)

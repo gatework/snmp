@@ -9,9 +9,9 @@ import (
 
 func typedBridge(t *testing.T) *fixture {
 	t.Helper()
-	f := bridgeFixture(t, "layer2.hp")
+	f := hpAccessFixture(t)
 	f.put(t, dot1dBasePortIfIndex, "8", model.Value{Kind: model.Integer, BERType: 2, Int: 42})
-	f.put(t, dot1qPortAcceptableFrameTypes, "8", model.Value{Kind: model.Integer, BERType: 2, Int: 2})
+	f.put(t, dot1qPortAcceptableFrameTypes, "8", model.Value{Kind: model.Integer, BERType: 2, Int: 1})
 	f.put(t, dot1qVLANForbiddenEgressPorts, "100", model.Value{Kind: model.Octets, BERType: 4, Bytes: []byte{0}})
 	f.put(t, dot1qPvid, "8", model.Value{Kind: model.Unsigned, BERType: 0x42, Uint: 10})
 	return f
@@ -26,9 +26,9 @@ func TestBridgeEvidenceWireTypes(t *testing.T) {
 	}{
 		{"counter mapping", dot1dBasePortIfIndex, "8", model.Value{Kind: model.Unsigned, BERType: 0x41, Uint: 42}},
 		{"gauge mapping", dot1dBasePortIfIndex, "8", model.Value{Kind: model.Unsigned, BERType: 0x42, Uint: 42}},
-		{"counter prerequisite", dot1qPortAcceptableFrameTypes, "8", model.Value{Kind: model.Unsigned, BERType: 0x41, Uint: 2}},
-		{"gauge prerequisite", dot1qPortAcceptableFrameTypes, "8", model.Value{Kind: model.Unsigned, BERType: 0x42, Uint: 2}},
-		{"mistagged integer", dot1qPortAcceptableFrameTypes, "8", model.Value{Kind: model.Integer, BERType: 0x41, Int: 2}},
+		{"counter prerequisite", dot1qPortAcceptableFrameTypes, "8", model.Value{Kind: model.Unsigned, BERType: 0x41, Uint: 1}},
+		{"gauge prerequisite", dot1qPortAcceptableFrameTypes, "8", model.Value{Kind: model.Unsigned, BERType: 0x42, Uint: 1}},
+		{"mistagged integer", dot1qPortAcceptableFrameTypes, "8", model.Value{Kind: model.Integer, BERType: 0x41, Int: 1}},
 		{"mistagged bitmap", dot1qVLANForbiddenEgressPorts, "100", model.Value{Kind: model.Octets, BERType: 6, Bytes: []byte{0}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -45,8 +45,11 @@ func TestBridgeEvidenceWireTypes(t *testing.T) {
 			if bindings, _, err := d.prepare(t.Context(), f, 0); len(bindings) != 0 || !errors.Is(err, ErrConflict) || !errors.Is(err, model.ErrMalformed) {
 				t.Errorf("prepared wrong type: %v %v", bindings, err)
 			}
-			applyFixtureStep(f, d.Steps[0])
+			for _, step := range d.Steps {
+				applyFixtureStep(f, step)
+			}
 			f.put(t, dot1qVLANStaticEgressPorts, "100", bitmap(0x81))
+			f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(1))
 			out, err := Verify(t.Context(), f, Plan{doc: d})
 			if !errors.Is(err, ErrUnverified) || !errors.Is(err, model.ErrMalformed) || !out.NeedsReconciliation || out.Final != Uncertain {
 				t.Errorf("wrong type passed independent verification: %v %v", out, err)
@@ -61,11 +64,14 @@ func TestBridgeEvidenceLegacyAndNative(t *testing.T) {
 		f := typedBridge(t)
 		if !tagged {
 			f.put(t, dot1dBasePortIfIndex, "8", unsigned(42))
-			f.put(t, dot1qPortAcceptableFrameTypes, "8", unsigned(2))
+			f.put(t, dot1qPortAcceptableFrameTypes, "8", unsigned(1))
 		}
 		d := f.plan(t, Request{Action: PortVLAN, Interface: 42, VLAN: 100})
-		applyFixtureStep(f, d.Steps[0])
+		for _, step := range d.Steps {
+			applyFixtureStep(f, step)
+		}
 		f.put(t, dot1qVLANStaticEgressPorts, "100", bitmap(0x81))
+		f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(1))
 		out, err := Verify(t.Context(), f, Plan{doc: d})
 		if err != nil || out.Final != Verified || out.NeedsReconciliation {
 			t.Fatal(tagged, out, err)
@@ -79,7 +85,7 @@ func TestBadPrerequisiteTagCannotBeImported(t *testing.T) {
 	changed := false
 	for i, v := range d.Resolution.Fields {
 		if v.Key == dot1qPortAcceptableFrameTypes {
-			d.Resolution.Fields[i].Value = model.Value{Kind: model.Unsigned, BERType: 0x41, Uint: 2}
+			d.Resolution.Fields[i].Value = model.Value{Kind: model.Unsigned, BERType: 0x41, Uint: 1}
 			changed = true
 		}
 	}

@@ -16,8 +16,8 @@ var ErrApproval = errors.New("snmp: approval required")
 type Plan struct{ doc Document }
 
 // NewPlan observes all required inputs before returning an immutable plan.
-func NewPlan(ctx context.Context, r model.Reader, e Endpoint, requests []Request) (Plan, error) {
-	doc, err := Build(ctx, r, e, requests)
+func NewPlan(ctx context.Context, r model.Reader, e Endpoint, discovered model.OID, requests []Request) (Plan, error) {
+	doc, err := build(ctx, r, e, discovered, requests)
 	return Plan{doc: doc}, err
 }
 

@@ -31,6 +31,15 @@ func (r *Reader) ColumnLimit() int { return r.limit }
 
 func (b readBinding) ColumnLimit() int { return b.reader.ColumnLimit() }
 
+// WalkPageSize bounds the number of successors in a single response.
+// An agent may return shorter pages or force a smaller size with tooBig.
+func (b readBinding) WalkPageSize() int {
+	if b.reader.v1 {
+		return 1
+	}
+	return int(b.reader.bulk)
+}
+
 func (b readBinding) Read(ctx context.Context, oid model.OID) (model.Value, error) {
 	return b.reader.Read(b.bind(ctx), oid)
 }

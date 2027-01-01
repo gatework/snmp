@@ -18,7 +18,7 @@ func (c *Client) Plan(ctx context.Context, changes ...change.Request) (change.Pl
 	}
 	ctx = c.session.Budget(c.session.Independent(ctx))
 	op := c.session.Begin(ctx, traversalPolicy(c.Profile()))
-	return change.NewPlan(ctx, op, c.changeIdentity(), changes)
+	return change.NewPlan(ctx, op, c.changeIdentity(), c.discoveredOID, changes)
 }
 
 // Execute validates the caller's approval, rebuilds the plan from current
@@ -83,6 +83,9 @@ func (c *Client) changeIdentity() change.Endpoint {
 }
 
 func (c *Client) matchPlan(p change.Plan) error {
+	if c.discoveredOID != "" && p.ObjectID() != c.discoveredOID {
+		return fmt.Errorf("%w: discovered sysObjectID mismatch", change.ErrConflict)
+	}
 	if !change.Matches(p, c.changeIdentity()) {
 		return fmt.Errorf("%w: device, scope, driver, catalog or policy mismatch", change.ErrConflict)
 	}

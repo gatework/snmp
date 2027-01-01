@@ -23,10 +23,9 @@ func TestPrepareSatisfiedRequiresMatchingWireType(t *testing.T) {
 }
 
 func TestPlanRejectsDuplicateReadbackEffects(t *testing.T) {
-	f := bridgeFixture(t, "layer2.hp")
-	f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(2))
+	f := hpAccessFixture(t)
 	d := f.plan(t, Request{Action: PortVLAN, Interface: 42, VLAN: 100})
-	if len(d.Effects) != 1 {
+	if len(d.Effects) != 2 {
 		t.Fatal(d.Effects)
 	}
 	d.Effects = append(d.Effects, d.Effects[0])
@@ -93,7 +92,7 @@ func TestCreateRequiresInstanceEvidence(t *testing.T) {
 	create := Request{Action: CreateVLAN, VLAN: 100, Text: "blue"}
 	d := f.plan(t, create)
 	r := statusException{f, d.Steps[0][1].OID, 0x80, model.ErrMissing}
-	if _, err := Build(t.Context(), r, Endpoint{Target: "switch:161", Scope: "ctx", DriverID: f.driver, CatalogVersion: "fixture"}, []Request{create}); !errors.Is(err, model.ErrNoSuchObject) {
+	if _, err := build(t.Context(), r, Endpoint{Target: "switch:161", Scope: "ctx", DriverID: f.driver, CatalogVersion: "fixture"}, "", []Request{create}); !errors.Is(err, model.ErrNoSuchObject) {
 		t.Errorf("accepted hidden creation target: %v", err)
 	}
 	if got, err := Prepare(t.Context(), r, d.Steps[0], false); !errors.Is(err, ErrConflict) || !errors.Is(err, model.ErrNoSuchObject) || len(got) != 0 {

@@ -60,6 +60,7 @@ func Identify(id Identity, evidence Evidence) (identify.Platform, error) {
 // The owning session retains its independently classified change identity.
 func (c *Client) DiscoverView(ctx context.Context, evidence Evidence, rules *profile.Rules) (*Client, error) {
 	c.profile.Store(nil)
+	c.discoveredOID = ""
 	id, err := c.readIdentity(ctx)
 	if err != nil {
 		return nil, err
@@ -81,9 +82,10 @@ func (c *Client) DiscoverView(ctx context.Context, evidence Evidence, rules *pro
 	view := c.viewFor(platform.Profile, selected)
 	view.Platform, view.Identity = platform, id
 	native, err := MatchWith(id, evidence)
-	if err != nil || native.Driver != platform.Driver || platform.Rule == "conflict" {
+	if err != nil || id.ObjectID == "" || native.Driver != platform.Driver || platform.Rule == "conflict" {
 		view.ReadOnly = true
 	} else {
+		c.discoveredOID = id.ObjectID
 		c.profile.Store(&native)
 	}
 	return view, nil

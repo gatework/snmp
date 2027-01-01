@@ -128,6 +128,18 @@ const (
 	restartNext
 )
 
+// WalkPageSize accounts for GETNEXT restrictions in this or a borrowed
+// view. Zero means the source does not expose a page size.
+func (o *Operation) WalkPageSize(root model.OID) int {
+	if o.nextOnly(root) {
+		return 1
+	}
+	if source, ok := o.source.(interface{ WalkPageSize() int }); ok {
+		return source.WalkPageSize()
+	}
+	return 0
+}
+
 // Walk uses the pinned traversal mode for the selected column.
 func (o *Operation) Walk(ctx context.Context, root model.OID, yield func(model.Index, model.Value) error) (model.Observation, error) {
 	if o.nextOnly(root) {
@@ -223,11 +235,11 @@ func (o *Operation) nextOnly(root model.OID) bool {
 				if o.policy(name) {
 					return true
 				}
-				dot := strings.LastIndexByte(string(name), '.')
-				if dot < 0 {
+				parent, _, ok := strings.CutLast(string(name), ".")
+				if !ok {
 					break
 				}
-				name = name[:dot]
+				name = model.OID(parent)
 			}
 		}
 	}

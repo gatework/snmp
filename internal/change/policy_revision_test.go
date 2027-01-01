@@ -25,7 +25,17 @@ func TestPreviousPolicyCannotBeReused(t *testing.T) {
 	f := newFixture("standard")
 	f.put(t, ifAlias, "1", octets([]byte("old")))
 	d := f.plan(t, Request{Action: PortAlias, Interface: 1, Text: "new"})
-	d.PolicyVersion = "4.0-761c9ece59ba655ba56a046d1ad10ddde4e6e060ac10069963e8298f59f76c91"
+	for _, previous := range []string{
+		"4.0-761c9ece59ba655ba56a046d1ad10ddde4e6e060ac10069963e8298f59f76c91",
+		"4.1-5885103e6a406a6e3d13e9f2001f850d6809f23e6d07dfa4a2fc381d2709d4d1",
+	} {
+		d.PolicyVersion = previous
+		assertStalePlan(t, f, d)
+	}
+}
+
+func assertStalePlan(t *testing.T, f *fixture, d Document) {
+	t.Helper()
 	raw, err := d.Export()
 	if err != nil {
 		t.Fatal(err)

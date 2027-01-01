@@ -32,13 +32,14 @@ type Client struct {
 	writer         interface {
 		Set(ctx context.Context, bindings []VarBind) error
 	}
-	target       string
-	version      Version // empty for external readers without a known transport
-	scope        string
-	boundVRF     string // logical owner authorized by the parent context
-	profile      atomic.Pointer[Profile]
-	policy       *networkStrategy
-	boundMethods func() (profile.View, error)
+	discoveredOID OID // owner only, serialized with change decisions by the root client
+	target        string
+	version       Version // empty for external readers without a known transport
+	scope         string
+	boundVRF      string // logical owner authorized by the parent context
+	profile       atomic.Pointer[Profile]
+	policy        *networkStrategy
+	boundMethods  func() (profile.View, error)
 }
 
 // New borrows a reader without taking ownership of its connection.

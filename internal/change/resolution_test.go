@@ -12,11 +12,14 @@ func TestMandatoryBridgeEffects(t *testing.T) {
 	for _, driver := range []string{"layer2.hp", "layer3.extreme"} {
 		t.Run(driver, func(t *testing.T) {
 			f := bridgeFixture(t, driver)
-			f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(2))
+			f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(1))
+			f.put(t, dot1qVLANStaticEgressPorts, "10", bitmap(3))
 			f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(0))
 			q := Request{Action: PortVLAN, Interface: 42, VLAN: 100}
 			for _, edit := range []func(*Document){
 				func(d *Document) { d.Effects = nil },
+				func(d *Document) { d.Effects = d.Effects[:1] },
+				func(d *Document) { d.Effects[1].Expected = bitmap(0x81) },
 				func(d *Document) { d.Effects[0].Expected = bitmap(0x80) },
 				func(d *Document) { d.Effects[0].Expected = bitmap(0x01) },
 			} {
@@ -60,7 +63,8 @@ func TestTargetMovedAtReadback(t *testing.T) {
 	} {
 		t.Run(tc.driver, func(t *testing.T) {
 			f := bridgeFixture(t, tc.driver)
-			f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(2))
+			f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(1))
+			f.put(t, dot1qVLANStaticEgressPorts, "10", bitmap(3))
 			f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(0))
 			id := int64(42)
 			if tc.src == hpVLANDot1QID {
@@ -181,22 +185,26 @@ func TestResolutionDetachedAndValidated(t *testing.T) {
 }
 
 func TestChangeNeedsReconciliation(t *testing.T) {
-	for _, mode := range []string{"complete", "unconfirmed", "moved after step"} {
+	for _, mode := range []string{"complete", "unconfirmed", "moved after step", "tagged egress", "untagged drift"} {
 		t.Run(mode, func(t *testing.T) {
-			f := bridgeFixture(t, "layer2.hp")
-			f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(1))
-			f.put(t, dot1qVLANStaticEgressPorts, "10", bitmap(3))
+			f := hpAccessFixture(t)
 			d := f.plan(t, Request{Action: PortVLAN, Interface: 42, VLAN: 100})
 			n := 0
 			fresh := 0
 			e := Executor{Fresh: func() model.Reader {
 				fresh++
+				if fresh == 6 && mode == "untagged drift" {
+					f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(0))
+				}
 				if fresh == 4 && mode == "moved after step" {
 					f.put(t, dot1qPvid, "8", unsigned(10))
 				}
 				return f
 			}, SetOnce: func(context.Context, []model.VarBind, int) (bool, error) {
 				applyFixtureStep(f, d.Steps[n])
+				if mode != "tagged egress" {
+					f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(1))
+				}
 				if mode != "unconfirmed" {
 					f.put(t, dot1qVLANStaticEgressPorts, "100", bitmap(0x81))
 				}
@@ -207,6 +215,16 @@ func TestChangeNeedsReconciliation(t *testing.T) {
 			if mode == "complete" {
 				if err != nil || out.Final != Verified || n != 2 || out.NeedsReconciliation {
 					t.Fatal(out, err)
+				}
+				return
+			}
+			if mode == "untagged drift" {
+				if n != 2 || !errors.Is(err, ErrUnverified) || out.Final != Uncertain || !out.NeedsReconciliation {
+					t.Fatal("confirmed a tagged final state", out, err)
+				}
+				got, err := Verify(t.Context(), f, Plan{doc: d})
+				if !errors.Is(err, ErrUnverified) || got.Final != Uncertain || !got.NeedsReconciliation {
+					t.Fatal("confirmed a tagged independent readback", got, err)
 				}
 				return
 			}
