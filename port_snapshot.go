@@ -280,3 +280,9 @@ func (s *PortSnapshot) addKey(id IfIndex, source PortSource, f Field[string]) {
 		match.Evidence = append(match.Evidence, source)
 	}
 }
+
+func (s *PortSnapshot) hasObservations() bool {
+	return s.Len() > 0 || len(s.states.Data) > 0 || len(s.media.rows.Data) > 0 ||
+		len(s.stack.rows.Data) > 0 || len(s.groups.rows.Data) > 0 ||
+		len(s.vlans.rows.Data) > 0 || len(s.neighbors.rows.Data) > 0
+}

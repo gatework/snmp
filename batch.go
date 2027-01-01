@@ -296,11 +296,18 @@ func snapshotProgress(s *CollectionSnapshot) (observed, complete bool) {
 			complete = false
 		}
 	}
-	observed = observed || s.counters.Len() > 0 || s.ports.Len() > 0 || len(s.learning.rows.Data) > 0 || len(s.bindings.rows.Data) > 0
+	observed = observed || s.hasObservations()
 	for _, child := range s.scopes {
 		anyChild, allChild := snapshotProgress(child)
 		observed = observed || anyChild
 		complete = complete && allChild
 	}
 	return observed, complete
+}
+
+// Partial samples can contain useful evidence even when every requested
+// table was interrupted. Discovery metadata alone is not a query result.
+func (s *CollectionSnapshot) hasObservations() bool {
+	return s.counters.Len() > 0 || len(s.learning.rows.Data) > 0 || len(s.bindings.rows.Data) > 0 ||
+		s.ports.hasObservations() || s.endpoints.hasObservations() || s.inventory.hasObservations()
 }

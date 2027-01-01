@@ -228,7 +228,7 @@ func (s *CollectionSnapshot) collectDomains(ctx context.Context, d *Device, q Co
 	}
 	pq.Forwarding = pq.Forwarding || q.Endpoints != nil || q.Learning != nil
 	if q.Ports != nil || q.Inventory != nil || q.Endpoints != nil {
-		s.ports = observe(ctx, s, "ports", false, func(ctx context.Context) (Sample[PortSnapshot], error) {
+		s.ports = s.observe(ctx, "ports", false, func(ctx context.Context) (Sample[PortSnapshot], error) {
 			return d.Ports().Snapshot(ctx, pq)
 		}).Data
 		s.portCoverage(pq)
@@ -241,7 +241,7 @@ func (s *CollectionSnapshot) collectDomains(ctx context.Context, d *Device, q Co
 	if pq.Forwarding {
 		rows := s.ports.forwarding.rows
 		if rows.Completion == Unverified && !s.ports.forwarding.attempted {
-			rows = observe(ctx, s, "learning", false, d.Switching().Forwarding)
+			rows = s.observe(ctx, "learning", false, d.Switching().Forwarding)
 		}
 		if s.ports.forwarding.attempted {
 			s.coverage = append(s.coverage, Coverage{Domain: "learning", Completion: rows.Completion, ObservedAt: rows.ObservedAt})
@@ -260,7 +260,7 @@ func (s *CollectionSnapshot) collectDomains(ctx context.Context, d *Device, q Co
 			}
 			return rows, err
 		}
-		s.bindings = indexBindings(observe(ctx, s, "bindings", false, read))
+		s.bindings = indexBindings(s.observe(ctx, "bindings", false, read))
 		s.bindings.sources = sources
 	}
 	if q.Endpoints != nil {
@@ -268,7 +268,7 @@ func (s *CollectionSnapshot) collectDomains(ctx context.Context, d *Device, q Co
 	}
 }
 
-func observe[T any](ctx context.Context, s *CollectionSnapshot, name string, optional bool, read func(context.Context) (Sample[T], error)) Sample[T] {
+func (s *CollectionSnapshot) observe[T any](ctx context.Context, name string, optional bool, read func(context.Context) (Sample[T], error)) Sample[T] {
 	var value Sample[T]
 	err := ctx.Err()
 	if err == nil {
@@ -290,14 +290,14 @@ func (s *CollectionSnapshot) portCoverage(q PortQuery) {
 	if q.State {
 		s.coverage = append(s.coverage, Coverage{Domain: "state", Completion: p.states.Completion, ObservedAt: p.states.ObservedAt})
 	}
-	addRelation(s, "neighbors", p.neighbors)
-	addRelation(s, "groups", p.groups)
-	addRelation(s, "memberships", p.vlans)
-	addRelation(s, "stack", p.stack)
-	addRelation(s, "media", p.media)
+	s.addRelation("neighbors", p.neighbors)
+	s.addRelation("groups", p.groups)
+	s.addRelation("memberships", p.vlans)
+	s.addRelation("stack", p.stack)
+	s.addRelation("media", p.media)
 }
 
-func addRelation[T any](s *CollectionSnapshot, domain string, r relations[T]) {
+func (s *CollectionSnapshot) addRelation[T any](domain string, r relations[T]) {
 	if r.attempted {
 		s.coverage = append(s.coverage, Coverage{Domain: domain, Completion: r.rows.Completion, ObservedAt: r.rows.ObservedAt})
 	}

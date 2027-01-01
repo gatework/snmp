@@ -489,3 +489,35 @@ func TestBatchImpliedPrefixLimit(t *testing.T) {
 		t.Fatal(report, err)
 	}
 }
+
+type partialAssetReader struct{ batchReader }
+
+func (partialAssetReader) Walk(context.Context, snmp.OID, func(snmp.Index, snmp.Value) error) (snmp.Observation, error) {
+	return snmp.Observation{Completion: snmp.Partial}, snmp.ErrTransport
+}
+
+func TestBatchPartialSystemEvidence(t *testing.T) {
+	t.Parallel()
+	b := snmp.BatchCollector{Dial: func(_ context.Context, id string) (*snmp.Client, error) {
+		return snmp.New(partialAssetReader{func(_ context.Context, oid snmp.OID) (snmp.Value, error) {
+			switch oid {
+			case "1.3.6.1.2.1.1.1.0":
+				return octets("test agent"), nil
+			case batchNameOID:
+				return snmp.Value{}, snmp.ErrRequestTimeout
+			default:
+				return snmp.Value{}, snmp.ErrMissing
+			}
+		}}, snmp.WithDeviceID(id))
+	}}
+	q := snmp.CollectionQuery{Inventory: &snmp.InventoryQuery{}}
+	report, err := b.Collect(t.Context(), []string{"asset"}, q, func(_ context.Context, r snmp.DeviceResult) error {
+		if r.Snapshot == nil || r.Snapshot.Inventory().System().Data.Description.State != snmp.Present || !errors.Is(r.Err, snmp.ErrRequestTimeout) {
+			t.Errorf("missing system evidence: %+v", r)
+		}
+		return nil
+	})
+	if err != nil || report.Partial != 1 || report.Delivered != 1 {
+		t.Fatal(report, err)
+	}
+}

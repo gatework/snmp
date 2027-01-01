@@ -73,6 +73,8 @@ func readNames(ctx context.Context, ids []string, assets map[string]snmp.Config,
 
 `Descriptor.Sources` 是候选。`Attempts` 记录参与的列、关联列及算法，`Fallback` 指明为何尝试下一候选。它反映业务执行，不能用于统计网络报文。`MethodRow.Derived()` 表示保留了业务值但没有对应的单一原始值。例如桥端口 9 可映射为接口 1，两者的索引空间不同。
 
+当一次请求涉及的表都中断时，已交付的系统字段、资产行、端口关系或终端证据仍会使设备状态为 `DevicePartial`。只有识别元数据而没有请求结果时不计为部分成功。空表需有完整遍历依据。
+
 ## 工具与结果权限
 
 批量命令使用独立的 [Batch Page v1](../cmd/snmp/batch-page.schema.json)。`counts.complete` 统计采集完成的设备，完整空表也算完成。方法查询另有 `counts.with_values`，统计至少返回一个有效值的设备。有效值可以是零或空字符串，部分采集的有效行也计入。同一设备只计一次，汇总覆盖筛选后的全部页面。

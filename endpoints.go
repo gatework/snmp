@@ -80,9 +80,9 @@ type EndpointSnapshot struct {
 func (s *CollectionSnapshot) collectEndpoints(ctx context.Context, d *Device) {
 	e := &s.endpoints
 	e.learning, e.bindings = s.learning, s.bindings
-	e.edges = observe(ctx, s, "edge", true, d.Switching().EdgePorts)
-	e.auth = observe(ctx, s, "authorization", true, d.Ports().AuthorizationSessions)
-	e.associations = observe(ctx, s, "wireless", true, d.Wireless().Associations)
+	e.edges = s.observe(ctx, "edge", true, d.Switching().EdgePorts)
+	e.auth = s.observe(ctx, "authorization", true, d.Ports().AuthorizationSessions)
+	e.associations = s.observe(ctx, "wireless", true, d.Wireless().Associations)
 	indexEndpoints(e, &s.ports)
 	// An externally chosen mapping may explain a candidate, but cannot
 	// independently prove attachment. Preserve all observations for review.
@@ -281,4 +281,8 @@ func (e EndpointSnapshot) LookupIP(ip netip.Addr) IPLocation {
 		out.Reasons = append(out.Reasons, e.evidence.SourceBarrier)
 	}
 	return out
+}
+
+func (e EndpointSnapshot) hasObservations() bool {
+	return len(e.edges.Data) > 0 || len(e.auth.Data) > 0 || len(e.associations.Data) > 0
 }

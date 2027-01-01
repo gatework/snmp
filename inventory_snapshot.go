@@ -19,17 +19,17 @@ type InventorySnapshot struct {
 func (s *CollectionSnapshot) collectAssets(ctx context.Context, d *Device, q InventoryQuery) {
 	assets := &s.inventory
 	assets.platform = d.Platform()
-	assets.system = observe(ctx, s, "system", false, d.System)
-	assets.identity = observe(ctx, s, "identity", false, d.Inventory)
+	assets.system = s.observe(ctx, "system", false, d.System)
+	assets.identity = s.observe(ctx, "identity", false, d.Inventory)
 	if q.Entities {
-		assets.entities = observe(ctx, s, "entities", false, d.Chassis().Entities)
+		assets.entities = s.observe(ctx, "entities", false, d.Chassis().Entities)
 	}
 	if q.Components {
-		assets.components = observe(ctx, s, "components", false, d.Chassis().Components)
+		assets.components = s.observe(ctx, "components", false, d.Chassis().Components)
 	}
 	if q.Wireless {
-		assets.aps = observe(ctx, s, "access_points", false, d.Wireless().AccessPoints)
-		assets.radios = observe(ctx, s, "radios", false, d.Wireless().Radios)
+		assets.aps = s.observe(ctx, "access_points", false, d.Wireless().AccessPoints)
+		assets.radios = s.observe(ctx, "radios", false, d.Wireless().Radios)
 	}
 }
 
@@ -86,4 +86,13 @@ func (a InventorySnapshot) Radios() Sample[[]Radio] {
 		r.DesiredSSID.Value = slices.Clone(r.DesiredSSID.Value)
 	}
 	return out
+}
+
+func (a InventorySnapshot) hasObservations() bool {
+	sys, id := a.system.Data, a.identity.Data
+	return len(a.entities.Data) > 0 || len(a.components.Data) > 0 || len(a.aps.Data) > 0 || len(a.radios.Data) > 0 ||
+		sys.Name.State == Present || sys.ObjectID.State == Present || sys.Description.State == Present ||
+		sys.Services.State == Present || sys.UptimeTicks.State == Present ||
+		id.Model.State == Present || id.Serial.State == Present || id.SerialCandidate.State == Present ||
+		id.Version.State == Present || id.MAC.State == Present
 }
