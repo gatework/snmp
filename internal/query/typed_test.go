@@ -57,6 +57,30 @@ func TestTypedColumnUsesCatalogBeforeDecoder(t *testing.T) {
 	}
 }
 
+func TestSelectionReadInstance(t *testing.T) {
+	t.Parallel()
+	dir := schema.Catalog{}
+	spec := Column[string]{Symbol: dynIfName, Decode: Text}
+	r := dynamicReplay(t, spec.Symbol, map[model.Index]model.Value{
+		"1": {Kind: model.Octets, Bytes: []byte("eth1")},
+		"2": {Kind: model.Octets, Bytes: []byte("eth2"), BERType: 0x41},
+	}, model.Complete)
+	for _, key := range []model.Index{"", "1.2", "0", "2147483648"} {
+		if _, err := (Selection{Exact: key}).ReadInstance(t.Context(), r, dir, spec); !errors.Is(err, model.ErrMalformed) {
+			t.Errorf("key %q: %v", key, err)
+		}
+	}
+	if f, err := (Selection{Exact: "1"}).ReadInstance(t.Context(), r, dir, spec); err != nil || f.State != model.Present || f.Value != "eth1" {
+		t.Fatal(f, err)
+	}
+	if f, err := (Selection{Exact: "2"}).ReadInstance(t.Context(), r, dir, spec); !errors.Is(err, model.ErrMalformed) || f.State != model.Invalid {
+		t.Fatal(f, err)
+	}
+	if f, err := (Selection{Exact: "3"}).ReadInstance(t.Context(), r, dir, spec); err != nil || f.State != model.Absent {
+		t.Fatal(f, err)
+	}
+}
+
 func TestWalkExceptionDoesNotEstablishAnAbsentInstance(t *testing.T) {
 	t.Parallel()
 	r := dynamicReplay(t, dynIfName, map[model.Index]model.Value{

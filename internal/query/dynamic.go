@@ -1,6 +1,7 @@
 package query
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/gatework/snmp/internal/mib"
@@ -13,6 +14,19 @@ import (
 // mutually exclusive. Their zero values request a scalar or a full column.
 type Selection struct {
 	Exact, Prefix model.Index
+}
+
+// ReadInstance checks a complete column key and decodes just that instance.
+// The decoder and wire checks are the same as for a typed column walk.
+func (sel Selection) ReadInstance[T any](ctx context.Context, r model.Reader, dir schema.Catalog, spec Column[T]) (model.Field[T], error) {
+	if sel.Exact == "" {
+		return model.Field[T]{}, model.ErrMalformed
+	}
+	b, err := bindLeaf(dir, spec.Symbol, sel)
+	if err != nil {
+		return model.Field[T]{}, err
+	}
+	return Instance{OID: b.root, Type: b.object.Type}.Read(ctx, r, spec.Decode)
 }
 
 type leaf struct {

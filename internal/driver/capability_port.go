@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/gatework/snmp/internal/ports"
+	"github.com/gatework/snmp/internal/query"
 )
 
 // PortState retains numeric IANA types and status codes, including codes
@@ -36,7 +37,7 @@ func (c *Client) portStates(ctx context.Context, t *projection) (Sample[[]PortSt
 	}
 	var modes map[Index]Field[string]
 	if len(base) > 0 {
-		modes = c.readTextColumn(ctx, "ports.duplex", base, &t.issues, nil)
+		modes = c.readTextColumn(ctx, "ports.duplex", query.Selection{}, base, &t.issues, nil)
 	}
 	var rows []PortState
 	for _, k := range t.keys() {
