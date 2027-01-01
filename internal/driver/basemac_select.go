@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
-	"errors"
 	"net"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/gatework/snmp/internal/model"
 )
 
 func (r *baseMACReader) topology(ctx context.Context, owner string) net.HardwareAddr {
@@ -30,7 +31,7 @@ func (r *baseMACReader) topology(ctx context.Context, owner string) net.Hardware
 		return nil
 	}
 	rows := r.column(ctx, "sonmp_topo_mac")
-	if errors.Is(r.issue, ErrUnsupported) || r.issue == nil && len(rows) == 0 {
+	if model.Only(r.issue, ErrUnsupported) || r.issue == nil && len(rows) == 0 {
 		r.issue = nil
 		rows = r.column(ctx, "sonmp_topo_e_mac")
 	}

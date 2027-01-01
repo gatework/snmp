@@ -4,6 +4,7 @@ package replay
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -66,7 +67,7 @@ func (r *Replay) Read(ctx context.Context, oid model.OID) (model.Value, error) {
 	if !ok {
 		// A completed strict ancestor proves this instance was absent.
 		// A walk rooted at the instance itself only covers descendants.
-		if dot := strings.LastIndexByte(string(o), '.'); dot != -1 && r.coverage(o[:dot]) == model.Complete {
+		if parent, _, ok := strings.CutLast(string(o), "."); ok && r.coverage(model.OID(parent)) == model.Complete {
 			return model.Value{Kind: model.Missing}, model.ErrMissing
 		}
 		return model.Value{}, model.ErrOfflineMiss
@@ -137,20 +138,15 @@ func (r *Replay) coverage(root model.OID) model.Completion {
 		if status, found := r.scopes[root]; found {
 			return status
 		}
-		dot := strings.LastIndexByte(string(root), '.')
-		if dot < 0 {
+		parent, _, ok := strings.CutLast(string(root), ".")
+		if !ok {
 			return model.Unverified
 		}
-		root = root[:dot]
+		root = model.OID(parent)
 	}
 }
 
 // SortedIndices returns a new slice of keys in numeric suffix order.
 func SortedIndices[T any](rows map[model.Index]T) []model.Index {
-	keys := make([]model.Index, 0, len(rows))
-	for key := range rows {
-		keys = append(keys, key)
-	}
-	slices.SortFunc(keys, func(a, b model.Index) int { return model.CompareArcs(string(a), string(b)) })
-	return keys
+	return slices.SortedFunc(maps.Keys(rows), func(a, b model.Index) int { return model.CompareArcs(string(a), string(b)) })
 }

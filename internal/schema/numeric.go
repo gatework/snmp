@@ -21,11 +21,11 @@ func NumericDefinition(dir Catalog, oid model.OID) (mib.Object, error) {
 		objects = slices.DeleteFunc(objects, func(o mib.Object) bool { return o.Kind == "registration" })
 		switch len(objects) {
 		case 0:
-			dot := strings.LastIndexByte(root, '.')
-			if dot < 0 {
+			parent, _, ok := strings.CutLast(root, ".")
+			if !ok {
 				return mib.Object{}, fmt.Errorf("%s: %w", oid, model.ErrUnsupported)
 			}
-			root = root[:dot]
+			root = parent
 		case 1:
 			return objects[0], nil
 		default:

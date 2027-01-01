@@ -9,6 +9,8 @@ import (
 
 	"github.com/gatework/snmp/internal/inventory"
 	"github.com/gatework/snmp/internal/mib"
+	"github.com/gatework/snmp/internal/model"
+	"github.com/gatework/snmp/internal/query"
 	"github.com/gatework/snmp/internal/schema"
 )
 
@@ -106,15 +108,8 @@ func (q *environmentQuery) load(ctx context.Context, src environmentSource) envV
 		q.issues = append(q.issues, fmt.Errorf("%s: %w", src.symbol, ErrUnsupported))
 		return nil
 	}
-	var cells map[Index]Field[Value]
-	var err error
-	if obj.Column && src.index == "" {
-		col, e := q.client.strategyColumn(ctx, src.symbol)
-		cells, err = col.Data, e
-	} else {
-		cells, err = q.get(ctx, dir, src)
-	}
-	if errors.Is(err, ErrUnsupported) && !errors.Is(err, ErrIncomplete) {
+	col, err := query.ReadLeaf(ctx, q.client.reader, dir, src.symbol, query.Selection{Exact: src.index})
+	if col.Completion == Unsupported && model.Only(err, ErrUnsupported) {
 		q.cache[src] = nil
 		return nil
 	}
@@ -124,8 +119,8 @@ func (q *environmentQuery) load(ctx context.Context, src environmentSource) envV
 		q.available = true
 	}
 	out := make(envValues)
-	for _, k := range SortedIndices(cells) {
-		f := cells[k]
+	for _, k := range SortedIndices(col.Data) {
+		f := col.Data[k]
 		if f.State != Present {
 			continue
 		}
@@ -139,27 +134,6 @@ func (q *environmentQuery) load(ctx context.Context, src environmentSource) envV
 	}
 	q.cache[src] = out
 	return out
-}
-
-func (q *environmentQuery) get(ctx context.Context, dir schema.Catalog, src environmentSource) (map[Index]Field[Value], error) {
-	oid, err := dir.Resolve(src.symbol)
-	if err != nil {
-		return nil, err
-	}
-	if src.index != "" {
-		if _, err = dir.DecodeIndex(src.symbol, src.index); err != nil {
-			return nil, err
-		}
-		oid += "." + OID(src.index)
-	}
-	v, err := q.client.reader.Read(ctx, oid)
-	if onlyMissing(err) || err == nil && v.Kind == Missing {
-		return map[Index]Field[Value]{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return map[Index]Field[Value]{src.index: {State: Present, Value: v}}, nil
 }
 
 func environmentLabel(o mib.Object, v Value) (string, error) {

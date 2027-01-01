@@ -9,11 +9,15 @@
 | 协议与请求 | 可采信的响应 |
 | --- | --- |
 | v1 GET / GETNEXT | `noSuchName` 必须回显请求中的唯一 OID 和 NULL，且 `error-index=1`。GET 表示该实例缺失，GETNEXT 表示遍历结束。见 [RFC 1157 §4.1](https://www.rfc-editor.org/rfc/rfc1157.html#section-4.1)。 |
-| v2c / v3 GET | 必须返回相同的 OID。动态方法将 `noSuchObject` 标为 `Unsupported`，将 `noSuchInstance` 标为该实例 `Absent`。 |
+| v2c / v3 GET | 必须返回相同的 OID。`noSuchObject` 表示本视图看不到对象，`snmp.Get` 返回 `Unknown` 和 `ErrNoSuchObject`，动态方法标为 `Unsupported`。`noSuchInstance` 表示指定实例 `Absent`。 |
 | GETNEXT | 成功时恰好返回一个绑定。v1 只用 GETNEXT 遍历。v2c / v3 的 `endOfMibView` 必须指向请求游标。 |
 | GETBULK | 返回数不超过请求的重复数。短页可继续，空页本身不能证实末尾。每个 `endOfMibView` 都要指向最后一个后继，尚无后继时指向请求游标，后面只能重复同一结束标记。见 [RFC 3416 §4.2.3](https://www.rfc-editor.org/rfc/rfc3416.html#section-4.2.3)。 |
 
 为兼容已有设备，v2c / v3 在尚未收到行时，仍接受单独且匹配列根的 `noSuchObject`，标为 `Unsupported`。冲突的结束标记、错误回显和越界的绑定数量会得到 `ErrMalformed`。遍历中断时保留已观测的行，调用方应同时检查错误和 `Completion`，避免用部分数据判定其余行已消失。
+
+使用 `Catalog` 的 `snmp.Get` 和 `snmp.ReadColumn` 在调用解码器之前，先核对显式 BER 标签与对象的 SMI 类型。类型冲突的字段标为 `Invalid` 并返回 `ErrMalformed`，同列其他有效行仍可读取。例如，设备以 Counter32 返回 `sysServices` 时，识别失败并保留标准只读视图。未记录 BER 标签的历史样本沿用原有解码方式。只提供数字 OID 的 `Registry` 没有类型定义，由调用方的解码器判读。
+
+升级时，原来只检查 `Absent` 的调用方还应使用 `errors.Is(err, snmp.ErrNoSuchObject)` 辨别不可见对象。若同时有取消、超时或表中断的错误，保留失败信息。管理地址和基础 MAC 的选择不会用中断的表确认缺失，也不会用备用表掩盖首表的读取失败。
 
 在[受控变更](changes.md)中，`noSuchObject` 表示当前视图无法确认对象。它会阻止基于行缺失的创建，也不能作为删除成功的读回证据。删除后的读回遇到此异常时，结果为 `Uncertain`，需要独立对账。`noSuchInstance` 仍表示指定实例缺失。对缺少异常标签的 v1 和旧录制，保留原有缺失处理。
 

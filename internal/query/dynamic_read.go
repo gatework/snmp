@@ -78,10 +78,6 @@ func (b leaf) readOne(ctx context.Context, r model.Reader, key model.Index) (lea
 	}
 	v, err := readExact(ctx, r, b.root)
 	if model.OnlyMissing(err) || err == nil && v.Kind == model.Missing {
-		if protocol.NoSuchObject(v) {
-			out.Completion = model.Unsupported
-			return out, fmt.Errorf("%s: %w", b.symbol, model.ErrNoSuchObject)
-		}
 		out.Data[key] = model.Field[model.Value]{Value: v.Clone(), State: model.Absent}
 		out.Completion = model.Complete
 		return out, nil
@@ -114,6 +110,10 @@ func (b leaf) walk(ctx context.Context, r model.Reader, included bool) (leafSamp
 
 func (b leaf) field(v model.Value) (model.Field[model.Value], error) {
 	cell := model.Field[model.Value]{Value: v.Clone(), State: model.Present}
+	if protocol.NoSuchObject(v) {
+		cell.State = model.Unknown
+		return cell, model.ErrNoSuchObject
+	}
 	if v.Kind == model.Missing {
 		cell.State = model.Absent
 		return cell, nil

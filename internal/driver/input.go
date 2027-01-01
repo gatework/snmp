@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/gatework/snmp/internal/catalog"
+	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/query"
 )
 
@@ -27,7 +28,7 @@ func (r *componentReader) read(ctx context.Context, key string) Sample[sourceDat
 		return prev
 	}
 	col, err := r.client.source(ctx, r.class, key)
-	if err != nil && !errors.Is(err, ErrUnsupported) && !onlyMissing(err) && r.issue == nil {
+	if err != nil && !model.Only(err, ErrUnsupported) && r.issue == nil {
 		r.issue = fmt.Errorf("%s: %w", key, err)
 	}
 	if col.Completion != Unsupported {
@@ -136,20 +137,16 @@ func (c *Client) input(ctx context.Context, b Binding) (Sample[sourceData], erro
 		out.Data.Rows = col.Data
 		return out, err
 	}
-	raw, err := c.reader.Read(ctx, OID(b.OID))
-	if onlyMissing(err) || err == nil && raw.Kind == Missing {
-		out.Data.Scalar.State = Absent
-		return out, nil
+	instance := query.Instance{OID: OID(b.OID), Type: b.Type}
+	field, err := instance.Read(ctx, c.reader, func(v Value) (sourceValue, error) { return decodeSource(b, v) })
+	out.Data.Scalar = field
+	if model.Only(err, ErrUnsupported) {
+		out.Completion = Unsupported
+		return out, err
 	}
-	if err == nil {
-		value, e := decodeSource(b, raw)
-		if e == nil {
-			out.Data.Scalar = Field[sourceValue]{State: Present, Value: value}
-			return out, nil
-		}
-		out.Data.Scalar.State = Invalid
-		err = e
+	if err != nil {
+		out.Completion = Partial
+		return out, errors.Join(ErrIncomplete, err)
 	}
-	out.Completion = Partial
-	return out, errors.Join(ErrIncomplete, err)
+	return out, nil
 }
