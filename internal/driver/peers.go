@@ -2,9 +2,9 @@ package driver
 
 import (
 	"context"
-	"encoding/binary"
+	"errors"
+	"fmt"
 	"net/netip"
-	"strings"
 
 	"github.com/gatework/snmp/internal/routing"
 )
@@ -14,100 +14,88 @@ import (
 type InetAddress = routing.InetAddress
 
 // ParseInetAddress decodes type.length.address[.zone] in network byte order.
-func ParseInetAddress(idx Index) (InetAddress, error) { return parseAddress(idx, false) }
-
-func parseAddress(idx Index, implied bool) (InetAddress, error) {
-	var res InetAddress
-	if len(idx) > 100 {
-		return res, ErrMalformed
+func ParseInetAddress(idx Index) (InetAddress, error) {
+	addr, ok := addressIndex(idx, false)
+	if !ok {
+		return InetAddress{}, ErrMalformed
 	}
-	arcs, err := indexParts(idx, strings.Count(string(idx), ".")+1)
-	if err != nil || len(arcs) < 5 || arcs[0] < 1 || arcs[0] > 4 {
-		return res, ErrMalformed
-	}
-	n := 4
-	if arcs[0]%2 == 0 {
-		n = 16
-	}
-	size := n
-	data := arcs[1:]
-	if !implied {
-		if arcs[0] > 2 {
-			size += 4
-		}
-		if int(arcs[1]) != size {
-			return res, ErrMalformed
-		}
-		data = arcs[2:]
-	}
-	if len(data) != size {
-		return res, ErrMalformed
-	}
-	var buf [20]byte
-	for i, a := range data {
-		if a > 255 {
-			return res, ErrMalformed
-		}
-		buf[i] = byte(a)
-	}
-	res.AddressType = uint8(arcs[0])
-	res.Address, _ = netip.AddrFromSlice(buf[:n])
-	if size != n {
-		res.Zone = binary.BigEndian.Uint32(buf[n:])
-	}
-	return res, nil
+	return addr, nil
 }
 
-// RoutingPeers retains the complete adjacency index, including protocol instance.
-func (c *Client) RoutingPeers(ctx context.Context, eigrp bool) (Sample[map[Index]netip.Addr], error) {
-	ctx = c.Observation(ctx)
-	out := Sample[map[Index]netip.Addr]{ObservedAt: c.session.SnapshotTime(), Completion: Unsupported}
-	class := c.Provider(ctx, "routing")
+type peerTable struct {
+	binding string
+	family  Symbol
+	decode  func([]byte) (netip.Addr, bool)
+}
 
-	key := "isis_adj"
-	if eigrp {
-		key = "c_eigrp_peers"
+// ISISPeers reads each binary IS-IS adjacency address with its address family.
+func (c *Client) ISISPeers(ctx context.Context) (Sample[map[Index]netip.Addr], error) {
+	return c.routingPeers(ctx, peerTable{
+		binding: "isis_adj", family: "ISIS-MIB::isisISAdjIPAddrType", decode: netip.AddrFromSlice,
+	})
+}
+
+// EIGRPPeers accepts Cisco's text and binary representations of peer addresses.
+func (c *Client) EIGRPPeers(ctx context.Context) (Sample[map[Index]netip.Addr], error) {
+	return c.routingPeers(ctx, peerTable{
+		binding: "c_eigrp_peers", family: "CISCO-EIGRP-MIB::cEigrpPeerAddrType", decode: eigrpAddress,
+	})
+}
+
+func eigrpAddress(data []byte) (netip.Addr, bool) {
+	if ip, err := netip.ParseAddr(string(data)); err == nil {
+		return ip, ip.Zone() == ""
 	}
-	b, ok := c.lookupBinding(class, key)
+	return netip.AddrFromSlice(data)
+}
+
+// Keep only complete pairs from the same adjacency. A truncated walk can
+// still supply valid pairs, but it can never establish an empty table.
+func (c *Client) routingPeers(ctx context.Context, table peerTable) (Sample[map[Index]netip.Addr], error) {
+	ctx = c.Observation(ctx)
+	b, ok := c.lookupBinding(c.Provider(ctx, "routing"), table.binding)
 	if !ok || !b.Column || !b.Readable() {
-		return out, ErrUnsupported
+		return Sample[map[Index]netip.Addr]{ObservedAt: c.SnapshotTime(), Completion: Unsupported}, ErrUnsupported
 	}
 	rows, err := c.strategyColumn(ctx, Symbol(b.Symbol))
-	out.Completion = rows.Completion
-	if err != nil && rows.Completion == Unsupported {
+	out := Sample[map[Index]netip.Addr]{ObservedAt: rows.ObservedAt, Completion: rows.Completion}
+	if len(rows.Data) == 0 {
 		return out, err
 	}
-	var types map[Index]Field[Value]
-	if eigrp {
-		t, e := c.strategyColumn(ctx, "CISCO-EIGRP-MIB::cEigrpPeerAddrType")
+	families, familyErr := c.strategyColumn(ctx, table.family)
+	out.Data = make(map[Index]netip.Addr, len(rows.Data))
+	var issue error
+	for _, k := range SortedIndices(rows.Data) {
+		ip, e := table.address(rows.Data[k], families.Data[k])
 		if e != nil {
-			out.Completion = t.Completion
-			return out, e
-		}
-		types = t.Data
-	}
-	out.Data = make(map[Index]netip.Addr)
-	for k, v := range rows.Data {
-		if v.State != Present {
+			if issue == nil {
+				issue = fmt.Errorf("%s.%s: %w", b.Symbol, k, e)
+			}
 			continue
 		}
-		data := v.Value.Bytes
-		if eigrp {
-			typ, e := unsigned32(types[k].Value)
-			if types[k].State != Present || e != nil {
-				continue
-			}
-			if ip, e := netip.ParseAddr(string(data)); e == nil {
-				out.Data[k] = ip
-				continue
-			}
-			if !(typ == 1 && len(data) == 4 || typ == 2 && len(data) == 16) {
-				continue
-			}
-		}
-		if ip, ok := netip.AddrFromSlice(data); ok {
-			out.Data[k] = ip
-		}
+		out.Data[k] = ip
 	}
-	return out, err
+	if err != nil || familyErr != nil || issue != nil {
+		out.Completion = Partial
+		return out, errors.Join(ErrIncomplete, err, familyErr, issue)
+	}
+	return out, nil
+}
+
+func (t peerTable) address(raw, family Field[Value]) (netip.Addr, error) {
+	if raw.State == Invalid || family.State == Invalid {
+		return netip.Addr{}, ErrMalformed
+	}
+	if raw.State != Present || family.State != Present {
+		return netip.Addr{}, ErrIncomplete
+	}
+	kind, err := unsigned32(family.Value)
+	if err != nil || raw.Value.Kind != Octets {
+		return netip.Addr{}, ErrMalformed
+	}
+	ip, ok := t.decode(raw.Value.Bytes)
+	if !ok || !(kind == 1 && ip.Is4() || kind == 2 && ip.Is6()) {
+		return netip.Addr{}, ErrMalformed
+	}
+	return ip, nil
 }
