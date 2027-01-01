@@ -49,7 +49,7 @@ func (c *Client) RadioLinks(ctx context.Context) (Sample[[]RadioLink], error) {
 		}
 		links = append(links, link)
 	}
-	return finishProjection(t, links)
+	return t.finish(links)
 }
 
 func radioPeerColumns(ctx context.Context, r Reader, names []Symbol) *projection {
@@ -82,7 +82,7 @@ func radioPeerColumns(ctx context.Context, r Reader, names []Symbol) *projection
 
 func ligoLink(r *RadioLink, t *projection) {
 	k := r.Key
-	r.Peer = cell(t, t.primary, k, MAC)
+	r.Peer = t.cell(t.primary, k, MAC)
 	parts, err := t.directory().DecodeIndex(t.primary, k)
 	if err != nil || len(parts) != 2 || !bytes.Equal(parts[1].Value.Bytes, r.Peer.Value) {
 		r.Interface.State = Invalid
@@ -93,17 +93,17 @@ func ligoLink(r *RadioLink, t *projection) {
 		r.Interface.State = Invalid
 		t.invalid(t.primary, k)
 	}
-	r.Associated = cell(t, ligoRadio+"Associated", k, func(v Value) (bool, error) {
+	r.Associated = t.cell(ligoRadio+"Associated", k, func(v Value) (bool, error) {
 		n, e := unsigned32(v)
 		if e != nil || (n != 1 && n != 2) {
 			return false, ErrMalformed
 		}
 		return n == 1, nil
 	})
-	r.TransmitBytes = cell(t, ligoRadio+"TxBytes", k, radioCounter32)
-	r.ReceiveBytes = cell(t, ligoRadio+"RxBytes", k, radioCounter32)
-	r.SignalDBm = cell(t, ligoRadio+"SignalLevel", k, capInt32)
-	r.NoiseDBm = cell(t, ligoRadio+"NoiseLevel", k, capInt32)
+	r.TransmitBytes = t.cell(ligoRadio+"TxBytes", k, radioCounter32)
+	r.ReceiveBytes = t.cell(ligoRadio+"RxBytes", k, radioCounter32)
+	r.SignalDBm = t.cell(ligoRadio+"SignalLevel", k, capInt32)
+	r.NoiseDBm = t.cell(ligoRadio+"NoiseLevel", k, capInt32)
 }
 
 func radioCounter32(v Value) (uint64, error) {
@@ -113,7 +113,7 @@ func radioCounter32(v Value) (uint64, error) {
 
 func tachyonLink(r *RadioLink, t *projection) {
 	k := r.Key
-	r.Peer = cell(t, t.primary, k, tachyonMAC)
+	r.Peer = t.cell(t.primary, k, tachyonMAC)
 	r.Interface = t.port(tachyonRadio+"VapIfIndex", k)
 	if r.Peer.State == Present {
 		// wirelessPeerMac is also the table key. A conflicting key must
@@ -129,11 +129,11 @@ func tachyonLink(r *RadioLink, t *projection) {
 			r.Associated = Field[bool]{State: Present, Value: true}
 		}
 	}
-	r.TransmitBytes = cell(t, tachyonRadio+"TxBytes", k, Uint64)
-	r.ReceiveBytes = cell(t, tachyonRadio+"RxBytes", k, Uint64)
-	r.ReceivePower = cell(t, tachyonRadio+"RxPower", k, capInt32)
-	r.SNR = cell(t, tachyonRadio+"Snr", k, capInt32)
-	r.DistanceMeters = cell(t, tachyonRadio+"LinkDistance", k, capInt32)
+	r.TransmitBytes = t.cell(tachyonRadio+"TxBytes", k, Uint64)
+	r.ReceiveBytes = t.cell(tachyonRadio+"RxBytes", k, Uint64)
+	r.ReceivePower = t.cell(tachyonRadio+"RxPower", k, capInt32)
+	r.SNR = t.cell(tachyonRadio+"Snr", k, capInt32)
+	r.DistanceMeters = t.cell(tachyonRadio+"LinkDistance", k, capInt32)
 }
 
 func tachyonMAC(v Value) (net.HardwareAddr, error) {

@@ -19,7 +19,7 @@ func TestReader_WalkNext(t *testing.T) {
 		if n != 0 || op != gosnmp.GetNextRequest {
 			t.Fatal("expected GETNEXT")
 		}
-		return response(gosnmp.SnmpPDU{Type: gosnmp.EndOfMibView}), nil
+		return response(endAt(string(root))), nil
 	}
 	st, err := r.WalkNext(t.Context(), root, func(model.Index, model.Value) error { return errors.New("unexpected callback") })
 	if err != nil || st.Completion != model.Complete {
@@ -40,7 +40,7 @@ func TestReader_OperationBudget(t *testing.T) {
 	}
 	ctx := r.WithBudget(t.Context())
 	_, err = r.Read(ctx, root)
-	if !errors.Is(err, ErrTransport) || sent != 2 {
+	if !errors.Is(err, ErrTransport) || !errors.Is(err, ErrRequestTimeout) || sent != 2 {
 		t.Fatal(err, sent)
 	}
 	_, err = r.Read(r.WithBudget(ctx), root)
@@ -160,5 +160,67 @@ func TestSharedBudgetAcrossConcurrentReaders(t *testing.T) {
 	}
 	if accepted != 13 {
 		t.Fatalf("allowed %d requests, want 13", accepted)
+	}
+}
+
+func TestProtocolErrors(t *testing.T) {
+	t.Parallel()
+	for _, cause := range []error{
+		gosnmp.ErrUnknownUsername, gosnmp.ErrUnknownSecurityLevel, gosnmp.ErrWrongDigest,
+		gosnmp.ErrDecryption, gosnmp.ErrUnknownSecurityModels, gosnmp.ErrInvalidMsgs,
+		gosnmp.ErrUnknownPDUHandlers, gosnmp.ErrUnknownReportPDU,
+		gosnmp.ErrNotInTimeWindow, gosnmp.ErrUnknownEngineID,
+	} {
+		got := transportError(errors.Join(cause, errors.New("private diagnostics")))
+		if !errors.Is(got, ErrProtocolRejected) || !errors.Is(got, ErrTransport) || errors.Is(got, cause) || CanRetryBulk(got) {
+			t.Fatal(cause, got)
+		}
+	}
+	p := response()
+	p.Error = gosnmp.NoAccess
+	if _, err := script(t, p).Read(t.Context(), root); !errors.Is(err, ErrProtocolRejected) || CanRetryBulk(err) {
+		t.Fatal(err)
+	}
+	if _, err := script(t, p).Walk(t.Context(), root, func(model.Index, model.Value) error { return nil }); !errors.Is(err, ErrProtocolRejected) || CanRetryBulk(err) {
+		t.Fatal(err)
+	}
+	if err := verifyResponse(p, nil); !errors.Is(err, ErrProtocolRejected) {
+		t.Fatal(err)
+	}
+	if err := transportError(gosnmp.ErrMaxRetriesExceeded); errors.Is(err, ErrRequestTimeout) || CanRetryBulk(err) {
+		t.Fatal(err)
+	}
+	for _, err := range []error{model.ErrMalformed, errors.Join(ErrTransport, ErrBudgetExceeded), errors.Join(model.ErrIncomplete, ErrProtocolRejected), context.DeadlineExceeded, context.Canceled, NextError{ErrRequestTimeout}, transportError(errors.New("unknown"))} {
+		if CanRetryBulk(err) {
+			t.Errorf("unexpected restart %v", err)
+		}
+	}
+	for _, err := range []error{ErrTransport, ErrRequestTimeout, model.ErrIncomplete} {
+		if !CanRetryBulk(err) {
+			t.Errorf("missing restart %v", err)
+		}
+	}
+}
+
+func TestTerminalReportAfterResync(t *testing.T) {
+	t.Parallel()
+	session := localSession(t)
+	session.Version = gosnmp.Version3
+	session.SecurityModel = gosnmp.UserSecurityModel
+	session.SecurityParameters = &gosnmp.UsmSecurityParameters{UserName: "reader", AuthoritativeEngineID: "lab-1"}
+	r, err := New(session, Limits{Rows: 1}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A second time-window Report may be returned as a packet with nil
+	// error after the library has already tried to synchronize the engine.
+	report := &gosnmp.SnmpPacket{
+		Version: session.Version, PDUType: gosnmp.Report,
+		SecurityModel: session.SecurityModel, SecurityParameters: session.SecurityParameters,
+		Variables: []gosnmp.SnmpPDU{{Name: ".1.3.6.1.6.3.15.1.1.2.0", Type: gosnmp.Counter32, Value: uint32(1)}},
+	}
+	_, err = r.exchange(r.WithBudget(t.Context()), nil, func(*gosnmp.GoSNMP) (*gosnmp.SnmpPacket, error) { return report, nil })
+	if !errors.Is(err, ErrProtocolRejected) || !errors.Is(err, ErrTransport) || CanRetryBulk(err) {
+		t.Fatal(err)
 	}
 }

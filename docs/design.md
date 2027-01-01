@@ -66,7 +66,7 @@
 
 - `ContextKinds` 和 `Context` 用当前会话查询命名规则。新作用域的读取器由 `WithContextProvider` 提供。提供方逐次授权并同步调用回调一次，回调返回后临时设备失效。禁止嵌套借用。回放只接受 `WithReplayScopes` 或 `WithReplayBindings` 提供的录制数据。
 - `Routing().VRFs(ctx, VRFQuery{})` 在同一观察中返回列表和 `Authoritative`。名称来自调用方回退、只知道管理上下文或成员表不可用时，不能据此确认所有接口归属。
-- `VRF("default").WithExclusions(...)` 复制调用方已确认的非默认成员。成员表不受支持时，必须覆盖每个缺少成员证据的实例。未知实例、冲突、错误作用域和部分采集均不能用来推断默认归属。
+- `VRF("default").WithExclusions(...)` 复制调用方已确认的非默认成员。成员表不受支持时，必须覆盖每个缺少成员证据的实例。未知实例、冲突、错误作用域和部分采集均不能用来推断默认归属。Cisco 回退表中的活动成员必须指向已知实例，多个 VRF 争用同一接口时不能按读取顺序决定归属。
 
 ## 目录与扩展
 
@@ -77,3 +77,38 @@
 ## 代码分工
 
 根包负责生命周期、授权和对象间组合。`internal/model` 保存通用值。`protocol` 适配 GoSNMP，`replay` 读取录制数据，`query` 校验并执行原生读取。`identify` 识别设备，`profile` 验证规则和绑定只读方法，`driver` 协调厂商表和跨表采集。端口、交换、邻居、路由、无线、机箱及接入业务分别收敛到对应领域包。变更策略在 `internal/change` 单独审查。依赖方向由 [architecture.yaml](../architecture.yaml) 检查。
+
+## 运维能力与验收边界
+
+| 场景 | 所属对象 | 能据此作出的判断 | 会阻止确定结论的条件 |
+| --- | --- | --- | --- |
+| 单台设备、授权清单 | `Client`、`BatchCollector` | 身份、逐台覆盖、交付状态 | 设备与资产不匹配或授权失败。纯限定 OID 可独立读取 |
+| 厂商字段和领域模型 | `Device.Methods`、`Ports` 等 | 记录所选表、原生索引和派生输入 | 索引映射冲突或前置表不完整 |
+| 终端位置 | `CollectionSnapshot`、`EndpointSnapshot` | 学习位置、候选、端口角色、可信接入 | 缺乏与学习一致的授权或精确邻居证据，源不可信，存在拓扑冲突 |
+| 流量与异常 | `Ports.SampleCounters`、`CompareCounters` | 每个指标的差值、平均速率或无法判断的原因 | 端口身份、采集连续性、对应上界不足 |
+| 写入 | `Device.Changes` | 入口意图、所需步骤、最终读回、待对账状态 | 策略、身份、映射、批准、前置条件或预算不满足 |
+| 对外结果 | `Report`、`MethodResult` | 已授权快照的 v1 页面或 v2 证据页 | 游标与快照不符、单行超限、请求未授权 |
+
+读路径由设备视图固定选源。采集操作负责预算、上下文与缓存。领域代码消费有状态的值，结果页只投影已有证据。[计数采集器](../internal/driver/counters.go)把同一轮的首组读数提供给后续查询，末次连续性检查使用独立缓存并共享预算。[比较器](../internal/ports/rates.go)只依赖两个窗口和宿主给定的上界。宿主可以在另一进程恢复样本，无需打开连接。
+
+### 接入 VLAN 授权矩阵
+
+按 `SetPortVLAN` 的实际解析分支列出审查依据。各行只适用于[原生授权表](../internal/change/grants.go)中明确列出的驱动。成功读回只涵盖计划内的状态，无法证明端到端流量已恢复。
+
+| 分支 | 目标映射和读回边界 | 用例 |
+| --- | --- | --- |
+| Cisco VTP | `ifIndex`、唯一活动 VLAN 和 `vmVlan`。中继口原生 VLAN 另有操作 | [TestVTP](../internal/change/policies_test.go) |
+| HP 桥口 | 唯一桥端口、允许无标签帧、PVID、目标出口与无标签位。移除旧成员前再次核查目标成员关系 | [TestHPAccess](../internal/change/vlan_test.go) |
+| HP4000 | 设备 VLAN 编号与接口联合键，成员标签状态和旧成员过渡 | [TestPhaseBoundaries](../internal/change/resolution_test.go) |
+| Extreme | 封装接口按标签与堆栈关系定位。桥口分支另验 PVID、出口和无标签位 | [TestMandatoryBridgeEffects](../internal/change/resolution_test.go) |
+| Foundry | 接口对应的成员行状态和标签模式 | [TestFoundry](../internal/change/vlan_test.go) |
+| RapidCity | 端口成员位、标签模式和 PVID。删除旧成员前复核旧 PVID | [TestRapidRechecksPVIDBeforeOldMembershipRemoval](../internal/change/resolution_test.go) |
+| Arista | 仅提供[分项只读核查](changes.md)，不允许规划接入 VLAN | [TestAristaAccessRequiresMoreThanPVID](../internal/change/policy_revision_test.go) |
+
+### 增加一种设备实现
+
+1. 用固定来源的 MIB 验证符号、访问属性、类型、索引及枚举。先明确输入是业务名、原生列还是实例。精确读取不得扩大范围。
+2. 用机型、版本和冲突样本约束驱动匹配。声明式规则可以选择只读来源。多表推断放入领域算法，同时记录参与判断的原始索引，保留未知和无效的区别。
+3. 对照完整、确认缺失、不支持、异常中断、重复映射和授权受限场景。比较精确读取、整列、同轮共享和跨上下文行为。通过[协议](protocol.md)和[关联](collection.md)回归后再启用推断。
+4. 把读取选择和写入授权分别评审。写路径需规定目标映射、每步前置条件、最终必需效果、意外中断和独立对账，更新策略指纹及审批迁移说明。
+5. 验证 Go 对象、CLI、MCP 和版本化页面的一致性。冻结结果先裁定资产及字段权限，再做筛选与分页。发布前重跑[本地验收](verification.md)并另行核实硬件与固件范围。

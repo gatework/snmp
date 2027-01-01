@@ -29,7 +29,7 @@ func (c *Client) EdgePorts(ctx context.Context) (Sample[[]switching.EdgePort], e
 			t.invalid(t.primary, k)
 			continue
 		}
-		row := switching.EdgePort{Source: t.primary, Key: k, Port: BridgePort(arcs[count-1]), Operational: cell(t, t.primary, k, securityTruth)}
+		row := switching.EdgePort{Source: t.primary, Key: k, Port: BridgePort(arcs[count-1]), Operational: t.cell(t.primary, k, securityTruth)}
 		if count == 2 {
 			row.Component = Field[uint32]{Value: arcs[0], State: Present}
 			row.Interface = t.componentInterface(arcs[0], arcs[1])
@@ -39,5 +39,5 @@ func (c *Client) EdgePorts(ctx context.Context) (Sample[[]switching.EdgePort], e
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }

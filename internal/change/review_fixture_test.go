@@ -18,7 +18,7 @@ func TestReviewFixture(t *testing.T) {
 	f := newFixture("standard")
 	f.values[objectID] = model.Value{Kind: model.ObjectID, OID: "1.3.6.1.4.1.32473.1"}
 	f.put(t, ifAlias, "1", octets([]byte("desk-0")))
-	d, err := Build(t.Context(), f, Endpoint{DriverID: "standard", Target: "edge-01.invalid:161", DeviceID: "edge-01", CatalogVersion: mib.Version()}, []Request{{Action: PortAlias, Interface: 1, Text: "desk-1"}})
+	d, err := build(t.Context(), f, Endpoint{DriverID: "standard", Target: "edge-01.invalid:161", DeviceID: "edge-01", CatalogVersion: mib.Version()}, "", []Request{{Action: PortAlias, Interface: 1, Text: "desk-1"}})
 	if err != nil {
 		t.Fatal(err)
 	}

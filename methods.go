@@ -238,5 +238,9 @@ func (m Method) run(ctx context.Context, sel query.Selection) (Sample[[]MethodRo
 // MethodReport paginates a host-authorized projection of a method result.
 // The host chooses which fields are safe for its audience.
 func MethodReport(operation, filter string, at time.Time, status Completion, rows []ResultRow) Report {
-	return Report{snapshot: &CollectionSnapshot{observed: at}, operation: operation, filter: filter, status: status, rows: slices.Values(slices.Clone(rows))}
+	frozen := make([]ResultRow, len(rows))
+	for i, row := range rows {
+		frozen[i] = row.clone()
+	}
+	return Report{snapshot: &CollectionSnapshot{observed: at}, operation: operation, filter: filter, status: status, seek: pageRows(frozen, ResultRow.clone)}
 }

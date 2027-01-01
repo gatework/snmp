@@ -2,6 +2,7 @@ package snmp_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -200,4 +201,54 @@ func ExampleBatchCollector_Collect() {
 	// Output:
 	// west xe12 complete delivered
 	// east Gi0/12 complete delivered
+}
+
+// A host stores the first observation and obtains the second on its own
+// schedule. This example replays two independent IF-MIB observations.
+func ExampleCompareCounters() {
+	sample := func(at int64, uptime, octets uint64) snmp.CounterSnapshot {
+		values := []snmp.VarBind{
+			{OID: "1.3.6.1.2.1.1.3.0", Value: snmp.Value{Kind: snmp.Unsigned, Uint: uptime}},
+			{OID: "1.3.6.1.2.1.2.2.1.1.7", Value: snmp.Value{Kind: snmp.Integer, Int: 7}},
+			{OID: "1.3.6.1.2.1.31.1.1.1.1.7", Value: snmp.Value{Kind: snmp.Octets, Bytes: []byte("eth7")}},
+			{OID: "1.3.6.1.2.1.31.1.1.1.19.7", Value: snmp.Value{Kind: snmp.Unsigned}},
+			{OID: "1.3.6.1.2.1.31.1.1.1.6.7", Value: snmp.Value{Kind: snmp.Unsigned, Uint: octets}},
+		}
+		coverage := map[snmp.OID]snmp.Completion{"1.3.6.1.2.1.2.2.1": snmp.Complete, "1.3.6.1.2.1.31.1.1.1": snmp.Complete}
+		r, err := snmp.NewReplay(values, coverage, time.Unix(at, 0))
+		if err != nil {
+			panic(err)
+		}
+		c, err := snmp.New(r, snmp.WithDeviceID("edge-01"))
+		if err != nil {
+			panic(err)
+		}
+		defer c.Close()
+		s, err := c.Device().Ports().SampleCounters(context.Background(), snmp.CounterQuery{Interfaces: []snmp.IfIndex{7}})
+		if err != nil {
+			panic(err)
+		}
+		return s
+	}
+	first, err := json.Marshal(sample(100, 2000, 100))
+	if err != nil {
+		panic(err)
+	}
+	before, err := snmp.ParseCounterSnapshot(first)
+	if err != nil {
+		panic(err)
+	}
+	after := sample(110, 3000, 10100)
+	limits := []snmp.CounterBound{{Interface: 7, MaxBitsPerSecond: 1_000_000_000}}
+	report, err := snmp.CompareCounters(before, after, limits)
+	if err != nil {
+		panic(err)
+	}
+	for _, m := range report.Metrics {
+		if m.Metric == snmp.InOctets && m.BitsPerSecond.State == snmp.Present {
+			fmt.Println(m.Interface, m.Delta.Value, m.BitsPerSecond.Value, "bit/s")
+		}
+	}
+	// Output:
+	// 7 10000 8000 bit/s
 }

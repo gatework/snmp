@@ -5,7 +5,6 @@ import (
 	"net/netip"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/gatework/snmp/internal/query"
 )
@@ -24,13 +23,15 @@ func IP(v Value) (netip.Addr, error) { return query.IP(v) }
 
 // interfaceText removes control characters from IF-MIB descriptions.
 func interfaceText(v Value) (string, error) {
-	if v.Kind != Octets || !utf8.Valid(v.Bytes) {
-		return "", ErrMalformed
-	}
+	s, err := query.RawText(v)
+	return displayDescription(s), err
+}
+
+func displayDescription(s string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {
 			return -1
 		}
 		return r
-	}, string(v.Bytes)), nil
+	}, s)
 }

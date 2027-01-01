@@ -7,6 +7,14 @@ import (
 	"github.com/gatework/snmp/internal/model"
 )
 
+// Source identifies the original cell behind a port key. A derived key
+// comes from a native projection without a single retained raw value.
+type Source struct {
+	Symbol      model.Symbol
+	SourceIndex model.Index
+	Derived     bool
+}
+
 // Port records ifIndex, the reported names and speed in bit/s.
 type Port struct {
 	Index                    model.IfIndex

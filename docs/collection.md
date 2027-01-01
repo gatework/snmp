@@ -19,6 +19,10 @@
 
 清单的 `Components` 和 `Wireless` 选项用于额外读取厂商部件和无线资产。`MACOnly` 可省去定位时的 ARP/ND 查询，显式提供 `Bindings` 时仍会采集。普通绑定保留未解析和非以太地址。指定 `BindingQuery.VRF` 时按该实例的成员、有效性和本机地址进行过滤。
 
+### 端口键和实际来源
+
+`Ports().LookupKey(key)` 对名称、描述、别名做原文精确匹配，保留所有匹配端口。先检查 `Completion == snmp.Complete` 和匹配数，再用 `PortMatch.Interface` 取快照。规则可把 `ports.name` 映射到 `ifDescr` 或其他表。迁移自 v0.1.0 时，请用 `PortMatch.Sources` 检查实际符号，用 `Evidence` 获取原始 `SourceIndex` 和 `Derived` 标记。同一单元同时提供名称和描述时只计一次。精确键保留原文中的制表符、换行等字符。`Port` 的展示字段会清理控制字符，不能保证它们可直接用于反查。
+
 ## 判断终端位置
 
 1. 每条转发观测保留来源、原始索引、学习状态、桥端口、接口映射和 VLAN 候选。相同 FDB 可服务多个 VLAN。FDB 零值与未知值分别表示。
@@ -26,7 +30,14 @@
 3. 成功授权必须在相同接口和会话索引下具有精确的客户端 MAC 以及 `authorizationSuccess(6)`。LLDP 路径要求可靠的本地映射、远端 MAC 类型端口标识完全匹配、启用能力为 stationOnly。名称、数字推断和仅支持该能力都不够。
 4. 位置查询返回原始证据、候选的 `Evidence` 与 `Barriers`、全局 `Reasons`，以及独立的 `Confirmed`。只有 `State == snmp.Present` 才能引用确认端口。运行态边缘口只表示端口角色。物理直连和全网唯一性均超出本机观测范围。
 5. 以 IP 查询时先检查地址自身的 `Confirmed`。同 IP 多 MAC、不同 Zone 或链路本地地址跨接口时，仍可检查各个 MAC 的候选，不能把某个 MAC 的结论赋给整个 IP。三层接口可能是 SVI。
-6. 采集完整与位置确认是两个维度。完整查询也可能没有匹配证据。缺少证据不能用于删除上层已有的终端记录。
+6. 采集完整与位置确认是两个维度。外部规则替换接入依据时返回 `ReasonUntrustedSource`，设备身份冲突时返回 `ReasonIdentityConflict`。两者都阻止确认，采集覆盖仍按实际读取计算。若同时出现 `ReasonIncomplete`，还应检查缺失或失败的表。缺少证据不能用于删除上层已有的终端记录。
+
+从 v0.1.0 迁移时请检查以下变化。
+
+- 端口状态、授权、邻居及桥表的数值必须与 MIB 声明的线类型相符。若读取器显式返回错误的 BER 类型，例如用 Counter32 表示已授权状态，结果会标记为部分采集，保留可用的同级观测并阻止确认接入。无 BER 标签的旧录制继续由领域解码器校验。
+- LLDP 的 `stationOnly` 表示设备只有终端能力。如果 `SysCapEnabled` 指示 `stationOnly`，但已观测的 `SysCapSupported` 显示桥接、转发等其他能力，则保留邻居并在候选中标明 `ReasonConflict`。仅缺失支持位图不影响对启用位图的判断。
+- LLDPv2 保留每个代理的邻居。只有完整的 `lldpV2DestMACAddress` 表能将唯一代理对应到 `01:80:c2:00:00:0e` 时，其邻居才提供本机接入证据。用 `n.NearestBridge.State == snmp.Present && n.NearestBridge.Value` 检查。其他代理和无法验证的代理不会独立支持或否定接入。表截断等采集失败仍影响覆盖。
+- `Endpoints().LookupPort(id)` 在学习记录之外，还合并该接口的授权会话及可定位的 LLDP 端口 MAC。结果按 MAC 去重并保留跨接口观测。FDB 老化后仍可看到会话或邻居，此时 `ReasonNotLearned` 说明缺少学习记录，不能确认接入。只需转发表时继续使用 `Learning().LookupPort(id)`。
 
 ## 作用域和总量限制
 
@@ -84,8 +95,10 @@ MCP 示例采用标准输入输出，每行一条 JSON-RPC 消息。执行 `init
 
 结果中的 `completion` 表示数据覆盖，`next` 表示仍有下一页，`state` 表示具体观测或定位判断。计划结果的 `snapshot` 是摘要，`observed_at` 为零时间。计划审阅无法推断实时设备状态。输出不直接序列化内部快照、传输错误、授权会话 ID 或完整变更内容。
 
+批量或单设备查询均可增加 `CollectionQuery.Counters`。样本保存与速率判断见[端口双采样](counters.md)。旧操作保持 v1，新证据字段和冻结诊断使用 [v2 结果页](tools-v2.md)。
+
 ## 迁移
 
 - `ForwardingEntry.VLANs` 使用不可变 `VLANSet`。把 `len(row.VLANs)` 调整为 `row.VLANs.Len()`，遍历用 `range row.VLANs.All()`，需要可编辑切片时调用 `Values()`。
 - 固定版 MIB 的新增读取项包括学习状态、LLDP 启用能力、认证会话 MAC 及状态、运行态边缘端口、现代与传统 ARP/ND 表。更新录制数据时分别声明完整空表和不支持。没有记录的列保持离线缺失。
-- v3 及更早的变更计划须按业务意图重新规划并审批。详见[写入与对账](changes.md)。
+- 策略 4.0 及更早的变更计划须按业务意图重新规划并审批。详见[写入与对账](changes.md)。

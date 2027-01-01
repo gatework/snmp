@@ -81,7 +81,7 @@ func verifyResponse(p *gosnmp.SnmpPacket, want []gosnmp.SnmpPDU) error {
 		return model.ErrMalformed
 	}
 	if p.Error != gosnmp.NoError {
-		return fmt.Errorf("protocol: SET rejected at index %d: %v", p.ErrorIndex, p.Error)
+		return fmt.Errorf("SET at index %d: %w: %v", p.ErrorIndex, ErrProtocolRejected, p.Error)
 	}
 	if p.ErrorIndex != 0 || len(p.Variables) != len(want) {
 		return model.ErrMalformed

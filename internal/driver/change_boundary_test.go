@@ -220,3 +220,60 @@ func TestReadRuleCannotGrantWriteIdentity(t *testing.T) {
 		t.Fatal("read rule affected planning")
 	}
 }
+
+func TestDiscoveryBindsChangeModel(t *testing.T) {
+	t.Parallel()
+	c, f := newChangeFixture(t)
+	// The same asset and native driver can describe two distinct models.
+	c.DeviceID = "asset-42"
+	discover := func(product OID) {
+		t.Helper()
+		for _, vb := range identityFixture(product, "Cisco C2950", 2) {
+			f.current[vb.OID] = vb.Value
+		}
+		view, err := c.DiscoverView(t.Context(), Evidence{}, nil)
+		if err != nil || view.ReadOnly || c.Profile().Driver != "layer2.c2900" {
+			t.Fatal("expected native discovery", err)
+		}
+	}
+	discover("1.3.6.1.4.1.9.9999.1")
+	old := testChangePlan(t, c)
+	const replacement OID = "1.3.6.1.4.1.9.9999.2"
+	f.current[changeObject] = Value{Kind: ObjectID, OID: replacement}
+	f.afterRead = func(oid OID) {
+		if oid != changeObject {
+			t.Fatalf("read %s under a stale profile", oid)
+		}
+	}
+	if _, err := c.Plan(t.Context(), old.Requests()...); !errors.Is(err, change.ErrConflict) {
+		t.Fatal("stale view selected a new model", err)
+	}
+	f.afterRead = nil
+	discover(replacement)
+	if plan := testChangePlan(t, c); plan.ObjectID() != replacement {
+		t.Fatal("rediscovery did not publish the new model")
+	}
+	reject := func(context.Context, change.Plan, change.Approval) error {
+		t.Fatal("model mismatch reached approval")
+		return change.ErrApproval
+	}
+	if _, err := c.Execute(t.Context(), old, testApproval(old), reject); !errors.Is(err, change.ErrConflict) {
+		t.Fatal(err)
+	}
+	if _, err := c.Verify(t.Context(), old); !errors.Is(err, change.ErrConflict) || len(f.sent) != 0 {
+		t.Fatal(err, len(f.sent))
+	}
+}
+
+func TestDiscoveryWithoutModelRemainsReadOnly(t *testing.T) {
+	t.Parallel()
+	c, f := newChangeFixture(t)
+	for _, vb := range identityFixture("1.3.6.1.4.1.9.9999.1", "Cisco C2950", 2) {
+		f.current[vb.OID] = vb.Value
+	}
+	delete(f.current, changeObject)
+	view, err := c.DiscoverView(t.Context(), Evidence{}, nil)
+	if err != nil || !view.ReadOnly || view.Profile().Driver != "layer2.c2900" {
+		t.Fatal("expected a read-only view without sysObjectID", err)
+	}
+}

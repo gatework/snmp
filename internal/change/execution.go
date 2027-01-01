@@ -156,6 +156,9 @@ func (d Document) requiredReads(i, final, target int) int {
 // Verify reconciles final values with current observations without SET.
 func Verify(ctx context.Context, r model.Reader, plan Plan) (Result, error) {
 	out := Result{Digest: plan.Digest(), Final: Uncertain, NeedsReconciliation: true}
+	if err := plan.doc.validateHeader(); err != nil {
+		return out, errors.Join(ErrUnverified, err)
+	}
 	id, err := Identity(ctx, r)
 	if err != nil {
 		return out, errors.Join(ErrUnverified, err)

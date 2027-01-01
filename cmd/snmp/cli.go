@@ -21,6 +21,7 @@ import (
 
 type command struct {
 	name         string
+	version      int
 	args         arguments
 	file, output string
 }
@@ -31,7 +32,7 @@ func help(out io.Writer) {
 		fmt.Fprintf(out, "  %-20s %s\n", strings.ReplaceAll(op.name, ".", " "), op.description)
 	}
 	fmt.Fprintln(out, "  mcp                  Serve read-only MCP tools over stdio.")
-	fmt.Fprintln(out, "\nExamples:\n  snmp mib inspect IF-MIB::ifName\n  snmp method read ports.name --index 1\n  snmp batch read ports.duplex\n  snmp batch read IF-MIB::ifName --index 12 --output json\n  snmp node locate --ip 192.0.2.10\n  snmp port observe --port eth1 --output json\n  snmp change preview --if-index 1 --alias desk-1")
+	fmt.Fprintln(out, "\nExamples:\n  snmp mib inspect IF-MIB::ifName\n  snmp method read ports.name --index 1\n  snmp batch read ports.duplex\n  snmp batch read IF-MIB::ifName --index 12 --output json\n  snmp node locate --ip 192.0.2.10\n  snmp port observe --port eth1 --output json\n  snmp port rates --if-index 1\n  snmp change preview --if-index 1 --alias desk-1")
 }
 
 func parseCLI(args []string, out io.Writer) (command, error) {
@@ -80,6 +81,12 @@ func parseCLI(args []string, out io.Writer) (command, error) {
 	if cmd.output != "table" && cmd.output != "json" {
 		return command{}, errors.New("output must be table or json")
 	}
+	if !seen["result_version"] && cmd.output == "table" && cmd.name == "method.read" {
+		cmd.version = 2
+	}
+	if cmd.version != 2 && (cmd.version != 1 || op.counterTool()) {
+		return command{}, errors.New("invalid result version for command")
+	}
 	if op.name == "plan.review" && cmd.file == "" {
 		return command{}, errors.New("provide --file PATH or --file -")
 	}
@@ -91,6 +98,11 @@ func parseCLI(args []string, out io.Writer) (command, error) {
 
 func (cmd *command) options(flags *flag.FlagSet, op operation) {
 	a := &cmd.args
+	if op.counterTool() {
+		flags.IntVar(&cmd.version, "result-version", 2, "result schema version (2 only)")
+	} else {
+		flags.IntVar(&cmd.version, "result-version", 1, "result schema version (1 or 2)")
+	}
 	flags.StringVar(&cmd.output, "output", "table", "output format: table or json")
 	for _, field := range op.fields {
 		switch field {
@@ -157,6 +169,16 @@ func (cmd *command) invoke(ctx context.Context, s *service, out, diag io.Writer)
 	if strings.HasPrefix(cmd.name, "batch.") {
 		return cmd.invokeBatch(ctx, out)
 	}
+	if cmd.version == 2 {
+		page, err := s.callV2(ctx, cmd.name, cmd.args)
+		if err != nil {
+			return exitFailure, err
+		}
+		if cmd.output == "json" {
+			return pageExit(page.Completion, json.NewEncoder(out).Encode(page))
+		}
+		return writePage(out, diag, forTable(page), "table")
+	}
 	page, err := s.call(ctx, cmd.name, cmd.args)
 	if err != nil {
 		return exitFailure, err
@@ -174,10 +196,28 @@ func writePage(out, diag io.Writer, page snmp.ResultPage, output string) (int, e
 			fmt.Fprintln(diag, "snmp:", safeText(issue))
 		}
 	}
+	return pageExit(page.Completion, err)
+}
+
+func forTable(page snmp.ResultPageV2) snmp.ResultPage {
+	out := snmp.ResultPage{Device: page.Device, Operation: page.Operation, Snapshot: page.Snapshot, ObservedAt: page.ObservedAt, Completion: page.Completion, Issues: page.Issues, Next: page.Next}
+	for _, r := range page.Rows {
+		if r.SourceIndex != "" {
+			r.Source += "." + snmp.Symbol(r.SourceIndex)
+		}
+		if r.Derived {
+			r.Summary += " (derived)"
+		}
+		out.Rows = append(out.Rows, r.ResultRow)
+	}
+	return out
+}
+
+func pageExit(completion string, err error) (int, error) {
 	if err != nil {
 		return exitFailure, errors.New("cannot write output")
 	}
-	switch page.Completion {
+	switch completion {
 	case "complete":
 		return 0, nil
 	case "partial":
@@ -206,7 +246,7 @@ func table(out io.Writer, page snmp.ResultPage) error {
 	}
 	buf.WriteByte('\n')
 	w := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
-	methods := strings.HasPrefix(page.Operation, "method.") || page.Operation == "mib.inspect"
+	methods := strings.HasPrefix(page.Operation, "method.") || page.Operation == "mib.inspect" || page.Operation == "port.counters" || page.Operation == "port.rates"
 	reasons := page.Operation == "node.locate" || slices.ContainsFunc(page.Rows, func(row snmp.ResultRow) bool { return len(row.Evidence)+len(row.Barriers) > 0 })
 	header := "KIND\tIFINDEX\tNAME\tMAC\tIP\tVLANS\tSUMMARY"
 	if methods {

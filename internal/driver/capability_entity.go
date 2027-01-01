@@ -36,7 +36,7 @@ func (c *Client) Entities(ctx context.Context) (Sample[[]Entity], error) {
 		}
 		rows = append(rows, Entity{
 			ID: uint32(id), Class: t.number(entPhysicalClass, k), Parent: parent,
-			Position: cell(t, entPhysicalParentRelPos, k, capInt32),
+			Position: t.cell(entPhysicalParentRelPos, k, capInt32),
 			Name:     t.text(entPhysicalName, k), Description: t.text(entPhysicalDescr, k),
 			Manufacturer: t.text(entPhysicalMfgName, k), Model: t.text(entPhysicalModelName, k),
 			Serial: t.text(entPhysicalSerialNum, k), HardwareRevision: t.text(entPhysicalHardwareRev, k),
@@ -44,7 +44,7 @@ func (c *Client) Entities(ctx context.Context) (Sample[[]Entity], error) {
 			Aliases: aliases[uint32(id)],
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) entityAliases() map[uint32][]EntityAlias {
@@ -56,7 +56,7 @@ func (t *projection) entityAliases() map[uint32][]EntityAlias {
 			t.invalid(entAliasMappingIdentifier, k)
 			continue
 		}
-		ptr := cell(t, entAliasMappingIdentifier, k, objectID)
+		ptr := t.cell(entAliasMappingIdentifier, k, objectID)
 		if ptr.State != Present || !strings.HasPrefix(string(ptr.Value), string(root)+".") {
 			continue
 		}
@@ -92,12 +92,12 @@ func (c *Client) Health(ctx context.Context) (Sample[[]Sensor], error) {
 			continue
 		}
 		rows = append(rows, Sensor{
-			EntityID: uint32(idx), Value: cell(t, entPhySensorValue, k, capInt32),
+			EntityID: uint32(idx), Value: t.cell(entPhySensorValue, k, capInt32),
 			Type: t.number(entPhySensorType, k), Scale: t.number(entPhySensorScale, k),
-			Precision: cell(t, entPhySensorPrecision, k, capInt32), Status: t.number(entPhySensorOperStatus, k),
+			Precision: t.cell(entPhySensorPrecision, k, capInt32), Status: t.number(entPhySensorOperStatus, k),
 			Units: t.text(entPhySensorUnitsDisplay, k), TimestampTicks: t.number(entPhySensorValueTimeStamp, k),
 			UpdateRateMillis: t.number(entPhySensorValueUpdateRate, k),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }

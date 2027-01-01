@@ -251,19 +251,7 @@ func (d Document) validateEffects() error {
 		}
 		return nil
 	}
-	switch d.rule(q).Resolver {
-	case "hp":
-		if len(d.Effects) != 1 {
-			return ErrInvalid
-		}
-	case "extreme":
-		if len(d.Effects) != 2 || d.Effects[1].Key != dot1qVLANStaticUntaggedPorts {
-			return ErrInvalid
-		}
-	default:
-		return ErrInvalid
-	}
-	if d.Effects[0].Key != dot1qVLANStaticEgressPorts {
+	if len(d.Effects) != 2 || d.Effects[0].Key != dot1qVLANStaticEgressPorts || d.Effects[1].Key != dot1qVLANStaticUntaggedPorts {
 		return ErrInvalid
 	}
 	for _, effect := range d.Effects {
@@ -286,14 +274,15 @@ func Identity(ctx context.Context, r model.Reader) (model.OID, error) {
 		return "", err
 	}
 	oid, err := model.ParseOID(string(v.OID))
-	if err != nil || oid != v.OID || v.Kind != model.ObjectID {
+	if err != nil || oid != v.OID || v.Kind != model.ObjectID || !compatible(v, model.Value{Kind: model.ObjectID}) {
 		return "", fmt.Errorf("%w: invalid sysObjectID", ErrConflict)
 	}
 	return oid, nil
 }
 
-// Build reads current state without obtaining a write session.
-func Build(ctx context.Context, r model.Reader, e Endpoint, requests []Request) (Document, error) {
+// Bind the first live observation to the model that selected the native
+// driver. Undiscovered standard sessions have no earlier model to compare.
+func build(ctx context.Context, r model.Reader, e Endpoint, discovered model.OID, requests []Request) (Document, error) {
 	if err := ctx.Err(); err != nil {
 		return Document{}, err
 	}
@@ -302,7 +291,7 @@ func Build(ctx context.Context, r model.Reader, e Endpoint, requests []Request) 
 	}
 	var nonce [16]byte
 	rand.Read(nonce[:])
-	d := Document{Endpoint: e, Version: version, PolicyVersion: policyVersion(), ID: hex.EncodeToString(nonce[:]), Requests: slices.Clone(requests)}
+	d := Document{Endpoint: e, ObjectID: discovered, Version: version, PolicyVersion: policyVersion(), ID: hex.EncodeToString(nonce[:]), Requests: slices.Clone(requests)}
 	return d.rebuild(ctx, r)
 }
 

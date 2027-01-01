@@ -76,7 +76,7 @@ func (t *projection) psePower(ctx context.Context, strategy powerDriver) (Sample
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) ciscoPower() (map[uint32]Field[IfIndex], map[IfIndex]Field[uint32]) {
@@ -145,7 +145,7 @@ func (t *projection) huaweiPower(ctx context.Context) (Sample[[]PowerPort], erro
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 // AccessPort uses the IEEE8021-PAE-MIB InterfaceIndex syntax.
@@ -166,5 +166,5 @@ func (c *Client) AccessState(ctx context.Context) (Sample[[]AccessPort], error) 
 		rows = append(rows, AccessPort{Interface: IfIndex(p[0]), Port: p[0], AuthenticatorState: t.number(t.primary, k),
 			ControlledPortStatus: t.number(dot1xAuthAuthControlledPortStatus, k)})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }

@@ -47,12 +47,12 @@ func (c *Client) SpanningTrees(ctx context.Context) (Sample[[]TreePort], error) 
 		rows = append(rows, TreePort{
 			Key: k, Source: t.primary, Port: BridgePort(p[0]), Interface: t.bridgeInterface(k),
 			State: t.number(t.primary, k), PathCost: t.number(dot1dStpPortPathCost, k),
-			Root:             cell(t, dot1dStpPortDesignatedRoot, k, switching.DecodeBridgeID),
-			DesignatedBridge: cell(t, dot1dStpPortDesignatedBridge, k, switching.DecodeBridgeID),
-			DesignatedPort:   cell(t, dot1dStpPortDesignatedPort, k, switching.DecodePortID),
+			Root:             t.cell(dot1dStpPortDesignatedRoot, k, switching.DecodeBridgeID),
+			DesignatedBridge: t.cell(dot1dStpPortDesignatedBridge, k, switching.DecodeBridgeID),
+			DesignatedPort:   t.cell(dot1dStpPortDesignatedPort, k, switching.DecodePortID),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) multipleTrees(ctx context.Context) (Sample[[]TreePort], error) {
@@ -62,7 +62,7 @@ func (t *projection) multipleTrees(ctx context.Context) (Sample[[]TreePort], err
 	}
 	rows := t.commonTreePorts()
 	if t.primary == ieeeTreeState {
-		return finishProjection(t, rows)
+		return t.finish(rows)
 	}
 	t.load(ctx, ieee8021MstpPortRole, ieee8021MstpPortDesignatedBridge, ieee8021MstpDesignatedRoot)
 	for _, k := range t.keys() {
@@ -75,9 +75,9 @@ func (t *projection) multipleTrees(ctx context.Context) (Sample[[]TreePort], err
 		rows = append(rows, TreePort{
 			Key: k, Source: t.primary, Component: p[0], Instance: p[1], Port: BridgePort(p[2]), Interface: t.componentInterface(p[0], p[2]),
 			State: t.number(t.primary, k), Role: t.number(ieee8021MstpPortRole, k),
-			Root:             cell(t, ieee8021MstpDesignatedRoot, tree, switching.DecodeBridgeID),
-			DesignatedBridge: cell(t, ieee8021MstpPortDesignatedBridge, k, switching.DecodeBridgeID),
+			Root:             t.cell(ieee8021MstpDesignatedRoot, tree, switching.DecodeBridgeID),
+			DesignatedBridge: t.cell(ieee8021MstpPortDesignatedBridge, k, switching.DecodeBridgeID),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }

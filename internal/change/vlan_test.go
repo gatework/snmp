@@ -114,22 +114,48 @@ func bridgeFixture(t *testing.T, profile string) *fixture {
 	return f
 }
 
-func TestHPAndArista(t *testing.T) {
-	q := Request{Action: PortVLAN, Interface: 42, VLAN: 100}
-	f := bridgeFixture(t, "layer3.arista")
-	checkSet(t, f.plan(t, q), 0, 0, dot1qPvid, "8", unsigned(100))
-	f = bridgeFixture(t, "layer2.hp")
+func hpAccessFixture(t *testing.T) *fixture {
+	t.Helper()
+	f := bridgeFixture(t, "layer2.hp")
 	f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(1))
+	f.put(t, dot1qVLANStaticEgressPorts, "10", bitmap(3))
+	f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(0))
+	return f
+}
+
+func TestHPAccess(t *testing.T) {
+	q := Request{Action: PortVLAN, Interface: 42, VLAN: 100}
+	f := bridgeFixture(t, "layer2.hp")
+	f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(1))
+	f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(0))
 	if _, err := f.build(t, q); !errors.Is(err, ErrConflict) {
 		t.Fatal("missing old membership allowed", err)
 	}
 	f.put(t, dot1qVLANStaticEgressPorts, "10", bitmap(0x03))
+	f.put(t, dot1qVLANStaticUntaggedPorts, "100", missing())
+	if _, err := f.build(t, q); !errors.Is(err, ErrConflict) {
+		t.Fatal("absent untagged bitmap accepted", err)
+	}
+	for _, v := range []model.Value{bitmap(1), octets(nil)} {
+		f.put(t, dot1qVLANStaticUntaggedPorts, "100", v)
+		if _, err := f.build(t, q); !errors.Is(err, ErrConflict) {
+			t.Fatal("inconsistent or short untagged bitmap accepted", err)
+		}
+	}
+	f.put(t, dot1qVLANStaticUntaggedPorts, "100", model.Value{Kind: model.Octets, BERType: 6, Bytes: []byte{0}})
+	if _, err := f.build(t, q); !errors.Is(err, model.ErrMalformed) {
+		t.Fatal("mistagged untagged bitmap accepted", err)
+	}
+	f.put(t, dot1qVLANStaticUntaggedPorts, "100", bitmap(0x80))
 	d := f.plan(t, q)
 	checkSet(t, d, 0, 0, dot1qPvid, "8", unsigned(100))
 	checkSet(t, d, 1, 0, dot1qVLANStaticEgressPorts, "10", bitmap(0x02))
 	f.put(t, dot1qPortAcceptableFrameTypes, "8", integer(2))
-	if len(f.plan(t, q).Steps) != 1 {
-		t.Fatal("tagged-only port altered old egress")
+	if len(d.Effects) != 2 || d.Effects[1].Key != dot1qVLANStaticUntaggedPorts || !equal(d.Effects[1].Expected, bitmap(0x81)) {
+		t.Fatal("unexpected untagged postcondition", d.Effects)
+	}
+	if _, err := f.build(t, q); !errors.Is(err, ErrConflict) {
+		t.Fatal("access VLAN on tagged-only port", err)
 	}
 	q.Action = TagVLAN
 	checkSet(t, f.plan(t, q), 0, 0, dot1qVLANStaticEgressPorts, "100", bitmap(0x81))

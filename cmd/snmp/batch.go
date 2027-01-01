@@ -39,6 +39,10 @@ func (cmd *command) batchQuery() snmp.CollectionQuery {
 // Only retain the projected rows needed to order this small, fixed fixture.
 // A host can stream large observations to its own store in the callback.
 func collectDemo(ctx context.Context, query snmp.CollectionQuery) ([]batchRow, error) {
+	return collectVersion(ctx, query, 1)
+}
+
+func collectVersion(ctx context.Context, query snmp.CollectionQuery, version int) ([]batchRow, error) {
 	ids := batchDevices()
 	results := make([][]batchRow, len(ids))
 	collector := snmp.BatchCollector{Dial: batchClient}
@@ -46,7 +50,14 @@ func collectDemo(ctx context.Context, query snmp.CollectionQuery) ([]batchRow, e
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		rows, err := batchRows(result, query)
+		rows, err := batchRows(result, query, version)
+		if version != 2 {
+			for i := range rows {
+				rows[i].CatalogVersion = ""
+				rows[i].RulesVersion = ""
+				rows[i].Inputs = nil
+			}
+		}
 		results[result.Index] = rows
 		return err
 	})
@@ -59,32 +70,37 @@ func collectDemo(ctx context.Context, query snmp.CollectionQuery) ([]batchRow, e
 type batchRow struct {
 	snmp.ResultRow
 
-	Device      string            `json:"device"`
-	Platform    string            `json:"platform,omitempty"`
-	Status      snmp.DeviceStatus `json:"status"`
-	Completion  string            `json:"completion"`
-	Exact       snmp.Index        `json:"exact,omitempty"`
-	Prefix      snmp.Index        `json:"prefix,omitempty"`
-	SourceIndex snmp.Index        `json:"source_index,omitempty"`
-	Derived     bool              `json:"derived,omitempty"`
-	Stage       snmp.MethodStage  `json:"stage,omitempty"`
-	Issue       string            `json:"issue,omitempty"`
-	Attempts    []batchAttempt    `json:"attempts,omitempty"`
+	Device         string             `json:"device"`
+	Platform       string             `json:"platform,omitempty"`
+	Status         snmp.DeviceStatus  `json:"status"`
+	Completion     string             `json:"completion"`
+	Exact          snmp.Index         `json:"exact,omitempty"`
+	Prefix         snmp.Index         `json:"prefix,omitempty"`
+	SourceIndex    snmp.Index         `json:"source_index,omitempty"`
+	Derived        bool               `json:"derived,omitempty"`
+	Stage          snmp.MethodStage   `json:"stage,omitempty"`
+	Issue          string             `json:"issue,omitempty"`
+	Attempts       []batchAttempt     `json:"attempts,omitempty"`
+	Inputs         []snmp.ResultInput `json:"inputs,omitempty"`
+	CatalogVersion string             `json:"catalog_version,omitempty"`
+	RulesVersion   string             `json:"rules_version,omitempty"`
 }
 
-type batchAttempt struct {
-	Symbol         snmp.Symbol `json:"symbol,omitempty"`
-	Algorithm      string      `json:"algorithm,omitempty"`
-	Exact          snmp.Index  `json:"exact,omitempty"`
-	Prefix         snmp.Index  `json:"prefix,omitempty"`
-	Completion     string      `json:"completion"`
-	Rows           int         `json:"rows"`
-	Fallback       string      `json:"fallback,omitempty"`
-	NoSuchInstance bool        `json:"no_such_instance,omitempty"`
-	Issue          string      `json:"issue,omitempty"`
+func (r batchRow) clone() batchRow {
+	if r.Zone != nil {
+		r.Zone = new(*r.Zone)
+	}
+	r.VLANs = slices.Clone(r.VLANs)
+	r.Evidence = slices.Clone(r.Evidence)
+	r.Barriers = slices.Clone(r.Barriers)
+	r.Attempts = slices.Clone(r.Attempts)
+	r.Inputs = slices.Clone(r.Inputs)
+	return r
 }
 
-func batchRows(result snmp.DeviceResult, q snmp.CollectionQuery) ([]batchRow, error) {
+type batchAttempt = snmp.ResultAttempt
+
+func batchRows(result snmp.DeviceResult, q snmp.CollectionQuery, version int) ([]batchRow, error) {
 	base := batchRow{
 		Device: result.DeviceID, Status: result.Status, Completion: "unverified",
 		Kind: "coverage", State: "unknown",
@@ -125,22 +141,45 @@ func batchRows(result snmp.DeviceResult, q snmp.CollectionQuery) ([]batchRow, er
 		return nil, errors.New("unknown offline batch query")
 	}
 	base.Issue = batchIssue(result.Err)
-	req := snmp.PageRequest{Device: result.DeviceID, Snapshot: "offline-recording", Limit: 100}
+	return domainBatchRows(report, base, version)
+}
+
+// Project from the requested representation before applying the outer batch
+// budget. Native rows have the same source keys as the single-device report.
+func domainBatchRows(report snmp.Report, base batchRow, version int) ([]batchRow, error) {
+	req := snmp.PageRequest{Device: base.Device, Snapshot: "offline-recording", Limit: 100}
 	var rows []batchRow
 	for {
-		page, err := report.Page(req)
-		if err != nil {
-			return nil, err
+		var issues []string
+		if version == 2 {
+			page, err := report.PageV2(req)
+			if err != nil {
+				return nil, err
+			}
+			req.Cursor, base.Completion, issues = page.Next, page.Completion, page.Issues
+			for _, cell := range page.Rows {
+				row := base
+				row.ResultRow, row.SourceIndex = cell.ResultRow, cell.SourceIndex
+				rows = append(rows, row)
+			}
+		} else {
+			page, err := report.Page(req)
+			if err != nil {
+				return nil, err
+			}
+			req.Cursor, base.Completion, issues = page.Next, page.Completion, page.Issues
+			for _, cell := range page.Rows {
+				row := base
+				row.ResultRow = cell
+				rows = append(rows, row)
+			}
 		}
-		base.Completion = page.Completion
-		for _, cell := range page.Rows {
-			base.ResultRow = cell
-			rows = append(rows, base)
+		if slices.Contains(issues, "row_too_large") {
+			rows = append(rows, oversizeCoverage(base))
 		}
-		if page.Next == "" {
+		if req.Cursor == "" {
 			break
 		}
-		req.Cursor = page.Next
 	}
 	if len(rows) == 0 {
 		rows = append(rows, base)
@@ -149,87 +188,19 @@ func batchRows(result snmp.DeviceResult, q snmp.CollectionQuery) ([]batchRow, er
 }
 
 func methodBatchRows(base batchRow, m snmp.MethodResult) []batchRow {
-	base.Name, base.Exact, base.Prefix = m.Query.Name, m.Query.Exact, m.Query.Prefix
-	base.Completion, base.Stage, base.Issue = coverageText(m.Sample.Completion), m.Stage, batchIssue(m.Err)
-	// A sibling query may be incomplete. Filtering must preserve this
-	// particular observation's outcome independently of its siblings.
-	switch {
-	case errors.Is(m.Err, context.Canceled):
-		base.Status = snmp.DeviceCanceled
-	case m.Conclusive():
-		base.Status = snmp.DeviceComplete
-	case len(m.Sample.Data) > 0:
-		base.Status = snmp.DevicePartial
-	default:
-		base.Status = snmp.DeviceFailed
-	}
-	for _, a := range m.Attempts {
-		base.Attempts = append(base.Attempts, batchAttempt{
-			Symbol: a.Symbol, Algorithm: a.Algorithm, Exact: a.Exact, Prefix: a.Prefix,
-			Completion: coverageText(a.Completion), Rows: a.Rows, Issue: batchIssue(a.Err),
-			Fallback: a.Fallback, NoSuchInstance: a.NoSuchInstance,
-		})
-	}
-	if len(m.Sample.Data) == 0 {
-		if base.Status == snmp.DeviceComplete && m.Sample.Completion == snmp.Complete {
-			base.State = "empty"
-		}
-		return []batchRow{base}
-	}
-	rows := make([]batchRow, len(m.Sample.Data))
-	for i, cell := range m.Sample.Data {
+	projected := m.Project(valueText)
+	rows := make([]batchRow, len(projected))
+	for i, v := range projected {
 		rows[i] = base
-		rows[i].ResultRow = methodValueRow(m.Query.Name, cell)
-		rows[i].SourceIndex = cell.SourceIndex
-		rows[i].Derived = cell.Derived()
+		rows[i].ResultRow = v.ResultRow
+		rows[i].Exact, rows[i].Prefix = v.Exact, v.Prefix
+		rows[i].Status, rows[i].Completion = v.Status, v.Completion
+		rows[i].SourceIndex, rows[i].Derived = v.SourceIndex, v.Derived
+		rows[i].Stage, rows[i].Issue, rows[i].Attempts = v.Stage, v.Issue, v.Attempts
+		rows[i].Inputs = v.Inputs
+		rows[i].CatalogVersion, rows[i].RulesVersion = v.CatalogVersion, v.RulesVersion
 	}
 	return rows
 }
 
-func coverageText(c snmp.Completion) string {
-	switch c {
-	case snmp.Complete:
-		return "complete"
-	case snmp.Unsupported:
-		return "unsupported"
-	case snmp.Partial:
-		return "partial"
-	case snmp.Unverified:
-		return "unverified"
-	}
-	return "unknown"
-}
-
-// Expose stable categories, never raw reader, callback or transport errors.
-func batchIssue(err error) string {
-	switch {
-	case err == nil:
-		return ""
-	case errors.Is(err, context.Canceled):
-		return "canceled"
-	case errors.Is(err, context.DeadlineExceeded):
-		return "timeout"
-	case errors.Is(err, snmp.ErrBudgetExceeded):
-		return "budget_exceeded"
-	case errors.Is(err, snmp.ErrReadRestricted):
-		return "restricted"
-	case errors.Is(err, snmp.ErrCatalogConflict):
-		return "ambiguous_definition"
-	case errors.Is(err, snmp.ErrInvalidOID):
-		return "invalid_oid"
-	case errors.Is(err, snmp.ErrMalformed):
-		return "malformed"
-	case errors.Is(err, snmp.ErrOfflineMiss):
-		return "offline_miss"
-	case errors.Is(err, snmp.ErrIncomplete):
-		return "incomplete"
-	case errors.Is(err, snmp.ErrNoSuchObject):
-		return "no_such_object"
-	case errors.Is(err, snmp.ErrMissing):
-		return "missing"
-	case errors.Is(err, snmp.ErrUnsupported):
-		return "unsupported"
-	default:
-		return "failed"
-	}
-}
+func batchIssue(err error) string { return snmp.IssueCode(err) }

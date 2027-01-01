@@ -13,12 +13,21 @@ import (
 	"github.com/gatework/snmp/internal/query"
 )
 
+// Input records an original cell contributing to an algorithm's decision.
+// Index belongs to Symbol's own table, before any business-key mapping.
+type Input struct {
+	Symbol model.Symbol
+	Index  model.Index
+	Raw    model.Field[model.Value]
+}
+
 // Row preserves both business identity and original observation, even when
 // a vendor table uses another index or an enum with a different meaning.
 type Row struct {
 	Index, SourceIndex model.Index
 	Symbol             model.Symbol
 	Raw, Value         model.Field[model.Value]
+	Inputs             []Input
 }
 
 // Derived reports a present business projection with no single retained

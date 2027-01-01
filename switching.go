@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 
+	"github.com/gatework/snmp/internal/driver"
 	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/switching"
 )
@@ -112,4 +113,14 @@ func (s Switching) MSTRegions(ctx context.Context) (Sample[[]MSTRegion], error) 
 // MSTAssignments reads VLAN-to-instance assignments, retaining instance zero.
 func (s Switching) MSTAssignments(ctx context.Context) (Sample[[]MSTAssignment], error) {
 	return s.d.engine.MSTAssignments(ctx)
+}
+
+// AccessVLAN separates a port's ingress PVID from target VLAN egress and
+// untagged membership in the Q-BRIDGE static configuration.
+type AccessVLAN = driver.AccessVLAN
+
+// AccessVLAN reads one interface mapping and its configured membership.
+// Absent or unknown fields cannot establish an access VLAN.
+func (s Switching) AccessVLAN(ctx context.Context, id IfIndex, vid VLANID) (Sample[AccessVLAN], error) {
+	return s.d.engine.AccessVLAN(ctx, id, vid)
 }

@@ -10,7 +10,7 @@
 | `make catalog MIB_INPUTS=../.artifacts` | 使用本地固定源文件再编译，对比目录和生成报告 |
 | `make verify-mib-sources MIB_INPUTS=../.artifacts` | 独立重建并检查固定输入，缺少输入时失败 |
 | `make coverage` | 使用 vendor 运行跨包覆盖率测试，合并临时 profile 后报告语句总覆盖率 |
-| `make fuzz` | 离线运行 7 个目标，每个使用 2 个 worker，默认 3 秒，可用 `FUZZTIME=10s` 调整 |
+| `make fuzz` | 离线运行 8 个目标，每个使用 2 个 worker，默认 3 秒，可用 `FUZZTIME=10s` 调整 |
 | `make generator` | 检查独立生成器的模块依赖、vet 和竞态测试 |
 | `make modverify` | 校验依赖缓存，在临时目录生成 vendor，用 `verify_vendor.go` 比对后清理 |
 
@@ -23,6 +23,8 @@
 ```sh
 export GOWORK=off GOPROXY=off GOFLAGS=-mod=vendor
 go test -run '^$' -bench '^BenchmarkReadLeaf$' -benchmem -count=5 ./internal/query
+go test -run '^$' -bench '^BenchmarkCounterReport$' -cpu=1 -benchmem -benchtime=150ms -count=10 .
+go test -run '^$' -bench '^Benchmark(SampleCounters|BatchCollect)$' -benchmem -benchtime=300ms -count=1 .
 go test -run '^$' -bench '^BenchmarkPortSnapshot$' -benchmem -count=5 .
 go test -run '^$' -bench '^BenchmarkSharedFDB$' -benchmem -count=5 ./internal/driver
 go test -run '^$' -fuzz '^FuzzIndexRoundTrip$' -fuzztime 10s .

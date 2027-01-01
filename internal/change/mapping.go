@@ -34,11 +34,7 @@ func (d Document) checkTarget(ctx context.Context, r model.Reader, completed int
 		if !maps.Equal(current, d.expectedRows(source, completed)) {
 			return 0, ErrConflict
 		}
-		cost++ // At least one request per walk.
-		if source.Key == swPortIfIndex {
-			// The C1900 uses GETNEXT including a final terminal probe.
-			cost += len(rows)
-		}
+		cost += walkRequests(r, source.Key, len(rows))
 	}
 	for _, field := range x.Fields {
 		if !d.guard(field, completed) {
@@ -59,6 +55,19 @@ func (d Document) checkTarget(ctx context.Context, r model.Reader, completed int
 		}
 	}
 	return cost, nil
+}
+
+// Reserve a successor beyond the entire observed table, even when only a
+// single row was relevant to the approved mapping. An exactly full last
+// page still needs a terminal probe.
+func walkRequests(r model.Reader, key string, rows int) int {
+	if source, ok := r.(interface{ WalkPageSize(root model.OID) int }); ok {
+		b, _ := lookup(key) // Already checked while reading the table.
+		if size := source.WalkPageSize(model.OID(b.OID)); size > 0 {
+			return 1 + rows/size
+		}
+	}
+	return rows + 1 // Assume GETNEXT when the page size is unknown.
 }
 
 // Only explicitly reviewed row transitions may change a mapping between
@@ -100,9 +109,6 @@ func (d Document) guard(field Input, completed int) bool {
 		return true
 	}
 	if field.Key == rcVLANID && d.Requests[0].Action == DeleteVLAN {
-		return false
-	}
-	if field.Key == dot1qVLANStaticEgressPorts && d.Resolution.Resolver == "arista" {
 		return false
 	}
 	for _, e := range d.Effects {

@@ -34,3 +34,5 @@ type BoundOperation struct {
 
 // ReadCatalog identifies the immutable definitions selected for this operation.
 func (op BoundOperation) ReadCatalog() schema.Catalog { return op.directory }
+
+func copyCell(v Value) (Value, error) { return v.Clone(), nil }

@@ -61,24 +61,24 @@ func (r *lagReader) vpc(ctx context.Context, data switching.Aggregation) {
 		r.col(ctx, sym)
 	}
 	for key := range r.columns[vpcRole].Data {
-		link := cell(r.projection, vpcPeerLink, key, lagIfIndex)
+		link := r.cell(vpcPeerLink, key, lagIfIndex)
 		if link.State == Present && link.Value == 0 {
 			link.State = Absent
 		}
 		data.Domains[string(key)] = switching.MLAGDomain{
 			Kind: "vpc", Role: r.number(vpcRole, key), PeerLink: link,
-			Peer: cell(r.projection, vpcPeer, key, IP), Status: r.number(vpcStatus, key),
-			SystemMAC: cell(r.projection, vpcSystem, key, lagMAC),
+			Peer: r.cell(vpcPeer, key, IP), Status: r.number(vpcStatus, key),
+			SystemMAC: r.cell(vpcSystem, key, lagMAC),
 		}
 	}
 	for key := range r.columns[vpcPeerLink].Data {
-		if id := cell(r.projection, vpcPeerLink, key, lagIfIndex); id.State == Present && id.Value != 0 {
+		if id := r.cell(vpcPeerLink, key, lagIfIndex); id.State == Present && id.Value != 0 {
 			lagGroup(data.Groups, id.Value).PeerLink = true
 		}
 	}
 	for _, key := range SortedIndices(r.columns[vpcHostLink].Data) {
 		domain, number, ok := strings.Cut(string(key), ".")
-		id := cell(r.projection, vpcHostLink, key, lagIfIndex)
+		id := r.cell(vpcHostLink, key, lagIfIndex)
 		if !ok || id.State != Present || id.Value == 0 {
 			continue
 		}
@@ -231,8 +231,8 @@ func (r *lagReader) extreme(ctx context.Context, data switching.Aggregation) {
 		}
 		name := string(parts[0].Value.Bytes)
 		data.Domains[name] = switching.MLAGDomain{
-			Kind: "mlag", Peer: cell(r.projection, mlagPeer, idx, peerAddr),
-			Status: r.number(mlagStatus, idx), SystemMAC: cell(r.projection, mlagMAC, idx, lagMAC),
+			Kind: "mlag", Peer: r.cell(mlagPeer, idx, peerAddr),
+			Status: r.number(mlagStatus, idx), SystemMAC: r.cell(mlagMAC, idx, lagMAC),
 		}
 	}
 	byPort := make(map[IfIndex]*switching.LAG)

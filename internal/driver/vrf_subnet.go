@@ -176,20 +176,8 @@ func parseVRFRoute(a []uint32, voss bool) (vrfRoute, bool) {
 			}
 		}
 	}
-	if len(a) < 6 || a[1] > 20 {
-		return vrfRoute{}, false
-	}
-	n := int(a[1]) + 2
-	if len(a) < n+4 {
-		return vrfRoute{}, false
-	}
-	dest, _, ok := capability.Address(a[:n])
-	if !ok || a[n] > uint32(dest.BitLen()) || a[n+1] > uint32(len(a)-n-4) {
-		return vrfRoute{}, false
-	}
-	hop := a[n+2+int(a[n+1]):]
-	if hop[1] != uint32(len(hop)-2) {
-		return vrfRoute{}, false
-	}
-	return vrfRoute{prefix: netip.PrefixFrom(dest, int(a[n])).Masked()}, true
+	path, ok := capability.Route(a)
+	// Only the VOSS-specific encoding above establishes a local address
+	// for the interface lookup in contextPorts.
+	return vrfRoute{prefix: path.Destination}, ok
 }

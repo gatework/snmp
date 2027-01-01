@@ -65,7 +65,7 @@ func (t *projection) supplies(ctx context.Context) (Sample[[]ports.PowerBudget],
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func milliwatts(v Field[uint32], scale uint64) Field[uint64] {

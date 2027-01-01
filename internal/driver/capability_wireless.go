@@ -93,7 +93,7 @@ func (c *Client) standardRadios(ctx context.Context) (Sample[[]Radio], error) {
 	}
 	var rows []Radio
 	for _, k := range t.keys() {
-		row := Radio{Key: k, Source: t.primary, Channel: cell(t, cols.channel, k, radioChannel)}
+		row := Radio{Key: k, Source: t.primary, Channel: t.cell(cols.channel, k, radioChannel)}
 		if cols.channel == dot11CurrentChannel {
 			idx, err := ParseIfIndex(k)
 			if err != nil {
@@ -101,7 +101,7 @@ func (c *Client) standardRadios(ctx context.Context) (Sample[[]Radio], error) {
 				continue
 			}
 			row.Interface = Field[IfIndex]{State: Present, Value: idx}
-			row.AP = cell(t, dot11StationID, k, MAC)
+			row.AP = t.cell(dot11StationID, k, MAC)
 			row.DesiredSSID = t.octets(dot11DesiredSSID, k)
 		} else {
 			mac, tail, ok := indexedMAC(k, 1)
@@ -109,15 +109,16 @@ func (c *Client) standardRadios(ctx context.Context) (Sample[[]Radio], error) {
 				t.invalid(t.primary, k)
 				continue
 			}
-			ap := Index(string(k)[:strings.LastIndexByte(string(k), '.')])
+			apKey, _, _ := strings.CutLast(string(k), ".")
+			ap := Index(apKey)
 			row.AP = Field[net.HardwareAddr]{State: Present, Value: mac}
 			row.Slot = Field[uint32]{State: Present, Value: tail[0]}
 			row.Name, row.Model, row.Serial = t.text(cols.name, ap), t.text(cols.model, ap), t.text(cols.serial, ap)
-			row.Address = cell(t, cols.address, ap, IP)
+			row.Address = t.cell(cols.address, ap, IP)
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 // Association retains the original station row. Aruba controller rows
@@ -148,10 +149,10 @@ func (t *projection) arubaAssociations(ctx context.Context) (Sample[[]Associatio
 		sta := Index(strings.Join(suffix[:6], "."))
 		rows = append(rows, Association{Key: k, Source: t.primary, Station: mac,
 			Address: Field[netip.Addr]{State: Present, Value: netip.AddrFrom4([4]byte(ip))},
-			BSSID:   cell(t, nUserAPBSSID, k, MAC), VLAN: t.number(nUserCurrentVLAN, k), SSID: t.octets(wlanStaAccessPointESSID, sta),
+			BSSID:   t.cell(nUserAPBSSID, k, MAC), VLAN: t.number(nUserCurrentVLAN, k), SSID: t.octets(wlanStaAccessPointESSID, sta),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) airespaceAssociations(ctx context.Context) (Sample[[]Association], error) {
@@ -164,12 +165,12 @@ func (t *projection) airespaceAssociations(ctx context.Context) (Sample[[]Associ
 			continue
 		}
 		rows = append(rows, Association{Key: k, Source: t.primary, Station: mac,
-			AP: cell(t, bsnMobileStationAPMACAddr, k, MAC), Slot: t.number(bsnMobileStationAPIfSlotID, k),
+			AP: t.cell(bsnMobileStationAPMACAddr, k, MAC), Slot: t.number(bsnMobileStationAPIfSlotID, k),
 			SSID: t.octets(bsnMobileStationSSID, k), VLAN: t.number(bsnMobileStationVLANID, k),
-			Address: cell(t, bsnMobileStationIPAddress, k, IP),
+			Address: t.cell(bsnMobileStationIPAddress, k, IP),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) instantAssociations(ctx context.Context) (Sample[[]Association], error) {
@@ -180,7 +181,7 @@ func (t *projection) instantAssociations(ctx context.Context) (Sample[[]Associat
 			t.invalid(aiWlanMACAddress, k)
 			continue
 		}
-		bssid := cell(t, aiWlanMACAddress, k, MAC)
+		bssid := t.cell(aiWlanMACAddress, k, MAC)
 		if bssid.State != Present {
 			continue
 		}
@@ -199,7 +200,7 @@ func (t *projection) instantAssociations(ctx context.Context) (Sample[[]Associat
 			t.invalid(t.primary, k)
 			continue
 		}
-		row := Association{Key: k, Source: t.primary, Station: mac, BSSID: cell(t, t.primary, k, MAC)}
+		row := Association{Key: k, Source: t.primary, Station: mac, BSSID: t.cell(t.primary, k, MAC)}
 		wlan := byBSSID[row.BSSID.Value.String()]
 		if wlan != "" && t.columns[aiWlanMACAddress].Completion == Complete {
 			ap, _, _ := indexedMAC(wlan, 1)
@@ -208,5 +209,5 @@ func (t *projection) instantAssociations(ctx context.Context) (Sample[[]Associat
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }

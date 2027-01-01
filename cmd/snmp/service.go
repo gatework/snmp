@@ -68,30 +68,42 @@ func demoPreview(ctx context.Context, id snmp.IfIndex, alias string) (snmp.Plan,
 }
 
 func (s *service) call(ctx context.Context, op string, a arguments) (snmp.ResultPage, error) {
-	if err := ctx.Err(); err != nil {
+	report, req, err := s.prepare(ctx, op, a, 1)
+	if err != nil {
 		return snmp.ResultPage{}, err
 	}
+	return report.Page(req)
+}
+
+func (s *service) callV2(ctx context.Context, op string, a arguments) (snmp.ResultPageV2, error) {
+	report, req, err := s.prepare(ctx, op, a, 2)
+	if err != nil {
+		return snmp.ResultPageV2{}, err
+	}
+	return report.PageV2(req)
+}
+
+func (s *service) prepare(ctx context.Context, op string, a arguments, version int) (snmp.Report, snmp.PageRequest, error) {
+	req := snmp.PageRequest{Device: defaultDevice, Limit: a.Limit, Cursor: a.Cursor}
+	if err := ctx.Err(); err != nil {
+		return snmp.Report{}, req, err
+	}
 	if a.Device != "" && a.Device != defaultDevice {
-		return snmp.ResultPage{}, errors.New("device not authorized")
+		return snmp.Report{}, req, errors.New("device not authorized")
 	}
 	switch op {
+	case "port.counters", "port.rates":
+		return frozenCounters(op, a, req)
 	case "mib.inspect", "method.list", "method.describe", "method.check", "method.read":
-		return s.methodPage(ctx, op, a)
-	case "plan.review":
-		plan, err := snmp.ParsePlanContext(ctx, a.Plan)
-		if err != nil || plan.DeviceID() != defaultDevice {
-			return snmp.ResultPage{}, errors.New("invalid or unauthorized plan")
-		}
-		return snmp.ReviewPlan(plan, false)
-	case "change.preview":
-		plan, err := s.preview(ctx, a.IfIndex, a.Alias)
-		if err != nil || plan.DeviceID() != defaultDevice {
-			return snmp.ResultPage{}, errors.New("offline preview requires --if-index 1 --alias desk-1")
-		}
-		return snmp.ReviewPlan(plan, true)
+		// Only this offline recording can be reread at a fixed revision.
+		req.Snapshot = fmt.Sprintf("fixture-v1-%d-%s", s.revision, s.client.Device().Catalog().Version())
+		report, err := s.methodReport(ctx, op, a, version)
+		return report, req, err
+	case "plan.review", "change.preview":
+		return s.review(ctx, op, a, req)
 	}
 	if _, ok := lookupOperation(op); !ok {
-		return snmp.ResultPage{}, errors.New("operation unavailable")
+		return snmp.Report{}, req, errors.New("operation unavailable")
 	}
 	if s.current == nil || op == "device.collect" && a.Cursor == "" {
 		// The demo materializes a fixed recording. Only device.collect refreshes
@@ -99,19 +111,40 @@ func (s *service) call(ctx context.Context, op string, a arguments) (snmp.Result
 		q := snmp.CollectionQuery{Inventory: &snmp.InventoryQuery{Entities: true}, Endpoints: &snmp.EndpointQuery{}}
 		current, err := s.client.Device().Collect(ctx, q)
 		if err != nil && current == nil {
-			return snmp.ResultPage{}, errors.New("collection failed")
+			return snmp.Report{}, req, errors.New("collection failed")
 		}
 		if err := ctx.Err(); err != nil {
-			return snmp.ResultPage{}, err
+			return snmp.Report{}, req, err
 		}
 		s.current = current
 		s.revision++
 	}
 	report, err := s.report(op, a)
-	if err != nil {
-		return snmp.ResultPage{}, err
+	req.Snapshot = fmt.Sprintf("fixture-v1-%d", s.revision)
+	return report, req, err
+}
+
+func (s *service) review(ctx context.Context, op string, a arguments, req snmp.PageRequest) (snmp.Report, snmp.PageRequest, error) {
+	var plan snmp.Plan
+	var err error
+	preview := op == "change.preview"
+	if preview {
+		plan, err = s.preview(ctx, a.IfIndex, a.Alias)
+		if err != nil || plan.DeviceID() != defaultDevice {
+			return snmp.Report{}, req, errors.New("offline preview requires --if-index 1 --alias desk-1")
+		}
+	} else {
+		plan, err = snmp.ParsePlanContext(ctx, a.Plan)
+		if err != nil || plan.DeviceID() != defaultDevice {
+			return snmp.Report{}, req, errors.New("invalid or unauthorized plan")
+		}
 	}
-	return report.Page(snmp.PageRequest{Device: defaultDevice, Snapshot: fmt.Sprintf("fixture-v1-%d", s.revision), Limit: a.Limit, Cursor: a.Cursor})
+	page, err := snmp.ReviewPlan(plan, preview)
+	if err != nil {
+		return snmp.Report{}, req, err
+	}
+	req.Snapshot, req.Limit = page.Snapshot, 100
+	return snmp.MethodReport(page.Operation, "", page.ObservedAt, snmp.Complete, page.Rows), req, nil
 }
 
 func (s *service) report(op string, a arguments) (snmp.Report, error) {

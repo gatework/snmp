@@ -60,9 +60,9 @@ func (c *Client) MSTRegions(ctx context.Context) (Sample[[]switching.MSTRegion],
 			continue
 		}
 		rows = append(rows, switching.MSTRegion{Component: Field[uint32]{Value: p[0], State: Present},
-			Name: cell(t, mstName, k, decodeMSTName), Revision: cell(t, mstRevision, k, decodeMSTRevision), Digest: cell(t, mstDigest, k, decodeDigest)})
+			Name: t.cell(mstName, k, decodeMSTName), Revision: t.cell(mstRevision, k, decodeMSTRevision), Digest: t.cell(mstDigest, k, decodeDigest)})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (c *Client) ciscoRegion(ctx context.Context) (Sample[[]switching.MSTRegion], error) {
@@ -112,7 +112,7 @@ func (c *Client) MSTAssignments(ctx context.Context) (Sample[[]switching.MSTAssi
 			Component: Field[uint32]{State: Present, Value: p[0]}, VLAN: VLANIndex(p[1]), Instance: n.Value, Source: t.primary,
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (c *Client) ciscoAssignments(ctx context.Context) (Sample[[]switching.MSTAssignment], error) {
@@ -132,5 +132,5 @@ func (c *Client) ciscoAssignments(ctx context.Context) (Sample[[]switching.MSTAs
 			}
 		}
 	}
-	return finishProjection(t, mapping.Rows(ciscoMSTLow, ciscoMSTHigh))
+	return t.finish(mapping.Rows(ciscoMSTLow, ciscoMSTHigh))
 }

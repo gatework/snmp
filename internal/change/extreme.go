@@ -20,10 +20,9 @@ func (p *planner) extreme(ctx context.Context, q Request, index, vid int64) {
 	}
 	port := p.bridgePort(ctx, index)
 	egress := p.checkEgress(ctx, q.vlanIndex(), port)
-	native := p.get(ctx, dot1qVLANStaticUntaggedPorts, q.vlanIndex())
+	native := p.untagged(ctx, q.vlanIndex(), port, egress)
 	isNative := p.member(native, port-1)
 	member := p.member(egress, port-1)
-	p.require(!isNative || member, "untagged port absent from egress list")
 	switch q.Action {
 	case TagVLAN, UntagVLAN:
 		p.require(!isNative, "cannot change tagged membership of native VLAN")

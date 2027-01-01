@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/gatework/snmp/internal/indexcodec"
+	"github.com/gatework/snmp/internal/query"
 )
 
 // Consult the VC only to fill an actual gap. The first member ID is not
@@ -43,21 +44,14 @@ func (j *juniperView) memberText(ctx context.Context, key string) Field[string] 
 		j.fail(key, ErrUnsupported)
 		return Field[string]{}
 	}
-	v, err := j.client.reader.Read(ctx, OID(b.OID+"."+string(j.master)))
-	if onlyMissing(err) {
-		return Field[string]{State: Absent}
-	}
-	if err != nil {
-		j.fail(key, err)
-		return Field[string]{}
-	}
-	text, err := Text(v)
+	instance := query.Instance{OID: OID(b.OID + "." + string(j.master)), Type: b.Type}
+	text, err := instance.Read(ctx, j.client.reader, Text)
 	if err != nil {
 		j.fail(key, fmt.Errorf("%s: %w", j.master, err))
-		return Field[string]{State: Invalid}
+		return text
 	}
-	if text == "" || text == "0" {
+	if text.Value == "" || text.Value == "0" {
 		return Field[string]{State: Absent}
 	}
-	return Field[string]{State: Present, Value: text}
+	return text
 }

@@ -115,5 +115,3 @@ func NewRegistry(objs ...Object) (Registry, error) { return model.NewRegistry(ob
 
 // CompareArcs orders canonical decimal OIDs or suffixes numerically by component.
 func CompareArcs(x, y string) int { return model.CompareArcs(x, y) }
-
-func onlyMissing(err error) bool { return model.OnlyMissing(err) }

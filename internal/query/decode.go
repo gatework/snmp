@@ -12,15 +12,26 @@ import (
 
 // Text decodes UTF-8 octets and substitutes spaces for control characters.
 func Text(v model.Value) (string, error) {
+	s, err := RawText(v)
+	return DisplayText(s), err
+}
+
+// RawText validates text without changing its identity for exact matching.
+func RawText(v model.Value) (string, error) {
 	if v.Kind != model.Octets || !utf8.Valid(v.Bytes) {
 		return "", model.ErrMalformed
 	}
+	return string(v.Bytes), nil
+}
+
+// DisplayText replaces control characters in previously validated text.
+func DisplayText(s string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {
 			return ' '
 		}
 		return r
-	}, string(v.Bytes)), nil
+	}, s)
 }
 
 // Uint64 accepts unsigned values and nonnegative integers without a floating point conversion.

@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -69,6 +70,15 @@ func (o *Operation) Offline() bool { return o.session.Offline() }
 // SnapshotTime returns the operation's start or recorded observation time.
 func (o *Operation) SnapshotTime() time.Time { return o.at }
 
+// ColumnLimit exposes an optional per-column ceiling through borrowed
+// operations, including reads satisfied by the column cache.
+func (o *Operation) ColumnLimit() int {
+	if source, ok := o.source.(interface{ ColumnLimit() int }); ok {
+		return source.ColumnLimit()
+	}
+	return 0
+}
+
 // Bind keeps the same observation when a projection needs a restart.
 func (o *Operation) Bind(ctx context.Context) (context.Context, *Operation) { return ctx, o }
 
@@ -85,14 +95,11 @@ func (o *Operation) Read(ctx context.Context, oid model.OID) (model.Value, error
 		}
 		var err error
 		v, err = o.source.Read(ctx, oid)
-		if err != nil {
-			return err
+		err = withCancellation(ctx, err)
+		if err == nil {
+			o.store(oid, v)
 		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		o.store(oid, v)
-		return nil
+		return err
 	})
 	return v, err
 }
@@ -113,24 +120,54 @@ func (o *Operation) CanRestart(root model.OID) bool {
 	return ok
 }
 
+type walkMode uint8
+
+const (
+	normalWalk walkMode = iota
+	forcedNext
+	restartNext
+)
+
+// WalkPageSize accounts for GETNEXT restrictions in this or a borrowed
+// view. Zero means the source does not expose a page size.
+func (o *Operation) WalkPageSize(root model.OID) int {
+	if o.nextOnly(root) {
+		return 1
+	}
+	if source, ok := o.source.(interface{ WalkPageSize() int }); ok {
+		return source.WalkPageSize()
+	}
+	return 0
+}
+
 // Walk uses the pinned traversal mode for the selected column.
 func (o *Operation) Walk(ctx context.Context, root model.OID, yield func(model.Index, model.Value) error) (model.Observation, error) {
-	return o.walk(ctx, root, yield, o.nextOnly(root))
+	if o.nextOnly(root) {
+		return o.WalkNext(ctx, root, yield)
+	}
+	return o.walk(ctx, root, yield, normalWalk)
 }
 
 // WalkNext traverses a column without substituting GETBULK.
 func (o *Operation) WalkNext(ctx context.Context, root model.OID, yield func(model.Index, model.Value) error) (model.Observation, error) {
-	return o.walk(ctx, root, yield, true)
+	return o.walk(ctx, root, yield, forcedNext)
 }
 
-func (o *Operation) walk(ctx context.Context, root model.OID, yield func(model.Index, model.Value) error, next bool) (model.Observation, error) {
+// Restart uses GETNEXT after a recoverable normal walk failure. The
+// successful retry represents the original column for later projections.
+// A caller requiring explicit GETNEXT still has its own observation.
+func (o *Operation) Restart(ctx context.Context, root model.OID, yield func(model.Index, model.Value) error) (model.Observation, error) {
+	return o.walk(ctx, root, yield, restartNext)
+}
+
+func (o *Operation) walk(ctx context.Context, root model.OID, yield func(model.Index, model.Value) error, mode walkMode) (model.Observation, error) {
 	var obs model.Observation
 	err := o.use(ctx, func() error {
 		if yield == nil {
 			return model.ErrMalformed
 		}
 		walk := o.source.Walk
-		if next {
+		if mode != normalWalk {
 			switch r := o.source.(type) {
 			case nextWalker:
 				walk = r.WalkNext
@@ -142,17 +179,30 @@ func (o *Operation) walk(ctx context.Context, root model.OID, yield func(model.I
 		}
 		var err error
 		if cache := o.columnCache(); cache != nil {
-			obs, err = cache.walk(ctx, columnKey{root, next}, walk, yield)
+			obs, err = cache.walk(ctx, columnKey{root, mode == forcedNext}, walk, yield)
 		} else {
 			obs, err = walk(ctx, root, yield)
 		}
-		if err == nil && ctx.Err() != nil {
+		if ctx.Err() != nil {
 			obs.Completion = model.Partial
-			return ctx.Err()
+			return withCancellation(ctx, err)
 		}
 		return err
 	})
 	return obs, err
+}
+
+// Keep a racing source error as evidence. In particular a canceled
+// request reporting a miss cannot establish that an instance is absent.
+func withCancellation(ctx context.Context, err error) error {
+	canceled := ctx.Err()
+	if canceled == nil || errors.Is(err, canceled) {
+		return err
+	}
+	if err == nil {
+		return canceled
+	}
+	return errors.Join(err, canceled)
 }
 
 func (o *Operation) use(ctx context.Context, fn func() error) error {
@@ -185,11 +235,11 @@ func (o *Operation) nextOnly(root model.OID) bool {
 				if o.policy(name) {
 					return true
 				}
-				dot := strings.LastIndexByte(string(name), '.')
-				if dot < 0 {
+				parent, _, ok := strings.CutLast(string(name), ".")
+				if !ok {
 					break
 				}
-				name = name[:dot]
+				name = model.OID(parent)
 			}
 		}
 	}

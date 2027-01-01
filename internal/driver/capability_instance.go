@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"maps"
 	"slices"
 
 	"github.com/gatework/snmp/internal/capability"
@@ -44,11 +45,8 @@ func (v *vrfRead) instances(ctx context.Context) (Sample[[]Instance], error) {
 			v.vossInstances(ctx, byName, ports)
 		default:
 			if v.cisco() {
-				v.loadVRF(ctx, cvVRFName)
-				if len(t.columns[cvVRFName].Data) > 0 {
-					v.loadVRF(ctx, cvVRFInterfaceRowStatus)
-					t.ciscoInstances(v.client.scope, byName, ports)
-				}
+				v.loadVRF(ctx, cvVRFName, cvVRFInterfaceRowStatus)
+				t.ciscoInstances(v.client.scope, byName, ports)
 			}
 		}
 	}
@@ -130,56 +128,85 @@ func (v *vrfRead) routeTargets(byName map[string]*Instance) {
 
 func (v *vrfRead) instancePorts(byName map[string]*Instance, ports map[IfIndex]*Instance) {
 	const sym = mplsL3VpnIfConfRowStatus
+	// Precedence applies per interface. A standard row on another port
+	// does not promote all vendor observations for that VRF.
+	claimed := make(vrfClaims)
+	defaultVRF := &Instance{Default: true}
 	for _, k := range SortedIndices(v.columns[sym].Data) {
 		name, suffix, ok := instanceKey(k, 1)
-		if ok && v.id == "layer3.juniper" && internalJunosName(name) {
-			continue
-		}
-		instance := byName[name]
-		if instance == nil && name == "" {
-			instance = byName["default"]
-		}
-		if ok && (name == "" || name == "default" || v.number(sym, k).Value != 1) {
-			continue
-		}
-		if !ok || instance == nil || !portNumber(suffix[0]) {
+		if !ok || !portNumber(suffix[0]) {
 			v.invalid(sym, k)
 			continue
 		}
-		if !instance.Default {
-			if prior := ports[IfIndex(suffix[0])]; prior != nil && prior != instance && prior.MemberSource == sym {
-				v.invalid(sym, k)
-				continue
-			}
-			// An active MPLS-L3VPN membership overrides the vendor row.
-			instance.MemberSource = mplsL3VpnIfConfRowStatus
-			ports[IfIndex(suffix[0])] = instance
+		if v.number(sym, k).Value != 1 {
+			continue
+		}
+		instance := byName[name]
+		if name == "" || name == "default" {
+			instance = defaultVRF
+		} else if v.id == "layer3.juniper" && internalJunosName(name) {
+			continue
+		}
+		if !claimed.add(IfIndex(suffix[0]), instance) {
+			v.invalid(sym, k)
 		}
 	}
+	claimed.apply(ports, sym)
 	for port, instance := range ports {
 		instance.Interfaces = append(instance.Interfaces, port)
 	}
 }
 
-func (t *projection) ciscoInstances(scope string, byName map[string]*Instance, ports map[IfIndex]*Instance) {
-	names := make(map[uint32]string)
-	for _, k := range t.keys() {
-		id, err := indexParts(k, 1)
-		if err != nil || id[0] == 0 || id[0] > 65535 {
-			t.invalid(t.primary, k)
+// Keep every active claim from one table, including the default VRF.
+// A nil entry reserves an ambiguous port so later rows cannot reclaim it.
+type vrfClaims map[IfIndex]*Instance
+
+func (m vrfClaims) add(port IfIndex, target *Instance) bool {
+	if prior, exists := m[port]; exists && prior != target {
+		target = nil
+	}
+	m[port] = target
+	return target != nil
+}
+
+func (m vrfClaims) apply(ports map[IfIndex]*Instance, sym Symbol) {
+	for port, target := range m {
+		if target == nil || target.Default {
+			delete(ports, port)
 			continue
 		}
-		name := t.text(t.primary, k)
+		target.MemberSource = sym
+		ports[port] = target
+	}
+}
+
+func (t *projection) ciscoInstances(scope string, byName map[string]*Instance, ports map[IfIndex]*Instance) {
+	names := make(map[uint32]string)
+	ids := make(map[string]uint32)
+	for _, k := range SortedIndices(t.columns[cvVRFName].Data) {
+		id, err := indexParts(k, 1)
+		if err != nil || id[0] == 0 || id[0] > 65535 {
+			t.invalid(cvVRFName, k)
+			continue
+		}
+		name := t.text(cvVRFName, k)
 		if name.State != Present {
 			continue
 		}
 		if name.Value == "" {
 			name.Value = "default"
 		}
+		if prior, exists := ids[name.Value]; exists {
+			t.invalid(cvVRFName, k)
+			delete(names, prior)
+			continue
+		}
+		ids[name.Value] = id[0]
 		names[id[0]] = name.Value
-		byName[name.Value] = &Instance{Scope: scope, Name: name.Value, Default: name.Value == "default", Source: t.primary}
+		byName[name.Value] = &Instance{Scope: scope, Name: name.Value, Default: name.Value == "default", Source: cvVRFName}
 	}
 	const sym = cvVRFInterfaceRowStatus
+	claimed := make(vrfClaims)
 	for _, k := range SortedIndices(t.columns[sym].Data) {
 		id, err := indexParts(k, 2)
 		if err != nil || id[0] == 0 || id[0] > 65535 || !portNumber(id[1]) {
@@ -189,11 +216,11 @@ func (t *projection) ciscoInstances(scope string, byName map[string]*Instance, p
 		if t.number(sym, k).Value != 1 {
 			continue
 		}
-		if target := byName[names[id[0]]]; target != nil && !target.Default {
-			target.MemberSource = cvVRFInterfaceRowStatus
-			ports[IfIndex(id[1])] = target
+		if !claimed.add(IfIndex(id[1]), byName[names[id[0]]]) {
+			t.invalid(sym, k)
 		}
 	}
+	claimed.apply(ports, sym)
 }
 
 func (t *projection) nexusInstances(scope string, byName map[string]*Instance) {
@@ -229,13 +256,8 @@ func (t *projection) nexusInstances(scope string, byName map[string]*Instance) {
 }
 
 func (t *projection) sortedInstances(byName map[string]*Instance) (Sample[[]Instance], error) {
-	var keys []string
-	for name := range byName {
-		keys = append(keys, name)
-	}
-	slices.Sort(keys)
 	var rows []Instance
-	for _, name := range keys {
+	for _, name := range slices.Sorted(maps.Keys(byName)) {
 		v := byName[name]
 		slices.Sort(v.ContextNames)
 		slices.Sort(v.Interfaces)
@@ -244,7 +266,7 @@ func (t *projection) sortedInstances(byName map[string]*Instance) (Sample[[]Inst
 		v.ExportTargets = sortedTargets(v.ExportTargets)
 		rows = append(rows, *v)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func sortedTargets(targets [][]byte) [][]byte {

@@ -41,7 +41,7 @@ func (t *projection) ieeeVLANs(ctx context.Context) (Sample[[]VLAN], error) {
 			Status: t.number(ieeeVLANStatus, k), DatabaseID: t.databaseID(ieeeDatabase, k), Source: t.primary,
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) componentInterface(component, port uint32) Field[IfIndex] {
@@ -72,9 +72,9 @@ func (t *projection) commonTreePorts() []TreePort {
 		rows = append(rows, TreePort{
 			Key: k, Source: ieeeTreeState, Component: p[0], Port: BridgePort(p[1]), Interface: t.componentInterface(p[0], p[1]),
 			State: t.number(ieeeTreeState, k), Role: t.number(ieeeTreeRole, k),
-			Root:             cell(t, ieeeTreeRoot, numberKey(p[0]), switching.DecodeBridgeID),
-			DesignatedBridge: cell(t, ieeeTreeBridge, k, switching.DecodeBridgeID),
-			DesignatedPort:   cell(t, ieeeTreePort, k, switching.DecodePortID),
+			Root:             t.cell(ieeeTreeRoot, numberKey(p[0]), switching.DecodeBridgeID),
+			DesignatedBridge: t.cell(ieeeTreeBridge, k, switching.DecodeBridgeID),
+			DesignatedPort:   t.cell(ieeeTreePort, k, switching.DecodePortID),
 		})
 	}
 	return rows

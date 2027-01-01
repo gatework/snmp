@@ -58,7 +58,7 @@ func (f *fixture) put(t *testing.T, key, index string, value model.Value) {
 func (f *fixture) build(t *testing.T, q ...Request) (Document, error) {
 	t.Helper()
 
-	return Build(t.Context(), f, Endpoint{Target: "switch:161", Scope: "ctx", DriverID: f.driver, CatalogVersion: "fixture"}, q)
+	return build(t.Context(), f, Endpoint{Target: "switch:161", Scope: "ctx", DriverID: f.driver, CatalogVersion: "fixture"}, "", q)
 }
 
 func (f *fixture) plan(t *testing.T, q Request) Document {

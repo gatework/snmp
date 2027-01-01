@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 	"testing"
+
+	"github.com/gatework/snmp/internal/capability"
 )
 
 const (
@@ -152,6 +154,30 @@ func TestVRFIndexShapes(t *testing.T) {
 	}
 }
 
+func TestVRFRouteEvidence(t *testing.T) {
+	for _, idx := range []Index{
+		"1.4.192.0.2.1.24.2.0.0.0.0",           // host bits in a network prefix
+		"1.4.192.0.2.0.24.2.3.1.0.0",           // invalid policy OID
+		"1.4.192.0.2.0.24.2.0.0.2.4.192.0.2.1", // IPv6 with four bytes
+	} {
+		arcs, ok := capability.Arcs(string(idx))
+		if !ok {
+			t.Fatal(idx)
+		}
+		if _, ok := parseVRFRoute(arcs, false); ok {
+			t.Errorf("accepted invalid route %s", idx)
+		}
+	}
+	const bad = vrfRed + ".1.4.198.51.100.1.24.2.0.0.0.0"
+	rows := append(vrfGoldenRows(), capRecord{vrfMPLSRouteProto, bad, capUint(2)}, capRecord{vrfMPLSRouteIf, bad, capUint(4)})
+	c := vrfClient(t, "layer3.cisco", "", nil, rows...)
+	nets, err := c.VRFSubnets(t.Context(), "red", nil)
+	if !errors.Is(err, ErrMalformed) || !errors.Is(err, ErrIncomplete) || nets.Completion != Partial ||
+		len(nets.Data) != 2 || nets.Data[0].Prefix.String() != "192.0.2.0/24" || nets.Data[1].Prefix.String() != "203.0.113.0/24" {
+		t.Fatal(nets, err)
+	}
+}
+
 func TestVRFRejectsInvalidFallbackNamesBeforeReading(t *testing.T) {
 	r := new(overlayReader) // Walking would panic and a scalar read is observable.
 	c, err := New(r)
@@ -258,5 +284,75 @@ func TestVRFCiscoMembership(t *testing.T) {
 		capRecord{ipAdEntIfIndex, "192.0.2.2", capUint(5)})
 	if rows, err := c.VRFAddresses(t.Context(), "default", nil); err != nil || rows.Completion != Complete || len(rows.Data) != 1 || rows.Data[0].Interface.Value != 5 {
 		t.Fatal(rows, err)
+	}
+}
+
+func TestVRFCiscoAmbiguousOwnership(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		rows []capRecord
+	}{
+		{"unknown VRF", []capRecord{{cvVRFName, "1", capText("red")}}},
+		{"missing list", nil},
+		{"repeated name", []capRecord{{cvVRFName, "2", capText("red")}, {cvVRFName, "3", capText("red")}}},
+		{"two default names", []capRecord{{cvVRFName, "1", capText("")}, {cvVRFName, "2", capText("default")}}},
+		{"two owners", []capRecord{{cvVRFName, "1", capText("red")}, {cvVRFName, "2", capText("blue")}, {cvVRFInterfaceRowStatus, "1.4", capUint(1)}}},
+		{"default and named", []capRecord{{cvVRFName, "1", capText("")}, {cvVRFName, "2", capText("blue")}, {cvVRFInterfaceRowStatus, "1.4", capUint(1)}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := slices.Concat(tc.rows, []capRecord{
+				{cvVRFInterfaceRowStatus, "2.4", capUint(1)},
+				{ipAdEntIfIndex, "192.0.2.1", capUint(4)},
+				{ipNetToMediaPhysAddress, "4.192.0.2.2", capBytes(0, 17, 34, 51, 68, 85)},
+			})
+			c := vrfClient(t, "layer3.cisco", "", nil, rows...)
+			ctx := t.Context()
+			list, authority, err := c.VRFSnapshot(ctx, nil)
+			if !errors.Is(err, ErrIncomplete) || list.Completion != Partial || authority.State == Present {
+				t.Fatal(list, authority, err)
+			}
+			for _, vrf := range list.Data {
+				if slices.Contains(vrf.Interfaces, 4) {
+					t.Fatalf("ambiguous membership leaked to %s", vrf.Name)
+				}
+			}
+			if got, err := c.VRFInterfaces(ctx); !errors.Is(err, ErrIncomplete) || got.Completion != Partial || len(got.Data) != 0 {
+				t.Fatal(got, err)
+			}
+			for _, name := range []string{"default", "red", "blue"} {
+				if got, err := c.VRFAddresses(ctx, name, nil); !errors.Is(err, ErrIncomplete) || got.Completion != Partial || len(got.Data) != 0 {
+					t.Fatal(name, got, err)
+				}
+				if got, err := c.VRFNeighbors(ctx, name, nil); !errors.Is(err, ErrIncomplete) || got.Completion != Partial || len(got.Data) != 0 {
+					t.Fatal(name, got, err)
+				}
+			}
+		})
+	}
+}
+
+func TestVRFStandardMembershipOverridesPerPort(t *testing.T) {
+	c := vrfClient(t, "layer3.cisco", "", nil,
+		capRecord{cvVRFName, "1", capText("red")}, capRecord{cvVRFName, "2", capText("blue")},
+		capRecord{cvVRFInterfaceRowStatus, "1.4", capUint(1)},
+		capRecord{cvVRFInterfaceRowStatus, "1.5", capUint(1)},
+		capRecord{mplsL3VpnIfConfRowStatus, vrfRed + ".4", capUint(1)},
+		capRecord{mplsL3VpnIfConfRowStatus, vrfBlue + ".5", capUint(1)})
+	got, err := c.VRFInterfaces(t.Context())
+	if err != nil || got.Completion != Complete || got.Data[4] != "red" || got.Data[5] != "blue" {
+		t.Fatal(got, err)
+	}
+}
+
+func TestVRFStandardDefaultConflict(t *testing.T) {
+	for _, key := range []Index{"0.4", "7.100.101.102.97.117.108.116.4"} {
+		c := vrfClient(t, "layer3", "", nil,
+			capRecord{mplsL3VpnVRFOperStatus, vrfRed, capUint(1)},
+			capRecord{mplsL3VpnIfConfRowStatus, vrfRed + ".4", capUint(1)},
+			capRecord{mplsL3VpnIfConfRowStatus, key, capUint(1)})
+		got, err := c.VRFInterfaces(t.Context())
+		if !errors.Is(err, ErrIncomplete) || !errors.Is(err, ErrMalformed) || got.Completion != Partial || len(got.Data) != 0 {
+			t.Error(key, got, err)
+		}
 	}
 }

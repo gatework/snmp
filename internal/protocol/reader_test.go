@@ -34,7 +34,7 @@ func script(t *testing.T, packets ...*gosnmp.SnmpPacket) *Reader {
 	}}
 }
 func TestWalkStatements(t *testing.T) {
-	end := gosnmp.SnmpPDU{Type: gosnmp.EndOfMibView}
+	end := endAt(num(10).Name)
 	for _, tc := range []struct {
 		label  string
 		p      *gosnmp.SnmpPacket
@@ -45,10 +45,10 @@ func TestWalkStatements(t *testing.T) {
 		{"end", response(num(2), num(10), end), 2, model.Complete, 2},
 		{"repeat", response(num(2), num(2)), 2, model.Partial, 1},
 		{"decrease", response(num(10), num(2)), 3, model.Partial, 1},
-		{"empty", response(end), 1, model.Complete, 0},
+		{"empty", response(endAt(string(root))), 1, model.Complete, 0},
 		{"no-response", response(), 1, model.Partial, 0},
 		{"short", response(num(2), num(10)), 1, model.Partial, 1},
-		{"unsupported", response(gosnmp.SnmpPDU{Type: gosnmp.NoSuchObject}), 1, model.Unsupported, 0},
+		{"unsupported", response(gosnmp.SnmpPDU{Name: string(root), Type: gosnmp.NoSuchObject}), 1, model.Unsupported, 0},
 		{"unconfirmed", response(gosnmp.SnmpPDU{Type: gosnmp.NoSuchInstance}), 1, model.Partial, 0},
 		{"exception", response(num(2), gosnmp.SnmpPDU{Type: gosnmp.NoSuchInstance}), 1, model.Partial, 1},
 		{"prefix", response(gosnmp.SnmpPDU{Name: string(root) + "0.2"}), 1, model.Complete, 0},
@@ -72,7 +72,7 @@ func TestBackoff(t *testing.T) {
 	r.request = func(ctx context.Context, op gosnmp.PDUType, oid model.OID, n uint32) (*gosnmp.SnmpPacket, error) {
 		steps = append(steps, n)
 		if n == 0 && op == gosnmp.GetNextRequest {
-			return response(gosnmp.SnmpPDU{Type: gosnmp.EndOfMibView}), nil
+			return response(endAt(string(oid))), nil
 		}
 		if len(steps) > 4 {
 			t.Fatal("no fallback")

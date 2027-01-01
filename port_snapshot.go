@@ -6,6 +6,8 @@ import (
 	"iter"
 	"slices"
 	"time"
+
+	"github.com/gatework/snmp/internal/ports"
 )
 
 // PortQuery opts into independent walks. Its zero value reads interfaces only.
@@ -138,10 +140,11 @@ func (r *relations[T]) index(ctx context.Context, read func(context.Context) (Sa
 // A partial relation leaves the other relations and interface rows available.
 func (p Ports) Snapshot(ctx context.Context, q PortQuery) (Sample[PortSnapshot], error) {
 	ctx = p.d.engine.Observation(ctx)
-	rows, err := p.List(ctx)
-	out := Sample[PortSnapshot]{Completion: rows.Completion, ObservedAt: rows.ObservedAt}
-
+	var out Sample[PortSnapshot]
 	s := &out.Data
+	s.byKey = make(map[string][]PortMatch)
+	rows, err := p.d.engine.InterfacesWithKeys(ctx, s.addKey)
+	out.Completion, out.ObservedAt = rows.Completion, rows.ObservedAt
 	s.ports = rows.Data
 	s.observed = rows.ObservedAt
 	s.primary = rows.Completion
@@ -155,13 +158,9 @@ func (p Ports) Snapshot(ctx context.Context, q PortQuery) (Sample[PortSnapshot],
 	for _, id := range ignored.Data {
 		s.ignored[id] = true
 	}
-	s.byKey = make(map[string][]PortMatch)
 	s.byID = make(map[IfIndex]int, len(s.ports))
 	for i, port := range s.ports {
 		s.byID[port.Index] = i
-		s.addKey(port.Index, "IF-MIB::ifName", port.Name)
-		s.addKey(port.Index, "IF-MIB::ifDescr", port.Description)
-		s.addKey(port.Index, "IF-MIB::ifAlias", port.Alias)
 	}
 	if issue := s.join(ctx, p, q); issue != nil {
 		out.Completion = Partial
@@ -170,10 +169,14 @@ func (p Ports) Snapshot(ctx context.Context, q PortQuery) (Sample[PortSnapshot],
 	return out, err
 }
 
+// PortSource identifies the selected source and its original index.
+type PortSource = ports.Source
+
 // PortMatch retains all exact source fields matching a raw port key.
 type PortMatch struct {
 	Interface IfIndex
 	Sources   []Symbol
+	Evidence  []PortSource
 }
 
 // LookupKey matches the unmodified name, description or alias. Only a single
@@ -182,6 +185,7 @@ func (s *PortSnapshot) LookupKey(key string) Sample[[]PortMatch] {
 	matches := slices.Clone(s.byKey[key])
 	for i := range matches {
 		matches[i].Sources = slices.Clone(matches[i].Sources)
+		matches[i].Evidence = slices.Clone(matches[i].Evidence)
 	}
 	return Sample[[]PortMatch]{Data: matches, Completion: s.primary, ObservedAt: s.observed}
 }
@@ -259,14 +263,26 @@ func (s *PortSnapshot) join(ctx context.Context, p Ports, q PortQuery) error {
 	return errors.Join(issues...)
 }
 
-func (s *PortSnapshot) addKey(id IfIndex, sym Symbol, f Field[string]) {
+func (s *PortSnapshot) addKey(id IfIndex, source PortSource, f Field[string]) {
 	if f.State != Present || f.Value == "" {
 		return
 	}
 	matches := s.byKey[f.Value]
-	if n := len(matches); n != 0 && matches[n-1].Interface == id {
-		matches[n-1].Sources = append(matches[n-1].Sources, sym)
-		return
+	if len(matches) == 0 || matches[len(matches)-1].Interface != id {
+		matches = append(matches, PortMatch{Interface: id})
+		s.byKey[f.Value] = matches
 	}
-	s.byKey[f.Value] = append(matches, PortMatch{Interface: id, Sources: []Symbol{sym}})
+	match := &matches[len(matches)-1]
+	if source.Symbol != "" && !slices.Contains(match.Sources, source.Symbol) {
+		match.Sources = append(match.Sources, source.Symbol)
+	}
+	if !slices.Contains(match.Evidence, source) {
+		match.Evidence = append(match.Evidence, source)
+	}
+}
+
+func (s *PortSnapshot) hasObservations() bool {
+	return s.Len() > 0 || len(s.states.Data) > 0 || len(s.media.rows.Data) > 0 ||
+		len(s.stack.rows.Data) > 0 || len(s.groups.rows.Data) > 0 ||
+		len(s.vlans.rows.Data) > 0 || len(s.neighbors.rows.Data) > 0
 }

@@ -122,6 +122,9 @@ func (b BatchCollector) Collect(ctx context.Context, devices []string, q Collect
 // workers share the private, immutable request.
 func freezeQuery(q CollectionQuery) CollectionQuery {
 	q.Methods, q.Scopes = slices.Clone(q.Methods), slices.Clone(q.Scopes)
+	if q.Counters != nil {
+		q.Counters = &CounterQuery{Interfaces: slices.Clone(q.Counters.Interfaces)}
+	}
 	if q.Inventory != nil {
 		q.Inventory = new(*q.Inventory)
 	}
@@ -195,7 +198,7 @@ func (b BatchCollector) work(ctx context.Context, receipts []DeviceReceipt, q Co
 		slot := &receipts[i]
 		result := b.read(ctx, i, slot.DeviceID, q)
 		slot.Status = result.Status
-		slot.TimedOut = errors.Is(result.Err, context.DeadlineExceeded)
+		slot.TimedOut = errors.Is(result.Err, context.DeadlineExceeded) || errors.Is(result.Err, ErrRequestTimeout)
 		slot.CloseFailed = result.CloseErr != nil
 		select {
 		case <-ctx.Done():
@@ -293,11 +296,18 @@ func snapshotProgress(s *CollectionSnapshot) (observed, complete bool) {
 			complete = false
 		}
 	}
-	observed = observed || s.ports.Len() > 0 || len(s.learning.rows.Data) > 0 || len(s.bindings.rows.Data) > 0
+	observed = observed || s.hasObservations()
 	for _, child := range s.scopes {
 		anyChild, allChild := snapshotProgress(child)
 		observed = observed || anyChild
 		complete = complete && allChild
 	}
 	return observed, complete
+}
+
+// Partial samples can contain useful evidence even when every requested
+// table was interrupted. Discovery metadata alone is not a query result.
+func (s *CollectionSnapshot) hasObservations() bool {
+	return s.counters.Len() > 0 || len(s.learning.rows.Data) > 0 || len(s.bindings.rows.Data) > 0 ||
+		s.ports.hasObservations() || s.endpoints.hasObservations() || s.inventory.hasObservations()
 }

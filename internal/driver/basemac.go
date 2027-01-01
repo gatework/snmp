@@ -6,6 +6,7 @@ import (
 	"net"
 
 	"github.com/gatework/snmp/internal/catalog"
+	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/query"
 )
 
@@ -24,7 +25,7 @@ func (c *Client) BaseMAC(ctx context.Context) (Sample[Field[net.HardwareAddr]], 
 		return out, err
 	}
 	addr := r.address(ctx)
-	if errors.Is(r.issue, ErrUnsupported) {
+	if model.Only(r.issue, ErrUnsupported) {
 		out.Completion = Unsupported
 		return out, r.issue
 	}
@@ -82,14 +83,16 @@ func (r *baseMACReader) scalar(ctx context.Context, key string) Value {
 		r.issue = ErrUnsupported
 		return Value{}
 	}
-	v, err := r.client.reader.Read(ctx, OID(b.OID))
-	if onlyMissing(err) {
-		return Value{}
-	}
+	instance := query.Instance{OID: OID(b.OID), Type: b.Type}
+	raw, err := instance.Read(ctx, r.client.reader, copyCell)
 	if err != nil {
 		r.issue = err
 		return Value{}
 	}
+	if raw.State == Absent {
+		return Value{}
+	}
+	v := raw.Value
 	if b.Type == "OCTETSTR" && v.Kind != Octets || b.Type == "INTEGER" && v.Kind != Integer && v.Kind != Unsigned || b.Type == "OBJECTID" && v.Kind != ObjectID {
 		r.issue = ErrMalformed
 		return Value{}
@@ -106,7 +109,7 @@ func (r *baseMACReader) column(ctx context.Context, key string) map[Index]Field[
 		r.issue = ErrUnsupported
 		return nil
 	}
-	col, err := query.ReadColumn(ctx, r.client.reader, r.client.Directory, query.Column[Value]{Symbol: Symbol(b.Symbol), Decode: func(v Value) (Value, error) { return v.Clone(), nil }})
+	col, err := query.ReadColumn(ctx, r.client.reader, r.client.Directory, query.Column[Value]{Symbol: Symbol(b.Symbol), Decode: copyCell})
 	if err != nil {
 		r.issue = err
 		return nil

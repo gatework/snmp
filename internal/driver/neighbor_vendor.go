@@ -58,7 +58,7 @@ func (t *projection) neighborIndex(sym Symbol, key Index, n int) []IndexPart {
 }
 
 func (t *projection) neighborIP(sym Symbol, key Index) netip.Addr {
-	v := cell(t, sym, key, IP)
+	v := t.cell(sym, key, IP)
 	if v.State == Present && !v.Value.Is4() {
 		t.invalid(sym, key)
 		return netip.Addr{}
@@ -70,7 +70,7 @@ func (t *projection) neighborIP(sym Symbol, key Index) netip.Addr {
 }
 
 func (t *projection) neighborMAC(key Index, sym Symbol, row *Neighbor) {
-	v := cell(t, sym, key, MAC)
+	v := t.cell(sym, key, MAC)
 	row.ChassisID = Field[[]byte]{State: v.State, Value: v.Value}
 	if v.State == Present {
 		row.ManagementMACs = [][6]byte{[6]byte(v.Value)}
@@ -113,7 +113,7 @@ func mndpNeighbors(ctx context.Context, r Reader) (Sample[[]Neighbor], error) {
 		t.neighborMAC(k, mtxrNeighborMACAddress, &row)
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 type fdpColumns struct {
@@ -140,9 +140,9 @@ func fdpNeighbors(ctx context.Context, r Reader, hp bool) (Sample[[]Neighbor], e
 		row := Neighbor{Key: k, Protocol: FDP, Source: t.primary, InterfaceSource: t.primary,
 			Interface: Field[IfIndex]{State: Present, Value: IfIndex(parts[0].Value.Int)},
 			ChassisID: t.octets(cols.deviceID, k),
-			Platform:  cell(t, cols.platform, k, interfaceText), Version: cell(t, cols.version, k, interfaceText),
+			Platform:  t.cell(cols.platform, k, interfaceText), Version: t.cell(cols.version, k, interfaceText),
 			Capabilities: t.octets(cols.capabilities, k)}
-		port := cell(t, cols.devicePort, k, interfaceText)
+		port := t.cell(cols.devicePort, k, interfaceText)
 		row.PortID = Field[[]byte]{State: port.State, Value: []byte(port.Value)}
 		t.discoveryIdentity(cols.deviceID, k, &row)
 		// Address type 2 and 3 are IPX and AppleTalk, not IP.
@@ -153,7 +153,7 @@ func fdpNeighbors(ctx context.Context, r Reader, hp bool) (Sample[[]Neighbor], e
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) discoveryIdentity(sym Symbol, k Index, row *Neighbor) {
@@ -164,7 +164,7 @@ func (t *projection) discoveryIdentity(sym Symbol, k Index, row *Neighbor) {
 		row.Name = Field[string]{State: Present, Value: net.HardwareAddr(id).String()}
 		return
 	}
-	row.Name = cell(t, sym, k, interfaceText)
+	row.Name = t.cell(sym, k, interfaceText)
 }
 
 func edpNeighbors(ctx context.Context, r Reader) (Sample[[]Neighbor], error) {
@@ -186,11 +186,11 @@ func edpNeighbors(ctx context.Context, r Reader) (Sample[[]Neighbor], error) {
 			Interface: Field[IfIndex]{State: Present, Value: IfIndex(parts[0].Value.Int)},
 			ChassisID: Field[[]byte]{State: Present, Value: parts[1].Value.Bytes},
 			PortID:    t.slotPort(conn, extremeEdpNeighborSlot, extremeEdpNeighborPort),
-			Name:      cell(t, extremeEdpNeighborName, conn, interfaceText), Version: cell(t, extremeEdpNeighborSoftwareVersion, conn, interfaceText),
+			Name:      t.cell(extremeEdpNeighborName, conn, interfaceText), Version: t.cell(extremeEdpNeighborSoftwareVersion, conn, interfaceText),
 			ManagementAddresses: []netip.Addr{ip}}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 // AMAP.pm bounds the result of the connection-by-address join. Keep one
@@ -219,12 +219,12 @@ func amapNeighbors(ctx context.Context, r Reader) (Sample[[]Neighbor], error) {
 		remaining -= len(ips)
 		row := Neighbor{Key: k, Protocol: AMAP, Source: t.primary, InterfaceSource: aipAMAPLocalIfIndex,
 			Interface: t.port(aipAMAPLocalIfIndex, k), ChassisID: Field[[]byte]{State: Present, Value: mac[:]},
-			PortID: t.slotPort(k, aipAMAPLocalSlot, aipAMAPLocalPort), Name: cell(t, aipAMAPRemHostname, k, interfaceText),
+			PortID: t.slotPort(k, aipAMAPLocalSlot, aipAMAPLocalPort), Name: t.cell(aipAMAPRemHostname, k, interfaceText),
 			Platform:       t.enumLabel(aipAMAPRemDeviceType, k, amapDeviceTypes),
 			ManagementMACs: [][6]byte{mac}, ManagementAddresses: slices.Clone(ips)}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) amapHosts() map[[6]byte][]netip.Addr {

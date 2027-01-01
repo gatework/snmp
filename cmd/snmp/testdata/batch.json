@@ -143,6 +143,11 @@
         "rows": 1
       },
       {
+        "symbol": "MAU-MIB::ifMauStatus",
+        "completion": "complete",
+        "rows": 1
+      },
+      {
         "algorithm": "ports.mau_duplex",
         "completion": "complete",
         "rows": 1

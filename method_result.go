@@ -8,7 +8,11 @@ import (
 
 	"github.com/gatework/snmp/internal/driver"
 	"github.com/gatework/snmp/internal/model"
+	"github.com/gatework/snmp/internal/profile"
 )
+
+// MethodInput preserves an individual source cell of a composite method.
+type MethodInput = profile.Input
 
 // MethodStage is the last phase reached by an individual method. It is
 // independent of the observation's coverage and the state of each cell.
@@ -99,6 +103,10 @@ func cloneMethodSample(sample Sample[[]MethodRow]) Sample[[]MethodRow] {
 	for i := range sample.Data {
 		row := &sample.Data[i]
 		row.Raw.Value = row.Raw.Value.Clone()
+		row.Inputs = slices.Clone(row.Inputs)
+		for j := range row.Inputs {
+			row.Inputs[j].Raw.Value = row.Inputs[j].Raw.Value.Clone()
+		}
 		row.Value.Value = row.Value.Value.Clone()
 	}
 	return sample

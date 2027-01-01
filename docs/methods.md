@@ -10,6 +10,12 @@
 
 某些 Cisco overlay 列要求先检查配置和首个 VNI。显式原生遍历不会擅自增加这些读取，返回 `ErrReadRestricted`。如已授权完整服务业务，可选择相应的业务方法。使用 [MethodResults](batch.md) 同时查看逐项失败、实际来源及关联索引。
 
+### Catalyst 1300 双工状态
+
+内置 `ports.duplex` 在标准列不可用或完整空表时可回退到 `ports.mau_duplex`。后者按接口归并 `MAU-MIB::ifMauType` 和 `MAU-MIB::ifMauStatus`。只有两列采集完整、恰好一个 MAU 为 `operational(3)`，其余均为 `standby(4)` 或 `shutdown(5)` 时，才从工作 MAU 的类型推导双工。单个 MAU 也要求明确的运行状态。缺失状态、多个运行单元或未知介质都不能给出确定双工。
+
+从 v0.1.0 迁移时，请为回放和读取授权补齐 `ifMauStatus`。例如查询 `snmp.MethodQuery{Name: "ports.mau_duplex", Exact: "12"}` 时，两列都只遍历接口 12 的子树。业务行按 `Index == "12"` 返回，选中的 `SourceIndex` 可以是 `"12.3"`。检查 `MethodRow.Inputs` 可逐个查看原始符号、复合索引、状态和值，包括无法选定工作 MAU 的情形。确定双工仍需检查 `Value.State == snmp.Present`。
+
 ## 接入一张新表
 
 [ARISTA-IF-MIB](https://github.com/netdisco/netdisco-mibs/blob/1dff2274ce5b6bf89524642cb367961550a272ed/arista/ARISTA-IF-MIB.txt#L164-L177) 随 Netdisco 4.065 分发，默认目录未收录。其 `aristaIfErrDisabledReason` 列通过 `IF-MIB::ifIndex` 关联端口。空字符串是合法读值，表示当前没有此类禁用原因。

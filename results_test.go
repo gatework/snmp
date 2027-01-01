@@ -1,12 +1,14 @@
 package snmp_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"maps"
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -153,4 +155,128 @@ func TestConcurrentDetachedEndpoints(t *testing.T) {
 		})
 	}
 	workers.Wait()
+}
+
+func TestMethodReportOwnsRows(t *testing.T) {
+	t.Parallel()
+	id := uint32(7)
+	inputs := []snmp.ResultRow{{Kind: "value", Zone: &id, VLANs: []snmp.VLANIndex{42}, Evidence: []snmp.LocationReason{"seen"}, Barriers: []snmp.LocationReason{"review"}}}
+	report := snmp.MethodReport("method.read", "lab", time.Unix(7, 0), snmp.Complete, inputs)
+	mutate := func(row snmp.ResultRow) { *row.Zone = 0; row.VLANs[0] = 0; row.Evidence[0] = ""; row.Barriers[0] = "" }
+	mutate(inputs[0])
+	req := snmp.PageRequest{Device: "lab", Snapshot: "one"}
+	check := func() {
+		page, err := report.Page(req)
+		if err != nil || len(page.Rows) != 1 {
+			t.Error(err)
+			return
+		}
+		r := page.Rows[0]
+		if *r.Zone != 7 || r.VLANs[0] != 42 || r.Evidence[0] != "seen" || r.Barriers[0] != "review" {
+			t.Error("mutable page", r)
+			return
+		}
+		mutate(r)
+	}
+	check()
+	var wg sync.WaitGroup
+	for range 5 {
+		wg.Go(check)
+	}
+	wg.Wait()
+}
+
+func TestReportIssueIsolation(t *testing.T) {
+	t.Parallel()
+	q := snmp.CollectionQuery{Learning: &snmp.LearningQuery{}}
+	for i := 1; i <= 2000; i++ {
+		q.Methods = append(q.Methods, snmp.MethodQuery{Name: "MISSING-MIB::undefined", Exact: snmp.Index(strconv.Itoa(i))})
+	}
+	s, err := openClient(t, newSnapshotReader(2)).Device().Collect(t.Context(), q)
+	if s == nil || err == nil {
+		t.Fatal(err)
+	}
+	req := snmp.PageRequest{Device: "lab", Snapshot: "one", Limit: 100}
+	mac, err := s.MACReport().Page(req)
+	if err != nil || len(mac.Rows) != 2 || mac.Completion != "complete" || len(mac.Issues) > 0 {
+		t.Fatal(err, mac.Issues)
+	}
+	var failures int
+	report := s.CollectionReport()
+	for {
+		page, err := report.Page(req)
+		raw, e := json.Marshal(page)
+		if err != nil || e != nil || len(raw) > 65536 || len(page.Issues) != 1 {
+			t.Fatal(err, e, len(raw), len(page.Issues))
+		}
+		for _, row := range page.Rows {
+			if strings.HasPrefix(row.Name, "method/") {
+				failures++
+			}
+		}
+		if page.Next == "" {
+			break
+		}
+		req.Cursor = page.Next
+	}
+	if failures != len(q.Methods) {
+		t.Fatal(failures)
+	}
+}
+
+func TestCollectionReportDeviceBinding(t *testing.T) {
+	t.Parallel()
+	c := openClient(t, newSnapshotReader(2), snmp.WithDeviceID("west"))
+	q := snmp.CollectionQuery{Learning: &snmp.LearningQuery{}, Scopes: []snmp.Scope{{Kind: snmp.VRFScope, Name: "blue"}}}
+	s, err := c.Device().Collect(t.Context(), q)
+	if !errors.Is(err, snmp.ErrUnsupported) || s == nil {
+		t.Fatal(err)
+	}
+	denied := slices.Collect(s.Scopes())[0]
+	for _, report := range []snmp.Report{s.MACReport(), s.CollectionReport(), denied.CollectionReport()} {
+		req := snmp.PageRequest{Device: "west", Snapshot: "authorized"}
+		if _, err := report.Page(req); err != nil {
+			t.Fatal(err)
+		}
+		req.Device = "east"
+		if _, err := report.Page(req); !errors.Is(err, snmp.ErrPage) {
+			t.Errorf("v1 accepted a different device: %v", err)
+		}
+		if _, err := report.PageV2(req); !errors.Is(err, snmp.ErrPage) {
+			t.Errorf("v2 accepted a different device: %v", err)
+		}
+	}
+}
+
+func TestReportCursorProtocolBinding(t *testing.T) {
+	t.Parallel()
+	report := func(protocol string) snmp.Report {
+		provider := func(_ context.Context, _ snmp.ContextSpec, use func(snmp.ScopeBinding) error) error {
+			return use(snmp.ScopeBinding{Reader: newSnapshotReader(3), Version: snmp.Version2c, ProtocolContext: protocol})
+		}
+		c := openClient(t, newSnapshotReader(1), snmp.WithDeviceID("west"), snmp.WithContextProvider(provider))
+		q := snmp.CollectionQuery{Learning: &snmp.LearningQuery{}, Scopes: []snmp.Scope{{Kind: snmp.VRFScope, Name: "blue"}}}
+		s, err := c.Device().Collect(t.Context(), q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		child := slices.Collect(s.Scopes())[0]
+		if child.ProtocolContext() != protocol {
+			t.Fatal(child.ProtocolContext())
+		}
+		return child.MACReport()
+	}
+	old, current := report("before"), report("after")
+	req := snmp.PageRequest{Device: "west", Snapshot: "same-host-revision", Limit: 1}
+	p, err := old.PageV2(req)
+	if err != nil || p.Next == "" {
+		t.Fatal(p, err)
+	}
+	req.Cursor = p.Next
+	if _, err := old.PageV2(req); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := current.PageV2(req); !errors.Is(err, snmp.ErrPage) {
+		t.Fatal("reused a cursor after protocol remapping", err)
+	}
 }

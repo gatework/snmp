@@ -5,6 +5,11 @@
 // receipts in input order. Inspect [CollectionSnapshot.MethodResults] for
 // per-selector coverage, original values and device-specific fallbacks.
 //
+// [Ports.SampleCounters] captures one interval endpoint. Store that
+// [CounterSnapshot] as JSON, then use [CompareCounters] with independently
+// verified per-port bounds. Missing evidence is reported per metric.
+// [Report.PageV2] exposes the observations for authorized tools.
+//
 // [Open] connects to a single target and selects vendor implementations
 // from its system identity. Inspect [Device.Platform] for the inferred
 // product and [Device.Capabilities] for the selected data sources.

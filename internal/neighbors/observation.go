@@ -11,10 +11,13 @@ import (
 // Neighbor retains the original protocol-specific identity. Chassis and
 // port identifiers can be binary, so they are not coerced into text.
 type Neighbor struct {
-	Protocol                                 NeighborProtocol
-	Key                                      model.Index
-	Source                                   model.Symbol
-	Remote                                   RemoteIndex
+	Protocol NeighborProtocol
+	Key      model.Index
+	Source   model.Symbol
+	Remote   RemoteIndex
+	// NearestBridge is populated for LLDPv2 only when the destination
+	// table unambiguously identifies the row's agent.
+	NearestBridge                            model.Field[bool]
 	Interface                                model.Field[model.IfIndex]
 	InterfaceSource                          model.Symbol
 	Inferred                                 bool

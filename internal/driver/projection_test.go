@@ -51,7 +51,7 @@ func TestProjectionFallback(t *testing.T) {
 			t.Parallel()
 			src := &projectionSource{first: root, rows: tc.rows, issue: tc.issue}
 			p := project(t.Context(), src, ifDescr, ifName)
-			got, err := finishProjection(p, p.keys())
+			got, err := p.finish(p.keys())
 			if tc.name == "unsupported" || tc.name == "only unsupported" {
 				if err != nil || got.Completion != Complete || len(got.Data) != 1 || p.primary != ifName || src.count != 2 {
 					t.Fatal(got, err, src.count)
@@ -63,7 +63,7 @@ func TestProjectionFallback(t *testing.T) {
 			}
 			p = project(t.Context(), src, ifName)
 			p.load(t.Context(), ifDescr)
-			if opt, e := finishProjection(p, p.keys()); opt.Completion != Partial || !errors.Is(e, tc.issue) || !errors.Is(e, ErrIncomplete) {
+			if opt, e := p.finish(p.keys()); opt.Completion != Partial || !errors.Is(e, tc.issue) || !errors.Is(e, ErrIncomplete) {
 				t.Fatal(opt, e)
 			}
 		})

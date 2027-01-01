@@ -36,7 +36,7 @@ func (c *Client) readAddresses(ctx context.Context, source Symbol) (Sample[[]IPA
 	} else {
 		t.load(ctx, ipAddressPrefix, ipAddressType)
 	}
-	return finishProjection(t, t.decodeAddresses(c.scope, source))
+	return t.finish(t.decodeAddresses(c.scope, source))
 }
 
 func (t *projection) decodeAddresses(scope string, source Symbol) []IPAddress {
@@ -76,7 +76,7 @@ func addressIndex(k Index, legacy bool) (routing.InetAddress, bool) {
 }
 
 func (t *projection) maskPrefix(sym Symbol, k Index, a netip.Addr) Field[netip.Prefix] {
-	return cell(t, sym, k, func(v Value) (netip.Prefix, error) {
+	return t.cell(sym, k, func(v Value) (netip.Prefix, error) {
 		mask, err := IP(v)
 		if err != nil || !mask.Is4() {
 			return netip.Prefix{}, ErrMalformed
@@ -92,7 +92,7 @@ func (t *projection) maskPrefix(sym Symbol, k Index, a netip.Addr) Field[netip.P
 // ipAddressPrefix is a RowPointer, not a prefix length. Check its target
 // table, interface and address family before accepting the referenced prefix.
 func (t *projection) addressPrefix(k Index, row IPAddress) Field[netip.Prefix] {
-	ptr := cell(t, ipAddressPrefix, k, objectID)
+	ptr := t.cell(ipAddressPrefix, k, objectID)
 	if ptr.State != Present {
 		return Field[netip.Prefix]{State: ptr.State}
 	}
@@ -146,7 +146,7 @@ func (c *Client) Routes(ctx context.Context) (Sample[[]Route], error) {
 			}
 			row.Destination = t.maskPrefix(ipRouteMask, k, a.Address)
 			row.Protocol = t.number(ipRouteProto, k)
-			row.NextHop = cell(t, ipRouteNextHop, k, IP)
+			row.NextHop = t.cell(ipRouteNextHop, k, IP)
 		} else {
 			arcs, ok := capability.Arcs(string(k))
 			path, valid := capability.Route(arcs)
@@ -165,5 +165,5 @@ func (c *Client) Routes(ctx context.Context) (Sample[[]Route], error) {
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }

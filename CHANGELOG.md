@@ -1,5 +1,27 @@
 # 版本变更
 
+## v0.2.0
+
+- **升级前请停止复用审批**。v4 计划沿用格式，写策略升级到 4.2。所有旧策略计划均须按业务参数重新生成并审批。暂停 `layer3.arista` 的 `SetPortVLAN`，保留 `device.Switching().AccessVLAN(ctx, 42, 100)` [只读核查](docs/changes.md)。其余授权未扩大。
+- [协议层](docs/protocol.md)校验 v1 例外、响应基数、遍历顺序和结束标记。非标准的错误回显可能从完整空表变为部分结果。可用 `errors.Is` 区分 `ErrRequestTimeout`、`ErrProtocolRejected` 与宿主截止时间。
+- 端口和邻居关联保留真实来源与索引。C1300 双工要求 MAU 运行证据，LLDPv2 本地推断要求最近网桥代理。更新录制时补充状态列及代理索引，参见[关联证据](docs/collection.md)。
+- `Ports.Counters` 保留原签名。指定接口只读精确实例，非法高容量响应不会降级为低容量。新增 [`SampleCounters`、`CompareCounters`](docs/counters.md) 和 `CollectionQuery.Counters`。使用具名字段构造查询，宿主决定何时采样、保存和提供上界。
+- 保留 v1 JSON 契约。新增 [v2 单设备及批量结果页](docs/tools-v2.md)、来源和失败分类、离线 `port counters` 与 `port rates`。MCP 只查已授权的冻结诊断结果。`Report.Page` 继续输出 v1，新诊断用 `Report.PageV2`。
+
+### 采集与变更迁移
+
+- 发现后的变更绑定发现时的原生 `sysObjectID`。缺少型号标识的发现视图只读，型号变化后请重新发现、核实资产并重新审批。HP 桥口切换接入 VLAN 要求允许无标签入站，并验证目标出口与无标签两张位图。写前按映射表分页预留最低读回请求数。
+- 使用目录的 `Get` 和 `ReadColumn` 校验显式 BER 标签。`noSuchObject` 返回 `ErrNoSuchObject`，不再当作实例缺失。资产查询遇到不支持与超时等混合错误会保留失败原因。含有效资产字段或关联行的中断批次按部分成功交付。
+- `LookupKey` 使用未清理的文本。显示值可能经过控制字符处理，调用方应保存原始键或使用已确认的 ifIndex。
+- Cisco VRF 成员冲突或指向未知实例时不再推断默认归属。标准直连路由严格校验网络前缀、策略 OID 和下一跳。IS-IS 录制需补充 `ISIS-MIB::isisISAdjIPAddrType`。IS-IS 和 EIGRP 地址必须与同索引地址族匹配，证据不全时保留有效行并返回部分结果。
+
+### 可靠性与性能改进
+
+- 变更规划、导入和读回校验显式 BER 类型。VLAN 表不可见时，`noSuchObject` 无法证明某行缺失。此时创建会被阻止，删除读回保留待对账状态。详见[变更证据](docs/changes.md)。
+- 同轮 GETBULK 失败后成功重读的整列可以复用。取消后到达的读数不能确认存在或缺失。端口、FDB、LLDP 和授权状态的显式类型错误，以及 LLDP 终端能力冲突，均会阻止接入确认。
+- 报告校验已绑定的设备 ID，游标纳入协议上下文。切换上下文或升级时重新从第一页获取游标。批量 v2 保留原始索引，超大行标注缺口后继续。MCP 交付的行与冻结录制隔离。
+- `CounterReport` 和 `RateReport` 按页生成证据。两个样本的端口集合可不同。接口键值冲突、空白端口名以及中断的列均保留已有观测，避免据此得出确定速率。见[基准与回归](docs/verification.md)。
+
 ## v0.1.0
 
 首次发布 Go 模块 `github.com/gatework/snmp`，需要 Go 1.27。本节同时记录开发阶段的接口调整，使用过本地原型的调用方需重新编译并校对业务边界。

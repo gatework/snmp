@@ -131,24 +131,53 @@ func (b binding) permits(n int64) bool {
 	return len(b.Ranges) == 0
 }
 
+// The planner and the destination encoder use the same pinned primitives.
+// Counter and TimeTicks values cannot stand in for any of these inputs.
+func (b binding) wireKind() model.Kind {
+	switch b.Type {
+	case "INTEGER", "INTEGER32":
+		return model.Integer
+	case "UNSIGNED32", "GAUGE", "GAUGE32":
+		return model.Unsigned
+	case "OCTETSTR":
+		return model.Octets
+	case "OBJECTID", "OBJID":
+		return model.ObjectID
+	default:
+		return model.UnknownKind
+	}
+}
+
+// Older recordings without BER metadata continue through the domain's
+// normal decoding checks. An explicit tag must match the MIB declaration
+// before a lookup row is reduced to its numeric key.
+func (b binding) acceptsObservation(v model.Value) bool {
+	if v.BERType == 0 {
+		return true
+	}
+	return v.Kind != model.Missing && compatible(v, model.Value{Kind: b.wireKind()})
+}
+
 func destination(key, index string, v model.Value) (model.OID, error) {
 	b, ok := lookup(key)
 	if !ok || (b.Access != "ReadWrite" && b.Access != "Create") {
 		return "", model.ErrUnsupported
 	}
 	var valid bool
-	switch b.Type {
-	case "INTEGER", "INTEGER32":
-		valid = v.Kind == model.Integer && v.Int >= math.MinInt32 && v.Int <= math.MaxInt32 && b.permits(v.Int)
-	case "UNSIGNED32", "GAUGE", "GAUGE32":
-		valid = v.Kind == model.Unsigned && v.Uint <= math.MaxUint32 && b.permits(int64(v.Uint))
-	case "OCTETSTR":
-		valid = v.Kind == model.Octets && len(v.Bytes) <= 65535 && b.permits(int64(len(v.Bytes)))
-	case "OBJECTID", "OBJID":
+	switch v.Kind {
+	case model.Integer:
+		valid = v.Int >= math.MinInt32 && v.Int <= math.MaxInt32 && b.permits(v.Int)
+	case model.Unsigned:
+		valid = v.Uint <= math.MaxUint32 && b.permits(int64(v.Uint))
+	case model.Octets:
+		valid = len(v.Bytes) <= 65535 && b.permits(int64(len(v.Bytes)))
+	case model.ObjectID:
 		_, err := model.ParseOID(string(v.OID))
-		valid = v.Kind == model.ObjectID && err == nil
+		valid = err == nil
+	case model.Address, model.UnknownKind, model.Missing:
+		valid = false
 	}
-	if !valid {
+	if !valid || v.Kind != b.wireKind() || !b.acceptsObservation(v) {
 		return "", fmt.Errorf("%w: %s violates %s wire constraints", ErrInvalid, key, b.Type)
 	}
 	return resolve(b, index)

@@ -118,7 +118,8 @@ func vendorPolicies(dst map[string]grants) {
 		PortVLAN: resolveWith("hp4000", hpVLANMemberTagged2), TagVLAN: resolveWith("hp4000", hpVLANMemberTagged2),
 		VLANName: resolveWith("hp4000", hpVLANIdentName),
 	})
-	register(dst, []string{"layer3.arista"}, system, entities, pse, bridge, grants{PortVLAN: resolveWith("arista", dot1qPvid)})
+	// A PVID alone cannot establish untagged egress on Arista.
+	register(dst, []string{"layer3.arista"}, system, entities, pse, bridge)
 	register(dst, []string{"layer3.extreme"}, system, entities, pse, bridge, extreme)
 	register(dst, []string{"layer3.foundry"}, system, entities, pse, bridge, grants{PortVLAN: resolveWith("foundry", snVLANByPortMemberRowStatus, snVLANByPortMemberTagMode)})
 	register(dst, []string{"layer2.tplink"}, system, entities, pse, grants{VLANName: direct(dot1qVLANDescription)})

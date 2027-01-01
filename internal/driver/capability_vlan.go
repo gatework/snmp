@@ -53,7 +53,7 @@ func (c *Client) standardVLANs(ctx context.Context) (Sample[[]VLAN], error) {
 			Name: t.text(dot1qVLANStaticName, numberKey(p[1])), Source: t.primary,
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) vtpVLANs() (Sample[[]VLAN], error) {
@@ -66,7 +66,7 @@ func (t *projection) vtpVLANs() (Sample[[]VLAN], error) {
 		}
 		rows = append(rows, VLAN{Index: VLANIndex(p[1]), Domain: Field[uint32]{State: Present, Value: p[0]}, Name: t.text(t.primary, k), Source: t.primary})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (c *Client) tpLinkVLANs(ctx context.Context) (Sample[[]VLAN], error) {
@@ -96,7 +96,7 @@ func (t *projection) simpleVLANs(override Symbol) (Sample[[]VLAN], error) {
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 // Membership separates ingress PVID from the two egress bitmaps. An unknown
@@ -129,8 +129,8 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 		if !ok {
 			continue
 		}
-		ports := cell(t, t.primary, k, PortList)
-		plain := cell(t, untagged, k, PortList)
+		ports := t.cell(t.primary, k, PortList)
+		plain := t.cell(untagged, k, PortList)
 		bits := make(map[BridgePort]bool, len(plain.Value))
 		for _, p := range plain.Value {
 			bits[p] = true
@@ -139,7 +139,7 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 			// Limit bitmap expansion independently of the transport row bound.
 			if len(rows) >= 1<<20 {
 				t.issues = append(t.issues, fmt.Errorf("membership expansion: %w", ErrIncomplete))
-				return finishProjection(t, rows)
+				return t.finish(rows)
 			}
 			row := t.membershipPort(base, p)
 			row.Untagged = Field[bool]{State: plain.State, Value: bits[p]}
@@ -150,7 +150,7 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 			t.invalid(untagged, k)
 		}
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) membershipPort(row Membership, p BridgePort) Membership {

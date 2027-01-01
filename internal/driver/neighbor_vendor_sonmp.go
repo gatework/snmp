@@ -58,7 +58,7 @@ func sonmpNeighbors(ctx context.Context, r Reader, layout neighbors.Numbering) (
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func sonmpPort(slot, port, sub int64) []byte {

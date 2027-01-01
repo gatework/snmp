@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/gatework/snmp/internal/driver"
 	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/query"
 	"github.com/gatework/snmp/internal/schema"
@@ -109,7 +110,7 @@ func (m Methods) named(name string, sel query.Selection) (Method, error) {
 			Exact: sel.Exact, Prefix: sel.Prefix,
 		}
 		for _, src := range desc.Sources {
-			for _, sym := range []Symbol{src.Symbol, src.IndexBy} {
+			for _, sym := range driver.SourceSymbols(src) {
 				if obj, ok := m.device.Catalog().Lookup(sym); ok {
 					d.Objects = append(d.Objects, obj)
 				}

@@ -10,14 +10,39 @@ import (
 
 // CollectionReport summarizes the sources read by an authorized collection.
 func (s *CollectionSnapshot) CollectionReport() Report {
-	return Report{snapshot: s, operation: "device.collect", status: s.status(), rows: func(yield func(ResultRow) bool) {
-		for _, c := range s.coverage {
-			v := completionName(c.Completion)
-			if !yield(ResultRow{Kind: "coverage", Name: c.label(), Summary: v, State: v}) {
-				return
-			}
+	return Report{snapshot: s, operation: "device.collect", status: s.status(), seek: pageRows(s.coverage, func(c Coverage) ResultRow {
+		v := completionName(c.Completion)
+		return ResultRow{Kind: "coverage", Name: c.label(), Summary: v, State: v}
+	})}
+}
+
+func (r Report) uses(domain string) bool {
+	switch r.operation {
+	case "device.collect":
+		return true
+	case "mac.list":
+		return domain == "learning"
+	case "binding.list":
+		return domain == "bindings"
+	case "device.inventory":
+		switch domain {
+		case "inventory", "system", "identity", "interfaces", "entities", "components", "access_points", "radios":
+			return true
 		}
-	}}
+	case "port.observe", "port.issues":
+		switch domain {
+		case "ports", "interfaces", "state", "neighbors", "groups", "memberships", "media", "stack", "learning":
+			return true
+		}
+	case "node.locate":
+		switch domain {
+		case "endpoints", "ports", "interfaces", "state", "neighbors", "groups", "memberships", "learning", "edge", "wireless", "authorization":
+			return true
+		case "bindings":
+			return r.withBindings
+		}
+	}
+	return false
 }
 
 // InventoryReport lists identity, components and interface names. Serial
@@ -100,7 +125,7 @@ func (s *CollectionSnapshot) locationReport(mac, ip string, locations []Location
 	if s.status("endpoints") == Unverified || ip != "" && s.bindings.Completion() == Unverified {
 		status = Unverified
 	}
-	return Report{snapshot: s, operation: "node.locate", filter: mac + "|" + ip, status: status, rows: func(yield func(ResultRow) bool) {
+	return Report{snapshot: s, operation: "node.locate", withBindings: loc != nil, filter: mac + "|" + ip, status: status, rows: func(yield func(ResultRow) bool) {
 		if loc != nil {
 			if !yield(conclusion(ip, "", loc.Confirmed, loc.Reasons)) {
 				return
