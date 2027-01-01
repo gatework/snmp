@@ -29,8 +29,12 @@
 // offline lookups. [EndpointSnapshot] reports every candidate and separates
 // evidence of a client from the operational role of the port.
 //
-// Use [Ports.Snapshot] for a smaller selection of interface tables. A
-// [Sample] reports coverage independently of the state of each [Field].
+// [Ports.Get] checks a single ifIndex. Use [Ports.Snapshot] for repeated
+// lookups across selected interface tables. [Routing.BGPPeers],
+// [Routing.OSPFNeighbors] and [Routing.OSPFv3Neighbors] retain each
+// neighbor's source and complete row index in this protocol context.
+//
+// A [Sample] reports coverage independently of the state of each [Field].
 // Partial observations may contain useful rows alongside an error.
 //
 // Cross-context reads require explicit authorization through [WithContextProvider]

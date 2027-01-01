@@ -26,6 +26,7 @@ go test -run '^$' -bench '^BenchmarkReadLeaf$' -benchmem -count=5 ./internal/que
 go test -run '^$' -bench '^BenchmarkCounterReport$' -cpu=1 -benchmem -benchtime=150ms -count=10 .
 go test -run '^$' -bench '^Benchmark(SampleCounters|BatchCollect)$' -benchmem -benchtime=300ms -count=1 .
 go test -run '^$' -bench '^BenchmarkPortSnapshot$' -benchmem -count=5 .
+go test -run '^$' -bench '^BenchmarkPortGet$' -cpu=1 -benchmem -benchtime=300ms -count=3 .
 go test -run '^$' -bench '^BenchmarkSharedFDB$' -benchmem -count=5 ./internal/driver
 go test -run '^$' -fuzz '^FuzzIndexRoundTrip$' -fuzztime 10s .
 go test -run '^$' -fuzz '^FuzzParsePlan$' -fuzztime 10s ./internal/driver
