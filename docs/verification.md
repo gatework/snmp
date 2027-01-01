@@ -6,7 +6,7 @@
 
 - `make check MIB_INPUTS=目录` 用于检查规范、依赖、lint、架构、普通与竞态测试、govulncheck、生成器、离线构建、跨包覆盖及短时模糊测试。离线脚本覆盖 linux/amd64、linux/arm64、darwin/arm64 的编译。
 - `make verify-mib-sources` 要求固定输入，缺失时失败。常规检查未传入 `MIB_INPUTS` 时明确报告未核验来源。CI 的同名独立任务负责对照原始文件。此次本地重建一致，共 524 个模块、148,466 个对象和 748 条[问题记录](mib-issues.csv)。[编译诊断](mib-diagnostics.csv)按模块分组。
-- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。本轮主模块的语句覆盖率为 85.5%。单个测试包的数字只代表该包测试触发的代码。
+- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。v0.2.0 发布复验的主模块语句覆盖率为 86.0%，此前为 85.5%。单个测试包的数字只代表该包测试触发的代码。
 - `make fuzz` 以两个 worker 运行下表的 8 个目标。默认每个目标 3 秒，仅覆盖部分输入空间。
 
 | 包 | 模糊测试 |
