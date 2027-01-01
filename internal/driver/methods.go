@@ -211,8 +211,8 @@ func (r MethodReader) leaf(ctx context.Context, s Symbol, sel query.Selection, d
 
 // readTextColumn checks that the business key remains a validated ifIndex,
 // and refuses ambiguous joins instead of choosing a row by traversal order.
-func (c *Client) readTextColumn(ctx context.Context, name string, base map[Index]Field[uint32], issues *[]error, sources map[Index][]ports.Source) map[Index]Field[string] {
-	sample, err := c.ReadBusiness(ctx, name, query.Selection{})
+func (c *Client) readTextColumn(ctx context.Context, name string, sel query.Selection, base map[Index]Field[uint32], issues *[]error, sources map[Index][]ports.Source) map[Index]Field[string] {
+	sample, err := c.ReadBusiness(ctx, name, sel)
 	out := make(map[Index]Field[string], len(sample.Data))
 	if err != nil && !model.Only(err, ErrUnsupported) {
 		*issues = append(*issues, err)
@@ -220,6 +220,12 @@ func (c *Client) readTextColumn(ctx context.Context, name string, base map[Index
 	for _, row := range sample.Data {
 		if _, ok := base[row.Index]; !ok {
 			*issues = append(*issues, ErrMalformed)
+			continue
+		}
+		// A sparse source contributes no value to a merge. An exact
+		// noSuchInstance must agree with a walk that omitted this key.
+		// Only complete coverage below can establish overall absence.
+		if row.Value.State == Absent {
 			continue
 		}
 		val := Field[string]{State: row.Value.State}

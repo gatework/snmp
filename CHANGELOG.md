@@ -1,5 +1,16 @@
 # 版本变更
 
+## v0.3.0
+
+- `Ports.Get(ctx, id)` 保留签名，先验证目标 `ifIndex`，再按设备规则读取该端口。标准视图通常执行 5 次 GET，速率饱和时加读 `ifHighSpeed`。10,000 个接口的合成基准中，单次分配量从约 47.5 MB 降至 15.2 KB。见[验收记录](docs/verification.md)。
+- 新增 [`Routing.BGPPeers`](docs/routing.md)，支持标准 BGP4 IPv4 和 Cisco 双栈邻居。Cisco 状态列明确不支持或完整为空时可回退标准表。会话状态、管理状态、远端 AS、标识符、计时与最后错误分别保留。
+- 新增 `Routing.OSPFNeighbors` 和 `Routing.OSPFv3Neighbors`，共用 `OSPFState`。按完整索引保留无编号接口和链路本地邻居。三个路由查询均通过根包提供，含[离线示例](docs/routing.md)。
+
+### 升级提示
+
+- 自定义 `Reader` 需在 `Read` 中提供端口实例。单个实例缺失不会触发空表回退。按 `indexBy` 关联的规则仍需读取相关列。仅有全表遍历实现时可继续使用 `List` 或 `Snapshot`。见[读取语义](docs/design.md)。
+- 从 v0.2.0 升级沿用写策略 4.2，未增加写入权限。更早的计划须重新生成并审批。Arista 接入 VLAN 写入仍停用，详见[变更说明](docs/changes.md)。
+
 ## v0.2.0
 
 - **升级前请停止复用审批**。v4 计划沿用格式，写策略升级到 4.2。所有旧策略计划均须按业务参数重新生成并审批。暂停 `layer3.arista` 的 `SetPortVLAN`，保留 `device.Switching().AccessVLAN(ctx, 42, 100)` [只读核查](docs/changes.md)。其余授权未扩大。

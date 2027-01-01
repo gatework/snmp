@@ -5,7 +5,7 @@
 需要 Go 1.27 或更高版本。默认使用内嵌的 Netdisco 4.065 目录，协议由 GoSNMP 实现。可以用纯 Go 加载本地原始 MIB 与设备规则。无需安装 Net-SNMP、Perl 或后台服务。公开接口集中在根包。
 
 ```sh
-go get github.com/gatework/snmp@v0.2.0
+go get github.com/gatework/snmp@v0.3.0
 ```
 
 从 v0.1.0 升级时，写策略 4.2 要求重新规划并审批所有旧计划。Arista 接入 VLAN 暂停写入，仍可[只读核查](docs/changes.md)。其他接口变化请参阅[迁移说明](CHANGELOG.md#v020)。
@@ -106,6 +106,8 @@ return err
 
 ## 读取端口
 
+已知 ifIndex 时用 `device.Ports().Get(ctx, 42)`。标准视图先核对 `ifIndex.42`，再读描述、名称、别名和速率。只有 `ifSpeed` 达到上限时才读 `ifHighSpeed`。自定义规则按其他索引关联端口时仍需遍历相关列。见[单端口回放示例](example_port_test.go)。
+
 下例由调用方传入连接配置和取消信号。每个选中的关系表在同一轮采集里按接口归并，循环里查找端口无需再次访问设备。
 
 ```go
@@ -144,6 +146,14 @@ func uplinks(ctx context.Context, cfg snmp.Config, ids []snmp.IfIndex) error {
 | `snmp.Dial(ctx, cfg)` | 自管 UDP 连接，默认只读。使用 v1/v2c 或 v3 USM |
 
 对所有客户端调用 `Close` 会结束视图的生命周期。借来的资源由提供方释放。并发调用需要底层读取器支持并发。
+
+## 查询路由邻居
+
+用 `device.Routing().BGPPeers(ctx)` 读取标准 BGP4 或 Cisco 双栈会话。OSPFv2 和 OSPFv3 分别调用 `OSPFNeighbors(ctx)`、`OSPFv3Neighbors(ctx)`。保留同一地址在不同接口或实例上的邻居。参见[选源、状态与覆盖](docs/routing.md)和 [BGP](example_bgp_test.go)、[OSPF](example_ospf_test.go) 离线示例。
+
+```sh
+GOWORK=off GOPROXY=off go test -mod=vendor -count=1 -v -run '^Example(Ports_Get|Routing_)' .
+```
 
 ## 诊断端口流量、错误和丢弃
 

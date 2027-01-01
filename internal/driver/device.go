@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gatework/snmp/internal/identify"
+	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/ports"
 	"github.com/gatework/snmp/internal/query"
 	"github.com/gatework/snmp/internal/schema"
@@ -113,6 +114,74 @@ func (c *Client) system(ctx context.Context, business bool) (Sample[System], err
 // Interface records ifIndex, the reported names and speed in bit/s.
 type Interface = ports.Port
 
+const (
+	ifSpeed     Symbol = "IF-MIB::ifSpeed"
+	ifHighSpeed Symbol = "IF-MIB::ifHighSpeed"
+)
+
+// Interface verifies the instance before consulting any secondary source.
+// An exception for one instance says nothing about the rest of the table.
+func (c *Client) Interface(ctx context.Context, id IfIndex) (Sample[Interface], error) {
+	if !portNumber(uint32(id)) {
+		return Sample[Interface]{}, ErrMalformed
+	}
+	ctx = c.Observation(ctx)
+	key := numberKey(uint32(id))
+	out := Sample[Interface]{ObservedAt: c.ObservationTime(ctx), Completion: Complete}
+	sel := query.Selection{Exact: key}
+	index, err := sel.ReadInstance(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: ifIndex, Decode: unsigned32})
+	switch {
+	case model.Only(err, ErrUnsupported):
+		out.Completion = Unsupported
+		return out, err
+	case err != nil:
+		out.Completion = Partial
+		return out, errors.Join(ErrIncomplete, fmt.Errorf("ifIndex.%s: %w", key, err))
+	case index.State == Absent:
+		return out, ErrMissing
+	case index.State != Present || index.Value != uint32(id):
+		out.Completion = Partial
+		return out, errors.Join(ErrIncomplete, fmt.Errorf("ifIndex.%s: %w", key, ErrMalformed))
+	}
+
+	var issues []error
+	base := map[Index]Field[uint32]{key: index}
+	row := Interface{Index: id}
+	row.Description = c.interfaceField(ctx, ifDescr, sel, query.RawText, &issues)
+	row.Name = c.readTextColumn(ctx, "ports.name", sel, base, &issues, nil)[key]
+	row.Alias = c.readTextColumn(ctx, "ports.alias", sel, base, &issues, nil)[key]
+	row.Speed = c.interfaceField(ctx, ifSpeed, sel, unsigned32, &issues)
+	if row.Speed.State == Present && row.Speed.Value == math.MaxUint32 {
+		row.HighSpeed = c.interfaceField(ctx, ifHighSpeed, sel, unsigned32, &issues)
+	}
+	out.Data = displayInterface(row, &issues)
+	if len(issues) != 0 {
+		out.Completion = Partial
+		return out, errors.Join(ErrIncomplete, errors.Join(issues...))
+	}
+	return out, nil
+}
+
+func (c *Client) interfaceField[T any](ctx context.Context, s Symbol, sel query.Selection, decode query.Decoder[T], issues *[]error) Field[T] {
+	field, err := sel.ReadInstance(ctx, c.reader, c.Directory, query.Column[T]{Symbol: s, Decode: decode})
+	if err != nil {
+		*issues = append(*issues, fmt.Errorf("%s.%s: %w", s, sel.Exact, err))
+	}
+	return field
+}
+
+// Snapshot keys use the original text, before display normalization.
+func displayInterface(row Interface, issues *[]error) Interface {
+	row.Name.Value = query.DisplayText(row.Name.Value)
+	row.Alias.Value = query.DisplayText(row.Alias.Value)
+	row.Description.Value = displayDescription(row.Description.Value)
+	row.BPS = ports.BitRate(row.Speed, row.HighSpeed)
+	if row.Speed.State == Present && row.Speed.Value == math.MaxUint32 && row.BPS.State != Present {
+		*issues = append(*issues, fmt.Errorf("ifHighSpeed.%d: %w", row.Index, ErrIncomplete))
+	}
+	return row
+}
+
 func column[T any](ctx context.Context, r Reader, s Symbol, d query.Decoder[T], base map[Index]Field[uint32], issues *[]error) map[Index]Field[T] {
 	dir := schema.ForReader(r)
 	col, e := query.ReadColumn(ctx, r, dir, query.Column[T]{Symbol: s, Decode: d})
@@ -161,13 +230,13 @@ func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, port
 		namesFrom = make(map[Index][]ports.Source, len(base))
 		aliasesFrom = make(map[Index][]ports.Source, len(base))
 	}
-	names := c.readTextColumn(ctx, "ports.name", base, &issues, namesFrom)
-	alias := c.readTextColumn(ctx, "ports.alias", base, &issues, aliasesFrom)
-	rates := column(ctx, c.reader, "IF-MIB::ifSpeed", unsigned32, base, &issues)
+	names := c.readTextColumn(ctx, "ports.name", query.Selection{}, base, &issues, namesFrom)
+	alias := c.readTextColumn(ctx, "ports.alias", query.Selection{}, base, &issues, aliasesFrom)
+	rates := column(ctx, c.reader, ifSpeed, unsigned32, base, &issues)
 	var high map[Index]Field[uint32]
 	for _, rate := range rates {
 		if rate.State == Present && rate.Value == math.MaxUint32 {
-			high = column(ctx, c.reader, "IF-MIB::ifHighSpeed", unsigned32, base, &issues)
+			high = column(ctx, c.reader, ifHighSpeed, unsigned32, base, &issues)
 			break
 		}
 	}
@@ -188,14 +257,7 @@ func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, port
 				emit(n, source, row.Alias)
 			}
 		}
-		row.Name.Value = query.DisplayText(row.Name.Value)
-		row.Alias.Value = query.DisplayText(row.Alias.Value)
-		row.Description.Value = displayDescription(row.Description.Value)
-		row.BPS = ports.BitRate(row.Speed, row.HighSpeed)
-		if row.Speed.State == Present && row.Speed.Value == math.MaxUint32 && row.BPS.State != Present {
-			issues = append(issues, fmt.Errorf("ifHighSpeed.%s: %w", k, ErrIncomplete))
-		}
-		out.Data = append(out.Data, row)
+		out.Data = append(out.Data, displayInterface(row, &issues))
 	}
 	if len(issues) > 0 {
 		out.Completion = Partial

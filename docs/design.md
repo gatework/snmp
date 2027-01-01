@@ -40,12 +40,13 @@
 | 从 Device 取得 | 典型查询 | 关联依据与限制 |
 | --- | --- | --- |
 | `System`、`Inventory`、`BaseMAC` | 系统标识、软硬件版本、主序列号、基础地址 | ENTITY 的明确序列号优先于描述推断，同级按数字组件 ID 选取。Juniper 虚拟机箱仅在可确认唯一主控时用其信息补缺 |
-| `Ports()` | `List`、`Snapshot`、`Media`、`Stack`、`Counters` | ifIndex 在设备与作用域内有效。多介质以接口和 MAU 序号联合标识，接口堆栈保留上下层关系 |
+| `Ports()` | `Get`、`List`、`Snapshot`、`Media`、`Stack`、`Counters` | ifIndex 在设备与作用域内有效。多介质以接口和 MAU 序号联合标识，接口堆栈保留上下层关系 |
 | `Ports()` | `Power`、`PowerBudgets`、`Authentication`、`Security`、`AuthorizationSessions`、`ErrorDisabled` | PSE 组与端口号独立于 ifIndex。组预算不可重复计入每个端口。认证会话保留源索引 |
 | `Switching()` | `VLANs`、`Memberships`、`Forwarding`、`Database`、`LinkGroups` | 桥端口通过映射表关联接口。一个 FDB 可关联多个 VLAN。FDB 0 需有观测依据，VLANIndex 与写入用 VLANID 分离 |
 | `Switching()` | `SpanningTrees`、`Protection`、`MSTRegions`、`MSTAssignments` | 保留树实例、端口以及保护配置的来源和有效范围 |
 | `Topology()` | `Neighbors` | 驱动选择 LLDP、CDP、AMAP、EDP、FDP、SONMP 或 MNDP。跨协议保留独立观测，纯数字猜测的端口不参与快照关联 |
 | `Routing()` | `Addresses`、`Bindings`、`Routes`、`VRFs`、`VRF`、`RootAddress`、`ISISPeers`、`EIGRPPeers` | IPv4、IPv6 使用 netip。VRF 归属取决于成员覆盖。管理地址的额外确认信息由参数显式传入 |
+| `Routing()` | [`BGPPeers`、`OSPFNeighbors`、`OSPFv3Neighbors`](routing.md) | 以状态列确定邻居集合，保留完整索引。Cisco 双栈 BGP 与标准 BGP4 分表读取 |
 | `Wireless()` | `AccessPoints`、`Radios`、`Associations`、`Addresses`、`ClientStatistics`、`Links` | 同一终端可有多个关联。SSID 保留字节，统计量保留计数方向、来源和速率单位 |
 | `Chassis()` | `Entities`、`Components`、`Resources`、`Environment`、`Health` | ENTITY 行使用物理索引。F5OS 部件、电源和磁盘及 Foundry 模块以原始来源和索引标识，不虚构 ENTITY 编号或父子关系 |
 | `Access()`、`Services()` | `ADSLChannels`、`DOCSISHeadend`、`CableModem`、`Bindings` | 各技术有独立的索引和驱动选择条件 |
@@ -55,6 +56,8 @@
 ## 一次采集
 
 `internal/collect` 为一次查询固定读取器、遍历方式、预算和采集时间。标量缓存仅保存成功读取。组合查询按需共享有容量限制的列缓存，只有完整列可复用。一次 GETBULK 遍历失败时，满足条件的受管连接可以在同一预算中从头尝试 GETNEXT。两次遍历不会拼接成一份完整表。写入前后检查使用独立读值，不能命中旧缓存。
+
+`Ports.Get(ctx, id)` 要求 1 到 2,147,483,647 的 ifIndex。实例明确缺失时返回 `Complete` 和 `ErrMissing`，主对象不支持时返回 `Unsupported`。返回的索引值与请求不符时停止并报告 `Partial` 和 `ErrMalformed`。身份确认后，个别字段失败仍返回可用数据。名称与别名遵循设备视图规则，单个实例缺失不会触发空表回退，`indexBy` 可读取关联所需的列。速率用 `BPS` 表示，`ifSpeed` 饱和却取不到有效的 `ifHighSpeed` 时不能确认速率。
 
 `PortQuery{}` 只读取接口。启用 `State`、`Media`、`Stack`、`Groups`、`VLANs`、`Neighbors` 或 `Forwarding` 后，快照为相关行构建按 ifIndex 查询的索引。接口按数字顺序迭代，组成员关系用行位置保存。关联切片及其内部字节在返回边界复制，VLAN 候选集合通过只读方法共享。没有选择的关系保持 `Unverified`。同轮 SNMP 读取也有时间跨度，设备可能在两张表之间发生变化。
 

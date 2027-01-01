@@ -6,7 +6,7 @@
 
 - `make check MIB_INPUTS=目录` 用于检查规范、依赖、lint、架构、普通与竞态测试、govulncheck、生成器、离线构建、跨包覆盖及短时模糊测试。离线脚本覆盖 linux/amd64、linux/arm64、darwin/arm64 的编译。
 - `make verify-mib-sources` 要求固定输入，缺失时失败。常规检查未传入 `MIB_INPUTS` 时明确报告未核验来源。CI 的同名独立任务负责对照原始文件。此次本地重建一致，共 524 个模块、148,466 个对象和 748 条[问题记录](mib-issues.csv)。[编译诊断](mib-diagnostics.csv)按模块分组。
-- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。v0.2.0 发布复验的主模块语句覆盖率为 86.0%，此前为 85.5%。单个测试包的数字只代表该包测试触发的代码。
+- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。主模块语句覆盖率从 v0.2.0 的 86.0% 提升到 v0.3.0 的 86.2%。单个测试包的数字只代表该包测试触发的代码。
 - `make fuzz` 以两个 worker 运行下表的 8 个目标。默认每个目标 3 秒，仅覆盖部分输入空间。
 
 | 包 | 模糊测试 |
@@ -119,3 +119,21 @@
 | 类型与例外 | [目录校验和纯数字读取器](../internal/query/typed_test.go)、[发现及资产选择](../internal/driver/identity_evidence_test.go) |
 | 端口与批量 | [原始键和显示文本碰撞](../ports_test.go)、[中断后保留系统字段](../batch_test.go) |
 | 路由和定位 | [VRF 重复名称、跨实例冲突和路由索引](../internal/driver/vrf_test.go)、[终端定位](../routing_test.go)、[邻居地址族](../internal/driver/peers_test.go) |
+
+## v0.3.0 发布复验
+
+重新校验了 45 页实际 CLI 输出，单设备与批量的 v1、v2 四份 JSON Schema 均通过。新增五个根包示例，包括[单端口](../example_port_test.go)、[标准和 Cisco BGP](../example_bgp_test.go)、[OSPFv2 和 OSPFv3](../example_ospf_test.go)。
+
+[单端口基准](../port_get_bench_test.go)在相同合成 IF-MIB 上查询最后一个端口。将该测试文件放入 v0.2.0 标签的干净导出目录以复跑旧版。两版均在 Apple M5、darwin/arm64、Go 1.27.5 上使用 `-cpu=1 -benchmem -benchtime=300ms -count=3`，表中为单次调用累计分配量的中位数。先生成输入并完成首次方法绑定，再计量分配和调用次数。
+
+| 接口数 | v0.2.0 Get 分配字节 | v0.3.0 Get 分配字节 | v0.3.0 Get 分配次数 |
+| ---: | ---: | ---: | ---: |
+| 48 | 180,264 | 15,112 | 201 |
+| 2,048 | 9,303,853 | 15,160 | 202 |
+| 10,000 | 47,498,800 | 15,184 | 202 |
+
+三种规模下，旧版 `Get` 各遍历 5 列，新版各调用 5 次 `Reader.Read`、零次 `Reader.Walk`，全表 `List` 保持 5 次遍历。这组数据采用标准规则和 1 Gbit/s 端口，无法推算真实设备时延。
+
+- [端口测试](../port_get_test.go)覆盖索引不一致、实例缺失、错误 BER、未录制字段、饱和速率、稀疏合并和自定义索引关联。本机 UDP 代理验证 5 次请求预算可以完成查询，4 次时保留已读字段并返回部分结果。
+- [BGP 测试](../bgp_test.go)覆盖标准与 Cisco 选源、地址族、区域号、32 位 AS、管理上下文和混合失败。Cisco 列中断后不会用标准表补行。
+- [OSPF 测试](../ospf_test.go)覆盖重复 IP、复合索引、非 Full 状态、缺失地址族、类型错误和中断。含邻居的样例中，v2 遍历 5 列、v3 遍历 6 列，各自使用一次共享预算。
