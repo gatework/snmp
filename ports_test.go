@@ -264,3 +264,33 @@ func TestPartialPrimaryIsNeverWalkedAgain(t *testing.T) {
 		t.Fatalf("primary walks %d, state %+v, err %v", r.walks[indexColumn], v.State, err)
 	}
 }
+
+func TestPortKeyUsesOriginalText(t *testing.T) {
+	t.Parallel()
+	r := newSnapshotReader(2)
+	const desc = "1.3.6.1.2.1.2.2.1.2"
+	const name = "1.3.6.1.2.1.31.1.1.1.1"
+	const alias = "1.3.6.1.2.1.31.1.1.1.18"
+	r.tables[desc] = []snapshotCell{{"1", octets("Gi\x001\n")}, {"2", octets("Gi1")}}
+	r.tables[name] = []snapshotCell{{"1", octets("a\tb")}, {"2", octets("a b")}}
+	r.tables[alias] = []snapshotCell{{"1", octets("wan\r\n")}}
+	got, err := openClient(t, r).Device().Ports().Snapshot(t.Context(), snmp.PortQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, id := range map[string]snmp.IfIndex{"Gi\x001\n": 1, "Gi1": 2, "a\tb": 1, "a b": 2, "wan\r\n": 1} {
+		m := got.Data.LookupKey(key)
+		if m.Completion != snmp.Complete || len(m.Data) != 1 || m.Data[0].Interface != id || len(m.Data[0].Evidence) != 1 {
+			t.Errorf("key %q matched %+v", key, m)
+		}
+	}
+	row, ok := got.Data.Lookup(1)
+	if !ok || row.Description.Value != "Gi1" || row.Name.Value != "a b" || row.Alias.Value != "wan  " || len(got.Data.LookupKey("wan  ").Data) != 0 {
+		t.Fatal("display text became a lookup key", row)
+	}
+	for _, oid := range []snmp.OID{desc, name, alias} {
+		if r.walks[oid] != 1 {
+			t.Errorf("walks of %s: %d", oid, r.walks[oid])
+		}
+	}
+}

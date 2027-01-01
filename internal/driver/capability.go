@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gatework/snmp/internal/query"
+	"github.com/gatework/snmp/internal/schema"
 )
 
 // A projection lives for one call and one Reader. Column coverage belongs to
@@ -49,7 +50,12 @@ func project(ctx context.Context, reader Reader, first Symbol, alternatives ...S
 // Some agents omit length arcs in address, route and VRF keys. These
 // tables use the domain decoders, which validate both index encodings.
 // Keep the catalog's strict INDEX check for every other column.
-type routingRoots struct{ query.Resolver }
+type routingRoots struct{ schema.Catalog }
+
+func (r routingRoots) Check(sym Symbol, column bool) (func(Index) error, error) {
+	_, err := r.Catalog.Check(sym, column)
+	return nil, err
+}
 
 func (t *projection) projectionResolver(sym Symbol) query.Resolver {
 	switch sym {
@@ -63,7 +69,7 @@ func (t *projection) projectionResolver(sym Symbol) query.Resolver {
 }
 
 func (t *projection) fetch(ctx context.Context, sym Symbol) (Sample[map[Index]Field[Value]], error) {
-	spec := typedColumn(t.directory(), sym, copyCell)
+	spec := query.Column[Value]{Symbol: sym, Decode: copyCell}
 	col, err := query.ReadColumn(ctx, t.reader, t.projectionResolver(sym), spec)
 	if len(t.columns) == 0 {
 		t.observed = col.ObservedAt
@@ -112,7 +118,7 @@ func (t *projection) raw(sym Symbol, k Index) Field[Value] {
 	return Field[Value]{State: Unknown}
 }
 
-func cell[T any](t *projection, sym Symbol, k Index, decode query.Decoder[T]) Field[T] {
+func (t *projection) cell[T any](sym Symbol, k Index, decode query.Decoder[T]) Field[T] {
 	raw := t.raw(sym, k)
 	if raw.State != Present {
 		return Field[T]{State: raw.State}
@@ -125,18 +131,32 @@ func cell[T any](t *projection, sym Symbol, k Index, decode query.Decoder[T]) Fi
 	return Field[T]{State: Present, Value: v}
 }
 
-func (t *projection) number(sym Symbol, k Index) Field[uint32] { return cell(t, sym, k, unsigned32) }
-func (t *projection) text(sym Symbol, k Index) Field[string]   { return cell(t, sym, k, Text) }
-func (t *projection) octets(sym Symbol, k Index) Field[[]byte] { return cell(t, sym, k, capOctets) }
+func (t *projection) number(sym Symbol, k Index) Field[uint32] { return t.cell(sym, k, unsigned32) }
+func (t *projection) text(sym Symbol, k Index) Field[string]   { return t.cell(sym, k, Text) }
+func (t *projection) octets(sym Symbol, k Index) Field[[]byte] { return t.cell(sym, k, capOctets) }
 
 func (t *projection) port(sym Symbol, k Index) Field[IfIndex] {
-	return cell(t, sym, k, func(v Value) (IfIndex, error) {
+	return t.cell(sym, k, func(v Value) (IfIndex, error) {
 		n, err := unsigned32(v)
 		if err != nil || !portNumber(n) {
 			return 0, ErrMalformed
 		}
 		return IfIndex(n), nil
 	})
+}
+
+func (t *projection) finish[T any](rows []T) (Sample[[]T], error) {
+	out := Sample[[]T]{Data: rows, ObservedAt: t.observed, Completion: t.columns[t.primary].Completion}
+	if len(t.issues) > 0 || t.rowIssue != nil {
+		if out.Completion != Unverified || len(rows) > 0 {
+			out.Completion = Partial
+		}
+		return out, errors.Join(ErrIncomplete, t.rowIssue, errors.Join(t.issues...))
+	}
+	if out.Completion == Unsupported {
+		return out, ErrUnsupported
+	}
+	return out, nil
 }
 
 func capOctets(v Value) ([]byte, error) {
@@ -158,17 +178,3 @@ func capInt32(v Value) (int32, error) {
 
 func numberKey(n uint32) Index { return Index(strconv.FormatUint(uint64(n), 10)) }
 func portNumber(n uint32) bool { return n != 0 && n <= math.MaxInt32 }
-
-func finishProjection[T any](t *projection, rows []T) (Sample[[]T], error) {
-	out := Sample[[]T]{Data: rows, ObservedAt: t.observed, Completion: t.columns[t.primary].Completion}
-	if len(t.issues) > 0 || t.rowIssue != nil {
-		if out.Completion != Unverified || len(rows) > 0 {
-			out.Completion = Partial
-		}
-		return out, errors.Join(ErrIncomplete, t.rowIssue, errors.Join(t.issues...))
-	}
-	if out.Completion == Unsupported {
-		return out, ErrUnsupported
-	}
-	return out, nil
-}

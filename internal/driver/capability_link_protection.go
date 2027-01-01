@@ -55,12 +55,12 @@ func (c *Client) Protection(ctx context.Context) (Sample[[]switching.Protection]
 		}
 		rows = append(rows, switching.Protection{
 			Port: BridgePort(p), Interface: t.bridgeInterface(k),
-			RootGuard: cell(t, rootGuard, k, securityTruth), LoopGuard: cell(t, loopGuard, k, securityTruth),
-			BPDUGuard:  switching.Policy(cell(t, guardMode, k, decodeBPDUMode), guard),
-			BPDUFilter: switching.Policy(cell(t, filterMode, k, decodeBPDUMode), filter),
+			RootGuard: t.cell(rootGuard, k, securityTruth), LoopGuard: t.cell(loopGuard, k, securityTruth),
+			BPDUGuard:  switching.Policy(t.cell(guardMode, k, decodeBPDUMode), guard),
+			BPDUFilter: switching.Policy(t.cell(filterMode, k, decodeBPDUMode), filter),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func decodeBPDUMode(v Value) (switching.BPDUMode, error) {
@@ -74,7 +74,7 @@ func decodeBPDUMode(v Value) (switching.BPDUMode, error) {
 // Read the global setting once and only when an observed port inherits it.
 func (t *projection) inherited(ctx context.Context, mode, global Symbol) Field[bool] {
 	for k := range t.columns[mode].Data {
-		if cell(t, mode, k, decodeBPDUMode).Value != switching.BPDUDefault {
+		if t.cell(mode, k, decodeBPDUMode).Value != switching.BPDUDefault {
 			continue
 		}
 		value, err := query.Get(ctx, t.reader, t.directory(), query.Scalar[bool]{Symbol: global, Decode: securityTruth})

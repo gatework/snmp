@@ -81,12 +81,12 @@ func cdpNeighbors(ctx context.Context, reader Reader) (Sample[[]Neighbor], error
 			Key: k, Protocol: CDP, Source: t.primary, InterfaceSource: t.primary,
 			Interface: Field[IfIndex]{State: Present, Value: IfIndex(p[0])},
 			ChassisID: t.octets(cdpCacheDeviceID, k), PortID: t.octets(cdpCacheDevicePort, k),
-			Platform: cell(t, cdpCachePlatform, k, interfaceText), Version: cell(t, cdpCacheVersion, k, interfaceText), Capabilities: t.octets(cdpCacheCapabilities, k),
+			Platform: t.cell(cdpCachePlatform, k, interfaceText), Version: t.cell(cdpCacheVersion, k, interfaceText), Capabilities: t.octets(cdpCacheCapabilities, k),
 		}
 		t.discoveryIdentity(cdpCacheDeviceID, k, &row)
 		family := t.number(cdpCacheAddressType, k)
 		if family.State == Absent || family.Value == 1 || family.Value == 20 {
-			addr := cell(t, cdpCacheAddress, k, IP)
+			addr := t.cell(cdpCacheAddress, k, IP)
 			if addr.State == Present {
 				if addr.Value.Is4() != (family.Value == 1 || family.State == Absent) {
 					t.invalid(cdpCacheAddress, k)
@@ -97,7 +97,7 @@ func cdpNeighbors(ctx context.Context, reader Reader) (Sample[[]Neighbor], error
 		}
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 type lldpColumns struct {
@@ -131,13 +131,13 @@ func lldpNeighbors(ctx context.Context, reader Reader, bridgePorts bool) (Sample
 		byKey[k] = len(rows)
 		rows = append(rows, Neighbor{
 			Key: k, Protocol: LLDP, Source: t.primary, Remote: remote, NearestBridge: nearest[remote.Agent], EnabledCapabilities: t.octets(enabled, k),
-			Name: cell(t, cols.name, k, interfaceText), Platform: cell(t, cols.platform, k, interfaceText), Capabilities: t.octets(cols.capabilities, k), PortDescription: cell(t, cols.portDesc, k, interfaceText), ChassisID: t.octets(t.primary, k), PortID: t.octets(cols.port, k),
+			Name: t.cell(cols.name, k, interfaceText), Platform: t.cell(cols.platform, k, interfaceText), Capabilities: t.octets(cols.capabilities, k), PortDescription: t.cell(cols.portDesc, k, interfaceText), ChassisID: t.octets(t.primary, k), PortID: t.octets(cols.port, k),
 			ChassisSubtype: t.number(cols.chassisType, k), PortSubtype: t.number(cols.portType, k),
 		})
 	}
 	t.resolveLLDPPorts(ctx, rows, v2, bridgePorts)
 	t.managementAddresses(rows, byKey, cols.management, v2)
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 // LLDPv2 can report several agents per local port. An unverified mapping
@@ -152,7 +152,7 @@ func (t *projection) nearestAgents(ctx context.Context) map[uint32]Field[bool] {
 	found := false
 	for _, k := range SortedIndices(dest.Data) {
 		p, err := indexParts(k, 1)
-		mac := cell(t, lldpV2DestMACAddress, k, MAC)
+		mac := t.cell(lldpV2DestMACAddress, k, MAC)
 		nearest := bytes.Equal(mac.Value, []byte{1, 128, 194, 0, 0, 14})
 		if err != nil || p[0] == 0 || nearest && found {
 			t.invalid(lldpV2DestMACAddress, k)

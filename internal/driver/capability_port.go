@@ -51,7 +51,7 @@ func (c *Client) portStates(ctx context.Context, t *projection) (Sample[[]PortSt
 			PhysicalAddress: t.octets(ifPhysAddress, k),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) validPort(k Index) (IfIndex, bool) {

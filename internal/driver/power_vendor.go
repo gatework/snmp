@@ -85,7 +85,7 @@ func (t *projection) vendorPower(ctx context.Context) (Sample[[]PowerPort], erro
 		row.ClassLimitMilliwatts = ports.ClassLimit(row.Detection, row.Class)
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func (t *projection) deciwatts(sym Symbol, k Index) Field[uint32] {

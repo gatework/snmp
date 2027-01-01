@@ -215,5 +215,5 @@ func (c *Client) strategyColumn(ctx context.Context, sym Symbol) (Sample[map[Ind
 	if o, ok := dir.Lookup(sym); !ok || !o.Column || !schema.Readable(o) {
 		return Sample[map[Index]Field[Value]]{Completion: Unsupported}, ErrUnsupported
 	}
-	return query.ReadColumn(ctx, c.reader, dir, typedColumn(dir, sym, copyCell))
+	return query.ReadColumn(ctx, c.reader, dir, query.Column[Value]{Symbol: sym, Decode: copyCell})
 }

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gatework/snmp/internal/model"
+	"github.com/gatework/snmp/internal/query"
 	"github.com/gatework/snmp/internal/schema"
 	"github.com/gatework/snmp/internal/switching"
 )
@@ -64,30 +66,24 @@ func (c *Client) nexusBindings(ctx context.Context) (Sample[[]ServiceBinding], e
 		}
 		rows = append(rows, ServiceBinding{Key: k, Source: t.primary, Instance: p[0], VNI: p[1], VLAN: vlan.Value})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func nexusOverlay(ctx context.Context, r Reader) (bool, error) {
 	// NX-OS publishes the configured VNIs as a column. Probe interface 1.
-	root, err := schema.ForReader(r).Resolve(cnvoNvoConfiguredVNI)
-	if err != nil {
-		return false, err
-	}
-	if _, err = schema.ForReader(r).DecodeIndex(cnvoNvoConfiguredVNI, "1"); err != nil {
-		return false, err
-	}
-	cfg, err := r.Read(ctx, root+".1")
+	dir := schema.ForReader(r)
+	cfg, err := query.ReadLeaf(ctx, r, dir, cnvoNvoConfiguredVNI, query.Selection{Exact: "1"})
 	// An offline recording may contain only the two completed column walks.
-	if errors.Is(err, ErrOfflineMiss) {
+	if model.Only(err, ErrOfflineMiss) {
 		return true, nil
 	}
 	if err != nil {
 		return false, err
 	}
-	if cfg.Kind == Missing {
+	if cfg.Data["1"].State == Absent {
 		return false, ErrMissing
 	}
-	text, err := Text(cfg)
+	text, err := Text(cfg.Data["1"].Value)
 	if err != nil {
 		return false, err
 	}
@@ -99,13 +95,13 @@ func nexusOverlay(ctx context.Context, r Reader) (bool, error) {
 	if err != nil || n == 0 {
 		return false, fmt.Errorf("%s: %w", cnvoNvoConfiguredVNI, ErrMalformed)
 	}
-	root, err = schema.ForReader(r).Resolve(cnvoVNetVLAN)
-	if err != nil {
-		return false, err
-	}
-	_, err = r.Read(ctx, root+".1."+OID(strconv.FormatUint(n, 10)))
-	if err != nil && !errors.Is(err, ErrOfflineMiss) {
+	key := Index("1." + strconv.FormatUint(n, 10))
+	probe, err := query.ReadLeaf(ctx, r, dir, cnvoVNetVLAN, query.Selection{Exact: key})
+	if err != nil && !model.Only(err, ErrOfflineMiss) {
 		return false, fmt.Errorf("first VNI: %w", err)
+	}
+	if probe.Data[key].State == Absent {
+		return false, fmt.Errorf("first VNI: %w", ErrMissing)
 	}
 	return true, nil
 }

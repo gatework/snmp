@@ -39,7 +39,7 @@ func (c *Client) securityColumn(ctx context.Context, sym Symbol, allowed bool) (
 	if !allowed {
 		return numberColumn{Completion: Unsupported}, ErrUnsupported
 	}
-	return query.ReadColumn(ctx, c.reader, c.Directory, typedColumn(c.Directory, sym, unsigned32))
+	return query.ReadColumn(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: sym, Decode: unsigned32})
 }
 
 // AuthorizationSessions returns a typed row for each authentication session.
@@ -87,10 +87,10 @@ func (c *Client) AuthorizationSessions(ctx context.Context) (Sample[[]ports.Auth
 			t.invalid(cafSessionStatus, k)
 			row.Status = Field[uint32]{State: Invalid}
 		}
-		row.ClientMAC = cell(t, cafSessionMAC, k, lagMAC)
+		row.ClientMAC = t.cell(cafSessionMAC, k, lagMAC)
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 // AuthorizedVLANs returns sorted distinct assignments from all sessions.
@@ -178,17 +178,17 @@ func (c *Client) PortSecurity(ctx context.Context) (Sample[[]PortSecurity], erro
 		}
 		rows = append(rows, PortSecurity{
 			Interface:       id,
-			Enabled:         cell(t, cpsEnable, k, securityTruth),
-			Sticky:          cell(t, cpsSticky, k, securityTruth),
-			Status:          cell(t, cpsStatus, k, positiveInt32),
-			ViolationAction: cell(t, cpsAction, k, positiveInt32),
-			MaxSecureMACs:   cell(t, cpsMaximum, k, positiveInt32),
-			SecureMACCount:  cell(t, cpsCurrent, k, nonnegativeInt32),
+			Enabled:         t.cell(cpsEnable, k, securityTruth),
+			Sticky:          t.cell(cpsSticky, k, securityTruth),
+			Status:          t.cell(cpsStatus, k, positiveInt32),
+			ViolationAction: t.cell(cpsAction, k, positiveInt32),
+			MaxSecureMACs:   t.cell(cpsMaximum, k, positiveInt32),
+			SecureMACCount:  t.cell(cpsCurrent, k, nonnegativeInt32),
 			ViolationCount:  t.number(cpsCount, k),
-			LastMAC:         cell(t, cpsMAC, k, MAC),
+			LastMAC:         t.cell(cpsMAC, k, MAC),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func securityTruth(v Value) (bool, error) {

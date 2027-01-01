@@ -127,7 +127,7 @@ func (c *Client) readBindings(ctx context.Context, table bindingColumns) (Sample
 		row.Type = t.number(table.kind, k)
 		row.State = t.number(table.state, k)
 		if table.valid != "" {
-			row.Valid = cell(t, table.valid, k, func(v Value) (bool, error) {
+			row.Valid = t.cell(table.valid, k, func(v Value) (bool, error) {
 				n, err := unsigned32(v)
 				if err != nil || n == 0 || n > 3 || table.valid == ipv6NetToMediaValid && n == 3 {
 					return false, ErrMalformed
@@ -137,7 +137,7 @@ func (c *Client) readBindings(ctx context.Context, table bindingColumns) (Sample
 		}
 		rows = append(rows, row)
 	}
-	sample, err := finishProjection(t, rows)
+	sample, err := t.finish(rows)
 	if err != nil {
 		err = fmt.Errorf("%s: %w", table.address, err)
 	}

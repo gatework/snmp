@@ -89,7 +89,7 @@ func lagKey(v Value) (uint16, error) {
 
 func (r *lagReader) identity(ctx context.Context, system, key Symbol, k Index) switching.LAGPartner {
 	r.col(ctx, system)
-	mac := cell(r.projection, system, k, lagMAC)
+	mac := r.cell(system, k, lagMAC)
 	if system != actorSystem {
 		if mac.State == Present && mac.Value == [6]byte{} {
 			mac.State = Absent
@@ -99,7 +99,7 @@ func (r *lagReader) identity(ctx context.Context, system, key Symbol, k Index) s
 		}
 	}
 	r.col(ctx, key)
-	return switching.LAGPartner{System: mac, Key: cell(r.projection, key, k, lagKey)}
+	return switching.LAGPartner{System: mac, Key: r.cell(key, k, lagKey)}
 }
 
 // Aggregation uses the same member selection as LinkGroups and adds partner

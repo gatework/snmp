@@ -73,9 +73,9 @@ func (c *Client) DOCSISHeadend(ctx context.Context) (Sample[DOCSISHeadend], erro
 			t.invalid(docsisDomain, key)
 			continue
 		}
-		rows = append(rows, DOCSISRegistration{ID: uint32(id), MACDomain: cell(t, docsisDomain, key, ifIndexOrZero)})
+		rows = append(rows, DOCSISRegistration{ID: uint32(id), MACDomain: t.cell(docsisDomain, key, ifIndexOrZero)})
 	}
-	registrations, regErr := finishProjection(t, rows)
+	registrations, regErr := t.finish(rows)
 	out := Sample[DOCSISHeadend]{Data: DOCSISHeadend{Modems: modems, Registrations: registrations}, ObservedAt: modems.ObservedAt, Completion: Complete}
 	if out.ObservedAt.IsZero() {
 		out.ObservedAt = registrations.ObservedAt
@@ -107,12 +107,12 @@ func (c *Client) docsisStatus(ctx context.Context, enabled bool) (Sample[[]DOCSI
 		}
 		row := DOCSISModemStatus{
 			Index: uint32(id), AddressType: t.number(docsisType, key),
-			Downstream: cell(t, docsisDown, key, ifIndexOrZero), Upstream: cell(t, docsisUp, key, ifIndexOrZero),
+			Downstream: t.cell(docsisDown, key, ifIndexOrZero), Upstream: t.cell(docsisUp, key, ifIndexOrZero),
 		}
 		decodeModemAddress(&row, t, key)
 		rows = append(rows, row)
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func ifIndexOrZero(v Value) (IfIndex, error) {

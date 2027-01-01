@@ -224,7 +224,7 @@ func (c *Client) readTextColumn(ctx context.Context, name string, base map[Index
 		}
 		val := Field[string]{State: row.Value.State}
 		if row.Value.State == Present {
-			text, e := Text(row.Value.Value)
+			text, e := query.RawText(row.Value.Value)
 			if e != nil {
 				val.State = Invalid
 				*issues = append(*issues, e)

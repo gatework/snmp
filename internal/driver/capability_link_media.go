@@ -34,13 +34,13 @@ func (c *Client) Media(ctx context.Context) (Sample[[]ports.Media], error) {
 		}
 		rows = append(rows, ports.Media{
 			Key:             ports.MediaKey{Interface: id.Value, Index: ports.MAUIndex(parts[1])},
-			Active:          cell(t, mauActiveType, k, medium),
-			Configured:      cell(t, mauConfiguredType, k, medium),
-			AutoNegotiation: cell(t, mauAuto, k, securityTruth),
+			Active:          t.cell(mauActiveType, k, medium),
+			Configured:      t.cell(mauConfiguredType, k, medium),
+			AutoNegotiation: t.cell(mauAuto, k, securityTruth),
 			Advertised:      t.number(mauAdvertisedBits, k),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func medium(v Value) (ports.MediaType, error) {
@@ -66,7 +66,7 @@ func (c *Client) Stack(ctx context.Context) (Sample[[]ports.StackLink], error) {
 		}
 		rows = append(rows, ports.StackLink{Higher: IfIndex(p[0]), Lower: IfIndex(p[1])})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 // nativeProjection reads only columns whose index metadata is available in

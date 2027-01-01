@@ -25,7 +25,7 @@ func (c *Client) Components(ctx context.Context) (Sample[[]inventory.Component],
 	default:
 		return Sample[[]inventory.Component]{Completion: Unsupported}, ErrUnsupported
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 // componentColumns applies the selected catalog layout to each column. An

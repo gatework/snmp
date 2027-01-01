@@ -4,8 +4,6 @@ import (
 	"context"
 
 	"github.com/gatework/snmp/internal/collect"
-	"github.com/gatework/snmp/internal/protocol"
-	"github.com/gatework/snmp/internal/query"
 	"github.com/gatework/snmp/internal/schema"
 )
 
@@ -36,21 +34,5 @@ type BoundOperation struct {
 
 // ReadCatalog identifies the immutable definitions selected for this operation.
 func (op BoundOperation) ReadCatalog() schema.Catalog { return op.directory }
-
-// typedColumn checks an observed BER tag against the column's SMI type
-// before a domain decoder can erase the distinction between, for example,
-// a state enumeration and Counter32. Readers with no wire metadata continue
-// to rely on the domain decoder. Resolve the wire type once per walk.
-func typedColumn[T any](dir schema.Catalog, sym Symbol, decode query.Decoder[T]) query.Column[T] {
-	obj, _ := dir.Lookup(sym)
-	wire, supported := protocol.LookupWireType(obj.Type)
-	return query.Column[T]{Symbol: sym, Decode: func(v Value) (T, error) {
-		if v.BERType != 0 && (!supported || !wire.Accepts(v)) {
-			var zero T
-			return zero, ErrMalformed
-		}
-		return decode(v)
-	}}
-}
 
 func copyCell(v Value) (Value, error) { return v.Clone(), nil }

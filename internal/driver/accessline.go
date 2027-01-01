@@ -47,7 +47,7 @@ func (c *Client) ADSLChannels(ctx context.Context) (Sample[[]ADSLChannel], error
 			Index: index, ATUC: adslStats(t, key, atuc), ATUR: adslStats(t, key, atur),
 		})
 	}
-	return finishProjection(t, rows)
+	return t.finish(rows)
 }
 
 func adslStats(t *projection, key Index, cols transceiverColumns) ADSLStats {

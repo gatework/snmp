@@ -115,7 +115,7 @@ type Interface = ports.Port
 
 func column[T any](ctx context.Context, r Reader, s Symbol, d query.Decoder[T], base map[Index]Field[uint32], issues *[]error) map[Index]Field[T] {
 	dir := schema.ForReader(r)
-	col, e := query.ReadColumn(ctx, r, dir, typedColumn(dir, s, d))
+	col, e := query.ReadColumn(ctx, r, dir, query.Column[T]{Symbol: s, Decode: d})
 	if e != nil {
 		*issues = append(*issues, fmt.Errorf("%s: %w", s, e))
 	}
@@ -145,7 +145,7 @@ func (c *Client) Interfaces(ctx context.Context) (Sample[[]Interface], error) {
 // interface order. Callers listing interfaces pay no indexing cost.
 func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, ports.Source, Field[string])) (Sample[[]Interface], error) {
 	ctx = c.operation(ctx)
-	indices, e := query.ReadColumn(ctx, c.reader, c.Directory, typedColumn(c.Directory, ifIndex, unsigned32))
+	indices, e := query.ReadColumn(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: ifIndex, Decode: unsigned32})
 	out := Sample[[]Interface]{Completion: indices.Completion, ObservedAt: indices.ObservedAt}
 	if len(indices.Data) == 0 {
 		return out, e
@@ -155,7 +155,7 @@ func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, port
 		issues = append(issues, e)
 	}
 	base := indices.Data
-	desc := column(ctx, c.reader, "IF-MIB::ifDescr", interfaceText, base, &issues)
+	desc := column(ctx, c.reader, ifDescr, query.RawText, base, &issues)
 	var namesFrom, aliasesFrom map[Index][]ports.Source
 	if emit != nil {
 		namesFrom = make(map[Index][]ports.Source, len(base))
@@ -188,6 +188,9 @@ func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, port
 				emit(n, source, row.Alias)
 			}
 		}
+		row.Name.Value = query.DisplayText(row.Name.Value)
+		row.Alias.Value = query.DisplayText(row.Alias.Value)
+		row.Description.Value = displayDescription(row.Description.Value)
 		row.BPS = ports.BitRate(row.Speed, row.HighSpeed)
 		if row.Speed.State == Present && row.Speed.Value == math.MaxUint32 && row.BPS.State != Present {
 			issues = append(issues, fmt.Errorf("ifHighSpeed.%s: %w", k, ErrIncomplete))

@@ -160,7 +160,7 @@ func (r *lagReader) fromBits(ctx context.Context) {
 			continue
 		}
 		r.col(ctx, dot1dBasePortIfIndex)
-		for _, p := range cell(r.projection, lagBitmap, idx, PortList).Value {
+		for _, p := range r.cell(lagBitmap, idx, PortList).Value {
 			member := r.bridgeInterface(numberKey(uint32(p)))
 			if member.State == Present && member.Value != master {
 				r.add(lagBitmap, master, member.Value)
@@ -209,7 +209,7 @@ func (r *lagReader) rapidKeys(ctx context.Context) map[Index]IfIndex {
 func (r *lagReader) rapidMembers(ctx context.Context) {
 	keys := r.rapidKeys(ctx)
 	for _, idx := range SortedIndices(keys) {
-		for _, p := range cell(r.projection, rapidPorts, idx, PortList).Value {
+		for _, p := range r.cell(rapidPorts, idx, PortList).Value {
 			if p > 1 {
 				r.add(rapidPorts, keys[idx], IfIndex(p-1))
 			}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/query"
@@ -18,7 +17,7 @@ type ForwardingEntry = switching.ForwardingEntry
 type numberColumn = Sample[map[Index]Field[uint32]]
 
 func (c *Client) bridgeColumn(ctx context.Context, sym Symbol) (numberColumn, error) {
-	col, err := query.ReadColumn(ctx, c.reader, c.Directory, typedColumn(c.Directory, sym, unsigned32))
+	col, err := query.ReadColumn(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: sym, Decode: unsigned32})
 	if err != nil {
 		return col, fmt.Errorf("%s: %w", sym, err)
 	}
@@ -148,28 +147,24 @@ func (c *Client) vlanIndex(ctx context.Context) (map[FDBID][]VLANIndex, error) {
 			return rows, err
 		}
 	}
-	const name = dot1qVLANFdbID
-	var col numberColumn
-	var err error
+	var sel query.Selection
 	if strategy.zeroTimeMark {
-		root, _ := c.Directory.Resolve(name)
-		reg, _ := NewRegistry(Object{Symbol: name, OID: root + ".0"})
-		col, err = query.ReadColumn(ctx, c.reader, reg, typedColumn(c.Directory, name, unsigned32))
-	} else {
-		col, err = c.bridgeColumn(ctx, name)
+		sel.Prefix = "0"
 	}
+	col, err := query.ReadLeaf(ctx, c.reader, c.Directory, dot1qVLANFdbID, sel)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", dot1qVLANFdbID, err)
 	}
 	rows := make(map[Index]uint32, len(col.Data))
 	for k, v := range col.Data {
 		if v.State != Present {
 			return nil, ErrIncomplete
 		}
-		if !strings.Contains(string(k), ".") && strategy.zeroTimeMark {
-			k = "0." + k
+		id, err := unsigned32(v.Value)
+		if err != nil {
+			return nil, err
 		}
-		rows[k] = v.Value
+		rows[k] = id
 	}
 	return FDBVLANs(rows)
 }

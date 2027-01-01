@@ -21,7 +21,7 @@
 
 ### 端口键和实际来源
 
-`Ports().LookupKey(key)` 对名称、描述、别名做原文精确匹配，保留所有匹配端口。先检查 `Completion == snmp.Complete` 和匹配数，再用 `PortMatch.Interface` 取快照。规则可把 `ports.name` 映射到 `ifDescr` 或其他表。迁移自 v0.1.0 时，请用 `PortMatch.Sources` 检查实际符号，用 `Evidence` 获取原始 `SourceIndex` 和 `Derived` 标记。同一单元同时提供名称和描述时只计一次。
+`Ports().LookupKey(key)` 对名称、描述、别名做原文精确匹配，保留所有匹配端口。先检查 `Completion == snmp.Complete` 和匹配数，再用 `PortMatch.Interface` 取快照。规则可把 `ports.name` 映射到 `ifDescr` 或其他表。迁移自 v0.1.0 时，请用 `PortMatch.Sources` 检查实际符号，用 `Evidence` 获取原始 `SourceIndex` 和 `Derived` 标记。同一单元同时提供名称和描述时只计一次。精确键保留原文中的制表符、换行等字符。`Port` 的展示字段会清理控制字符，不能保证它们可直接用于反查。
 
 ## 判断终端位置
 

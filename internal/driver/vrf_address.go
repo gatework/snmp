@@ -132,7 +132,7 @@ func (v *vrfRead) vendorAddress(s Symbol, k Index, name string) (IPAddress, bool
 		if id.State != Present || v.vossOwner(numberKey(id.Value)) != name {
 			return IPAddress{}, false
 		}
-		ip := cell(v.projection, s, k, IP)
+		ip := v.cell(s, k, IP)
 		row.Address, ok = ip.Value, ip.State == Present && ip.Value.Is4()
 		if ok {
 			row.Prefix = v.maskPrefix(vrfRCMask, k, row.Address)
