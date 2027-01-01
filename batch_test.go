@@ -382,9 +382,19 @@ func TestBatchRequestTimeout(t *testing.T) {
 	t.Parallel()
 	server, port := loopback(t)
 	defer server.Close()
-	b := snmp.BatchCollector{Timeout: 10 * time.Second, Dial: func(ctx context.Context, id string) (*snmp.Client, error) {
-		cfg := snmp.Config{Target: "127.0.0.1", Port: port, Community: "fixture", Timeout: 50 * time.Millisecond}
-		return snmp.Dial(ctx, cfg, snmp.WithDeviceID(id))
+	// GoSNMP also uses Timeout for dialing. Apply the short deadline only
+	// after connecting so the test observes a silent peer on a busy runner.
+	session := &gosnmp.GoSNMP{Target: "127.0.0.1", Port: port, Version: gosnmp.Version2c,
+		Community: "fixture", Timeout: 2 * time.Second, Context: t.Context()}
+	if err := session.Connect(); err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	session.Timeout = 50 * time.Millisecond
+	var sent int
+	session.OnSent = func(*gosnmp.GoSNMP) { sent++ }
+	b := snmp.BatchCollector{Timeout: 10 * time.Second, Dial: func(_ context.Context, id string) (*snmp.Client, error) {
+		return snmp.Wrap(session, 1, snmp.WithDeviceID(id))
 	}}
 	report, err := b.Collect(t.Context(), []string{"silent"}, batchQuery(), func(_ context.Context, result snmp.DeviceResult) error {
 		if !errors.Is(result.Err, snmp.ErrRequestTimeout) || !errors.Is(result.Err, snmp.ErrTransport) || errors.Is(result.Err, context.DeadlineExceeded) {
@@ -392,8 +402,8 @@ func TestBatchRequestTimeout(t *testing.T) {
 		}
 		return nil
 	})
-	if err != nil || report.Delivered != 1 || report.Failed != 1 || !report.Receipts[0].TimedOut {
-		t.Fatal(report, err)
+	if err != nil || sent != 1 || report.Delivered != 1 || report.Failed != 1 || !report.Receipts[0].TimedOut {
+		t.Fatal(sent, report, err)
 	}
 }
 
