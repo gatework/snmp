@@ -108,3 +108,14 @@
 ## 已知边界
 
 资产、无线、交换和路由等领域根据原生驱动及只读规则选择数据源。当前未对每款硬件、固件、访问控制视图做实机验收。可选的 19 个私有来源依赖额外目录，范围列在[设计说明](design.md)。合成扩展只验证目录路由和返回状态。项目不承诺原 Perl 方法覆盖率或旧输出格式。
+
+## v0.2.0 发布复验
+
+本次独立校验 45 页实际 CLI 输出，覆盖单设备 v1 的 15 页、v2 的 18 页和批量两个版本各 6 页。使用启用格式断言的 jsonschema/v6 v6.0.3 校验四份契约。另使用 `x/mod/zip` 从提交生成模块包，在独立模块缓存中运行根包示例。验证只使用合成数据和本机代理。
+
+| 业务边界 | 回归场景 |
+| --- | --- |
+| 变更身份与预算 | [同驱动换机](../internal/driver/change_boundary_test.go)、[逐页请求预算](../changes_budget_test.go)、[无标签位漂移](../internal/change/resolution_test.go) |
+| 类型与例外 | [目录校验和纯数字读取器](../internal/query/typed_test.go)、[发现及资产选择](../internal/driver/identity_evidence_test.go) |
+| 端口与批量 | [原始键和显示文本碰撞](../ports_test.go)、[中断后保留系统字段](../batch_test.go) |
+| 路由和定位 | [VRF 重复名称、跨实例冲突和路由索引](../internal/driver/vrf_test.go)、[终端定位](../routing_test.go)、[邻居地址族](../internal/driver/peers_test.go) |
