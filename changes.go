@@ -94,6 +94,9 @@ const (
 
 // Change errors are suitable for errors.Is.
 var (
+	// ErrAlreadySatisfied means a RapidCity access VLAN is already configured.
+	// Check this before ErrChangeConflict. No executable plan is returned.
+	ErrAlreadySatisfied = change.ErrAlreadySatisfied
 	ErrChangeConflict   = change.ErrConflict
 	ErrInvalidChange    = change.ErrInvalid
 	ErrChangeUnverified = change.ErrUnverified

@@ -68,6 +68,8 @@ var (
 	ErrInvalid = errors.New("invalid SNMP change")
 	// ErrConflict indicates an ambiguous or stale precondition.
 	ErrConflict = errors.New("SNMP change precondition failed")
+	// ErrAlreadySatisfied is a proven no-op at initial planning only.
+	ErrAlreadySatisfied = fmt.Errorf("%w: requested VLAN already configured", ErrConflict)
 	// ErrUnverified denotes an incomplete or conflicting readback.
 	ErrUnverified = errors.New("SNMP change not verified")
 )
@@ -311,6 +313,7 @@ func (d Document) rebuild(ctx context.Context, r model.Reader) (Document, error)
 	}
 	d.ObjectID = identity
 	d.Endpoint = d.bound(string(identity))
+	initial := len(d.Steps) == 0
 	d.Steps = nil
 	d.Effects = nil
 	d.Resolution = nil
@@ -335,11 +338,15 @@ func (d Document) rebuild(ctx context.Context, r model.Reader) (Document, error)
 	if p.err != nil {
 		return Document{}, p.err
 	}
-	if len(d.Steps) == 0 {
-		return Document{}, fmt.Errorf("%w: already in requested state", ErrConflict)
-	}
 	if err := ctx.Err(); err != nil {
 		return Document{}, err
+	}
+	if len(d.Steps) == 0 {
+		// A reviewed change becoming redundant is drift during Recheck.
+		if initial && q.Action == PortVLAN && d.rule(q).Resolver == "rapid" {
+			return Document{}, ErrAlreadySatisfied
+		}
+		return Document{}, fmt.Errorf("%w: already in requested state", ErrConflict)
 	}
 	data, _ := json.Marshal(p.observed)
 	d.Preconditions = hash(data)

@@ -58,7 +58,12 @@ func (p *planner) rapid(ctx context.Context, q Request, index, vid int64) {
 		}
 		p.require(p.sendsUntagged(ctx, q.portIndex()), "port sends its PVID tagged")
 		old := p.numeric(ctx, pvid, q.portIndex())
-		p.require(old > 0 && old <= 4094 && old != vid, "missing or unchanged PVID")
+		p.require(old > 0 && old <= 4094, "missing or invalid PVID")
+		if old == vid {
+			// Membership must have been observed before any proposed change.
+			p.require(member, "current PVID lacks membership")
+			return
+		}
 		previous := p.get(ctx, key, decimal(old))
 		p.require(p.member(previous, index), "PVID not in old membership")
 		p.set(ctx, key, decimal(old), p.modify(previous, index, false))
