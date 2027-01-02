@@ -1,5 +1,13 @@
 # 版本变更
 
+## v0.5.0
+
+- **写策略升至 4.3。** 所有旧计划和审批失效，包括策略 4.2 生成的 v4 计划。按原业务意图重新规划和审批，已发出但未确认的写入须先对账。RapidCity 加入、移除带标签成员时核实标签模式及相关 PVID。HP 加入时核实静态无标签位，并在读回时复核。未扩大写入授权。详见[变更迁移](docs/changes.md)。
+- [终端定位](docs/collection.md)单独核对入口 PVID、逻辑聚合接口和活动堆栈成员。防止 VOSS 多个 MLT 复用接口时误归属。`PortRole.PVIDInferred` 标记推断的 PVID。出口位图未覆盖的端口不再被当成已证实的带标签成员。
+- [VRF 子网](docs/routing.md)新增 `VRFSubnet.Interfaces`。同一优先级有多个接口时，`Interface.State` 为 `Unknown`。明确属于其他 VRF 的接口不能作为本 VRF 的直连接口。请用具名字段构造 `VRFSubnet` 和 `PortRole`。
+- [动态方法](docs/methods.md)的认证状态和机箱序列号查询统一校验整表与精确实例，只读所需的 1 列和至多 2 列。来源不受支持、枚举无效或遍历中断时，单项与批量查询均保留错误和已有证据。
+- 无线 SSID、射频和关联查询按各自来源的 MIB 校验名称字节长度。标准 `dot11DesiredSSID` 接受 0 至 32 字节。超长值标为无效，保留同表其他有效行。见[验收记录](docs/verification.md)。
+
 ## v0.4.0
 
 - **破坏性变更**　`ForwardingEntry.Port` 改为 `Field[BridgePort]`。新增 `RawPort`、`Aggregate` 和 `DesignatedMember`，区分原始编号、桥端口、聚合接口及指定成员。请先读[迁移说明](docs/migration-v0.4.md)。

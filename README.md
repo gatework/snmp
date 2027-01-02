@@ -5,12 +5,12 @@
 需要 Go 1.27 或更高版本。默认使用内嵌的 Netdisco 4.065 目录，协议由 GoSNMP 实现。可以用纯 Go 加载本地原始 MIB 与设备规则。无需安装 Net-SNMP、Perl 或后台服务。公开接口集中在根包。
 
 ```sh
-go get github.com/gatework/snmp@v0.4.0
+go get github.com/gatework/snmp@v0.5.0
 ```
 
-从 v0.3.0 升级时，`ForwardingEntry.Port` 改为 `Field[BridgePort]`，请先检查字段状态。见[迁移说明和厂商覆盖范围](docs/migration-v0.4.md)。
+**升级到 v0.5.0 时须重新规划并审批所有旧计划**，包括仅修改端口别名的计划。计划格式仍为 v4，写策略升至 4.3。先阅读[写入迁移与对账](docs/changes.md)和[查询变化](CHANGELOG.md#v050)。
 
-从 v0.1.0 升级时，写策略 4.2 要求重新规划并审批所有旧计划。Arista 接入 VLAN 暂停写入，仍可[只读核查](docs/changes.md)。其他接口变化请参阅[迁移说明](CHANGELOG.md#v020)。
+从 v0.3.0 或更早版本升级时，`ForwardingEntry.Port` 改为 `Field[BridgePort]`，请先检查字段状态。见[迁移说明和厂商覆盖范围](docs/migration-v0.4.md)及[早期变更](CHANGELOG.md#v020)。
 
 ## 从一个管理 IP 取得设备
 
@@ -184,7 +184,7 @@ go run ./cmd/snmp port rates --if-index 2 --output json
 - `Field[T]` 独立区分已观测、确认缺失、未知和无效。要判断零计数、空 SSID 或 FDB 0 是否有效，请检查 `State`。
 - `Device.Scope()` 表示逻辑作用域，`ProtocolContext()` 返回非秘密协议上下文标识。跨作用域采集需显式提供 `WithContextProvider`，离线使用 `WithReplayScopes`。
 - 私有目录通过 `DefaultCatalog().Extend` 和 `WithCatalog` 注入。目录扩展只影响读取。缺少可验证的定义时，对应查询返回不支持或部分结果。
-- 写入走 `Device.Changes()`。例如 `Plan(ctx, snmp.SetPortAlias(42, "uplink"))` 仅读取前置条件。上层核验批准后，开启写入的受管连接才可执行。当前计划格式 v4、写策略 4.2，旧策略下的所有计划需重新规划和审批。Arista 接入 VLAN 变更已暂停，可用 `Switching().AccessVLAN` 分别核查入口和出口配置。
+- 写入走 `Device.Changes()`。例如 `Plan(ctx, snmp.SetPortAlias(42, "uplink"))` 仅读取前置条件。上层核验批准后，开启写入的受管连接才可执行。Arista 接入 VLAN 变更已暂停，可用 `Switching().AccessVLAN` 分别核查入口和出口配置。
 
 ## 运行与维护
 
