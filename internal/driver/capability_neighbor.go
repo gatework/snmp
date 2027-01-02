@@ -11,6 +11,7 @@ import (
 
 	"github.com/gatework/snmp/internal/capability"
 	"github.com/gatework/snmp/internal/neighbors"
+	"github.com/gatework/snmp/internal/query"
 )
 
 // NeighborProtocol selects a neighbor discovery protocol.
@@ -104,6 +105,15 @@ type lldpColumns struct {
 	chassisType, port, portType, name, management, platform, capabilities, portDesc Symbol
 }
 
+// Both LLDP MIBs define chassis and port identifiers as 1..255 octets.
+// Keep binary identities intact and reject invalid evidence before joining.
+func lldpIdentifier(v Value) ([]byte, error) {
+	if len(v.Bytes) == 0 || len(v.Bytes) > 255 {
+		return nil, ErrMalformed
+	}
+	return capOctets(v)
+}
+
 func lldpNeighbors(ctx context.Context, reader Reader, strategy neighbors.Profile) (Sample[[]Neighbor], error) {
 	t := project(ctx, reader, lldpRemChassisID, lldpV2RemChassisID)
 	v2 := t.primary == lldpV2RemChassisID
@@ -131,7 +141,8 @@ func lldpNeighbors(ctx context.Context, reader Reader, strategy neighbors.Profil
 		byKey[k] = len(rows)
 		rows = append(rows, Neighbor{
 			Key: k, Protocol: LLDP, Source: t.primary, Remote: remote, NearestBridge: nearest[remote.Agent], EnabledCapabilities: t.octets(enabled, k),
-			Name: t.cell(cols.name, k, interfaceText), Platform: t.cell(cols.platform, k, interfaceText), Capabilities: t.octets(cols.capabilities, k), PortDescription: t.cell(cols.portDesc, k, interfaceText), ChassisID: t.octets(t.primary, k), PortID: t.octets(cols.port, k),
+			Name: t.cell(cols.name, k, interfaceText), Platform: t.cell(cols.platform, k, interfaceText), Capabilities: t.octets(cols.capabilities, k), PortDescription: t.cell(cols.portDesc, k, interfaceText),
+			ChassisID: t.cell(t.primary, k, lldpIdentifier), PortID: t.cell(cols.port, k, lldpIdentifier),
 			ChassisSubtype: t.number(cols.chassisType, k), PortSubtype: t.number(cols.portType, k),
 		})
 	}
@@ -178,7 +189,8 @@ func (t *projection) reverseInterfaces(sym Symbol) map[string]IfIndex {
 			t.invalid(sym, k)
 			continue
 		}
-		name := t.text(sym, k)
+		// Display normalization can collapse two distinct interface keys.
+		name := t.cell(sym, k, query.RawText)
 		if name.State != Present || name.Value == "" {
 			continue
 		}
@@ -212,8 +224,8 @@ func (t *projection) resolveLLDPPorts(ctx context.Context, rows []Neighbor, v2, 
 	for i := range rows {
 		row := &rows[i]
 		k := numberKey(row.Remote.Port)
-		desc := t.text(lldpLocPortDesc, k).Value
-		id := string(t.octets(lldpLocPortID, k).Value)
+		desc := t.cell(lldpLocPortDesc, k, query.RawText).Value
+		id := string(t.cell(lldpLocPortID, k, lldpIdentifier).Value)
 		match := func(index map[string]IfIndex, key string, sym Symbol) {
 			n, ok := index[key]
 			if !ok || row.Interface.State == Invalid {
@@ -279,9 +291,6 @@ func (t *projection) managementAddresses(rows []Neighbor, byKey map[Index]int, s
 		}
 		if a[0] != 1 && a[0] != 2 {
 			continue
-		}
-		if a[0] == 1 && len(a) == 5 {
-			a = append([]uint32{1, 4}, a[1:]...)
 		}
 		ip, _, ok := capability.Address(a)
 		if !ok {

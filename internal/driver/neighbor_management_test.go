@@ -66,3 +66,81 @@ func TestManagementAddressEvidence(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+func TestLLDPRejectsShortIPv4(t *testing.T) {
+	for _, key := range []Index{"0.1.1.1.3.192.0.2", "62.1.1.1.3.192.0.2"} {
+		c := capClient(t, "", nil, capRecord{lldpRemChassisID, "0.1.1", capText("chassis")}, capRecord{lldpRemManAddrIfSubtype, key, capUint(2)})
+		c.profile.Store(&Profile{Driver: "layer3.sonic"})
+		rows, err := c.Neighbors(t.Context())
+		if !errors.Is(err, ErrMalformed) || rows.Completion != Partial || len(rows.Data) != 1 || len(rows.Data[0].ManagementAddresses) > 0 {
+			t.Error(rows, err)
+		}
+	}
+}
+
+func TestSONiCManagementRequiresChassisID(t *testing.T) {
+	for _, size := range []int{0, 1, 255, 256} {
+		c := capClient(t, "", nil,
+			capRecord{lldpRemChassisID, "0.1.1", capBytes(make([]byte, size)...)},
+			capRecord{lldpRemManAddrIfSubtype, "62.1.1.1.4.192.0.2.2", capUint(2)})
+		c.profile.Store(&Profile{Driver: "layer3.sonic"})
+		rows, err := c.Neighbors(t.Context(), LLDP)
+		if len(rows.Data) != 1 {
+			t.Fatalf("size %d: %+v %v", size, rows, err)
+		}
+		n := rows.Data[0]
+		if size == 0 || size == 256 {
+			if !errors.Is(err, ErrMalformed) || rows.Completion != Partial || n.ChassisID.State != Invalid ||
+				n.ManagementInferred || n.ManagementKey != "" || len(n.ManagementAddresses) != 0 {
+				t.Errorf("size %d: %+v %v", size, n, err)
+			}
+		} else if err != nil || rows.Completion != Complete || n.ChassisID.State != Present ||
+			len(n.ChassisID.Value) != size || !n.ManagementInferred || len(n.ManagementAddresses) != 1 {
+			t.Errorf("size %d: %+v %v", size, n, err)
+		}
+	}
+}
+
+func TestLLDPPortIdentityUsesRawText(t *testing.T) {
+	for _, tc := range []struct {
+		local, source Symbol
+		localValue    string
+		want          IfIndex
+	}{
+		{lldpLocPortID, ifName, "GE 1", 2},
+		{lldpLocPortID, ifDescr, "GE 1", 2},
+		{lldpLocPortDesc, ifAlias, "GE 1", 2},
+		{lldpLocPortDesc, ifDescr, "GE\t1", 9},
+		{lldpLocPortID, ifName, "GE\t1", 9},
+	} {
+		c := capClient(t, "", nil, capRecord{lldpRemChassisID, "0.2.1", capText("chassis")},
+			capRecord{tc.local, "2", capText(tc.localValue)}, capRecord{tc.source, "9", capText("GE\t1")})
+		rows, err := c.Neighbors(t.Context(), LLDP)
+		if err != nil || rows.Completion != Complete || len(rows.Data) != 1 {
+			t.Fatal(rows, err)
+		}
+		n := rows.Data[0]
+		source := tc.source
+		if tc.want == 2 {
+			source = lldpRemChassisID
+		}
+		if n.Interface.State != Present || n.Interface.Value != tc.want || n.Inferred != (tc.want == 2) || n.InterfaceSource != source {
+			t.Errorf("%+v: %+v", tc, n)
+		}
+	}
+}
+
+func TestLLDPv2InvalidIdentifiersKeepNeighbor(t *testing.T) {
+	c := capClient(t, "", nil,
+		capRecord{lldpV2RemChassisID, "0.7.2.1", capBytes()},
+		capRecord{lldpV2RemPortID, "0.7.2.1", capBytes(make([]byte, 256)...)},
+		capRecord{lldpV2RemSysName, "0.7.2.1", capText("peer")})
+	rows, err := c.Neighbors(t.Context(), LLDP)
+	if !errors.Is(err, ErrMalformed) || rows.Completion != Partial || len(rows.Data) != 1 {
+		t.Fatal(rows, err)
+	}
+	n := rows.Data[0]
+	if n.ChassisID.State != Invalid || n.PortID.State != Invalid || n.Name.Value != "peer" || n.Interface.Value != 7 {
+		t.Fatal(n)
+	}
+}
