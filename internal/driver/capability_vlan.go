@@ -139,10 +139,8 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 		}
 		ports := t.cell(t.primary, k, decode)
 		plain := t.cell(untagged, k, decode)
-		bits := make(map[BridgePort]bool, len(plain.Value))
-		for _, p := range plain.Value {
-			bits[p] = true
-		}
+		bitmap := t.raw(untagged, k).Value.Bytes
+		remaining := len(plain.Value)
 		for _, p := range ports.Value {
 			// Limit bitmap expansion independently of the transport row bound.
 			if len(rows) >= 1<<20 {
@@ -150,11 +148,19 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 				return t.finish(rows)
 			}
 			row := t.membershipPort(base, p)
-			row.Untagged = Field[bool]{State: plain.State, Value: bits[p]}
+			row.Untagged.State = plain.State
+			if plain.State == Present {
+				var err error
+				row.Untagged, err = portListMember(bitmap, p)
+				if err != nil {
+					t.invalid(untagged, k)
+				} else if row.Untagged.Value {
+					remaining--
+				}
+			}
 			rows = append(rows, row)
-			delete(bits, p)
 		}
-		if len(bits) > 0 {
+		if remaining > 0 {
 			t.invalid(untagged, k)
 		}
 	}

@@ -72,10 +72,21 @@ func ParseRemoteIndex(idx Index, v2 bool) (RemoteIndex, error) {
 	return row, nil
 }
 
+const maxPortListOctets = 4096
+
+// An omitted octet is not evidence that a port sends tagged traffic.
+func portListMember(bitmap []byte, port BridgePort) (Field[bool], error) {
+	bit := port - 1
+	if port == 0 || len(bitmap) > maxPortListOctets || int(bit/8) >= len(bitmap) {
+		return Field[bool]{State: Invalid}, ErrMalformed
+	}
+	return Field[bool]{State: Present, Value: bitmap[bit/8]&(0x80>>(bit%8)) != 0}, nil
+}
+
 // PortList interprets Q-BRIDGE PortList in MSB-first order. The first bit
 // names bridge port 1. A bridge port is not an IF-MIB ifIndex.
 func PortList(v Value) ([]BridgePort, error) {
-	if v.Kind != Octets || len(v.Bytes) > 4096 {
+	if v.Kind != Octets || len(v.Bytes) > maxPortListOctets {
 		return nil, ErrMalformed
 	}
 	count := 0
