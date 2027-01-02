@@ -18,7 +18,7 @@ func DefaultProtocols(id string) []NeighborProtocol {
 		return []NeighborProtocol{SONMP}
 	case "layer3.alcatellucent":
 		return []NeighborProtocol{LLDP, AMAP}
-	case "layer2.aironet", "layer2.c1900", "layer2.c2900", "layer2.catalyst", "layer2.cisco", "layer2.ciscosb",
+	case "layer3.meraki", "layer2.aironet", "layer2.c1900", "layer2.c2900", "layer2.catalyst", "layer2.cisco", "layer2.ciscosb",
 		"layer2.hp", "layer2.hp4000", "layer3.c3550", "layer3.c4000", "layer3.c6500", "layer3.c9800",
 		"layer3.cisco", "layer3.ciscoswitch", "layer3.enterasys", "layer3.nexus":
 		return []NeighborProtocol{LLDP, CDP}
@@ -42,14 +42,15 @@ type Numbering struct {
 
 // Profile selects the policies for resolving a neighbor’s local port.
 type Profile struct {
-	BridgeLLDP bool
-	HPFDP      bool
-	SONMP      Numbering
+	BridgeLLDP    bool
+	SplitTimeMark bool // SONiC LLDPv1 may use a separate clock for management rows.
+	HPFDP         bool
+	SONMP         Numbering
 }
 
 // ForDriver returns the device-specific numbering policies.
 func ForDriver(id string) Profile {
-	s := Profile{BridgeLLDP: id == "layer3.arista", HPFDP: id == "layer3.hp9300"}
+	s := Profile{SplitTimeMark: id == "layer3.sonic", BridgeLLDP: id == "layer3.arista", HPFDP: id == "layer3.hp9300"}
 	switch id {
 	case "layer2.baystack", "layer1.bayhub", "layer3.passport":
 		// These devices require chassis and software evidence. Do not guess.

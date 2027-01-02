@@ -25,8 +25,12 @@ type Neighbor struct {
 	ChassisSubtype, PortSubtype              model.Field[uint32]
 	Name, Platform, Version, PortDescription model.Field[string]
 	Capabilities, EnabledCapabilities        model.Field[[]byte]
-	ManagementAddresses                      []netip.Addr
-	ManagementMACs                           [][6]byte
+	// ManagementKey is the remote-index prefix of the LLDP address rows.
+	// ManagementInferred is independent of local interface inference.
+	ManagementKey       model.Index
+	ManagementInferred  bool
+	ManagementAddresses []netip.Addr
+	ManagementMACs      [][6]byte
 }
 
 // NeighborProtocol selects a neighbor discovery protocol.

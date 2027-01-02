@@ -28,7 +28,7 @@ const (
 func readNeighbors(ctx context.Context, r Reader, strategy neighbors.Profile, p NeighborProtocol) (Sample[[]Neighbor], error) {
 	switch p {
 	case LLDP:
-		return lldpNeighbors(ctx, r, strategy.BridgeLLDP)
+		return lldpNeighbors(ctx, r, strategy)
 	case CDP:
 		return cdpNeighbors(ctx, r)
 	case EDP:

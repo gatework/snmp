@@ -104,7 +104,7 @@ type lldpColumns struct {
 	chassisType, port, portType, name, management, platform, capabilities, portDesc Symbol
 }
 
-func lldpNeighbors(ctx context.Context, reader Reader, bridgePorts bool) (Sample[[]Neighbor], error) {
+func lldpNeighbors(ctx context.Context, reader Reader, strategy neighbors.Profile) (Sample[[]Neighbor], error) {
 	t := project(ctx, reader, lldpRemChassisID, lldpV2RemChassisID)
 	v2 := t.primary == lldpV2RemChassisID
 	cols := lldpColumns{lldpRemChassisIDSubtype, lldpRemPortID, lldpRemPortIDSubtype, lldpRemSysName, lldpRemManAddrIfSubtype, lldpRemSysDesc, lldpRemSysCapSupported, lldpRemPortDesc}
@@ -135,8 +135,8 @@ func lldpNeighbors(ctx context.Context, reader Reader, bridgePorts bool) (Sample
 			ChassisSubtype: t.number(cols.chassisType, k), PortSubtype: t.number(cols.portType, k),
 		})
 	}
-	t.resolveLLDPPorts(ctx, rows, v2, bridgePorts)
-	t.managementAddresses(rows, byKey, cols.management, v2)
+	t.resolveLLDPPorts(ctx, rows, v2, strategy.BridgeLLDP)
+	t.managementAddresses(rows, byKey, cols.management, v2, strategy.SplitTimeMark)
 	return t.finish(rows)
 }
 
@@ -241,19 +241,28 @@ func (t *projection) resolveLLDPPorts(ctx context.Context, rows []Neighbor, v2, 
 	}
 }
 
-func (t *projection) managementAddresses(rows []Neighbor, byKey map[Index]int, sym Symbol, v2 bool) {
+func (t *projection) managementAddresses(rows []Neighbor, byKey map[Index]int, sym Symbol, v2, splitTime bool) {
 	n := 3
 	if v2 {
 		n = 4
 	}
+	if splitTime && !v2 && t.columns[t.primary].Completion == Complete && t.columns[sym].Completion == Complete && len(t.issues) == 0 && t.rowIssue == nil {
+		t.matchManagementTimes(rows, byKey, sym)
+	}
 	for _, k := range SortedIndices(t.columns[sym].Data) {
+		subtype := t.number(sym, k)
+		if subtype.State != Present || subtype.Value < 1 || subtype.Value > 3 {
+			t.invalid(sym, k)
+			continue
+		}
 		parts := strings.Split(string(k), ".")
 		arcs, ok := capability.Arcs(string(k))
 		if !ok || len(arcs) < n+2 {
 			t.invalid(sym, k)
 			continue
 		}
-		i, ok := byKey[Index(strings.Join(parts[:n], "."))]
+		remote := Index(strings.Join(parts[:n], "."))
+		i, ok := byKey[remote]
 		if !ok {
 			continue
 		}
@@ -264,6 +273,7 @@ func (t *projection) managementAddresses(rows []Neighbor, byKey map[Index]int, s
 				t.invalid(sym, k)
 				continue
 			}
+			rows[i].ManagementKey, rows[i].ManagementInferred = remote, remote != rows[i].Key
 			rows[i].ManagementMACs = append(rows[i].ManagementMACs, [6]byte(mac))
 			continue
 		}
@@ -278,6 +288,7 @@ func (t *projection) managementAddresses(rows []Neighbor, byKey map[Index]int, s
 			t.invalid(sym, k)
 			continue
 		}
+		rows[i].ManagementKey, rows[i].ManagementInferred = remote, remote != rows[i].Key
 		rows[i].ManagementAddresses = append(rows[i].ManagementAddresses, ip)
 	}
 }
