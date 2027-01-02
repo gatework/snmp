@@ -8,6 +8,7 @@ import (
 
 	"github.com/gatework/snmp/internal/capability"
 	"github.com/gatework/snmp/internal/routing"
+	"github.com/gatework/snmp/internal/schema"
 )
 
 // IPAddress represents one interface address in the client's management
@@ -29,7 +30,8 @@ func (c *Client) Addresses(ctx context.Context) (Sample[[]IPAddress], error) {
 }
 
 func (c *Client) readAddresses(ctx context.Context, source Symbol) (Sample[[]IPAddress], error) {
-	t := project(ctx, c.reader, source)
+	t := c.vrfRead(ctx)
+	t.loadVRF(ctx, source)
 	legacy := t.primary == ipAdEntIfIndex
 	if legacy {
 		t.load(ctx, ipAdEntNetMask)
@@ -39,11 +41,38 @@ func (c *Client) readAddresses(ctx context.Context, source Symbol) (Sample[[]IPA
 	return t.finish(t.decodeAddresses(c.scope, source))
 }
 
+// FortiOS 7.4 and 7.6 append one subidentifier to ipAddrEntry. Only the
+// address portion goes through the IP-MIB layout. The walk already checked
+// that the full index is canonical, increasing and within the OID limit.
+type fortinetIPv4 struct{ schema.Catalog }
+
+func (r fortinetIPv4) Check(sym Symbol, column bool) (func(Index) error, error) {
+	check, err := r.Catalog.Check(sym, column)
+	if err != nil {
+		return nil, err
+	}
+	return func(k Index) error { return check(fortinetAddressKey(k)) }, nil
+}
+
+func fortinetAddressKey(k Index) Index {
+	if strings.Count(string(k), ".") == 4 {
+		ip, _, _ := strings.CutLast(string(k), ".")
+		return Index(ip)
+	}
+	return k
+}
+
 func (t *projection) decodeAddresses(scope string, source Symbol) []IPAddress {
 	legacy := source == ipAdEntIfIndex
 	var rows []IPAddress
 	for _, k := range SortedIndices(t.columns[source].Data) {
-		address, ok := addressIndex(k, legacy)
+		key := k
+		if legacy && t.legacyIPv4 != nil {
+			// Keep the original suffix for both the mask join and VRF
+			// ownership. A single host address can occur on several ports.
+			key = fortinetAddressKey(k)
+		}
+		address, ok := addressIndex(key, legacy)
 		if !ok {
 			t.invalid(source, k)
 			continue

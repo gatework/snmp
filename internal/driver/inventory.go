@@ -118,6 +118,11 @@ func (c *Client) inventory(ctx context.Context) (Inventory, error) {
 	if (entities.Completion == Complete || entities.Completion == Unsupported) && data.Serial.State != Present && data.SerialCandidate.State == Present {
 		data.Serial = data.SerialCandidate
 	}
+	if p.Driver == "layer3.arubainstant" && (entities.Completion == Complete || entities.Completion == Unsupported) {
+		if err := c.instantInventory(ctx, &data); err != nil {
+			issues = append(issues, err)
+		}
+	}
 	if entities.Completion == Unsupported && p.Driver == "standard" {
 		return data, ErrUnsupported
 	}

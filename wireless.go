@@ -6,6 +6,16 @@ import (
 	"github.com/gatework/snmp/internal/wireless"
 )
 
+// SSID is one advertised or configured network. Name holds raw octets.
+// Slot identifies the network on the AP or interface.
+type SSID = wireless.SSID
+
+// SSIDs reads the current view's WLAN table. Repeated names remain separate
+// when the device advertises them on different interfaces or BSSIDs.
+func (o Wireless) SSIDs(ctx context.Context) (Sample[[]SSID], error) {
+	return o.d.engine.SSIDs(ctx)
+}
+
 // AccessPoint identifies an AP by the MAC in its source index. Controller tags
 // and uplinks are separate from its display name.
 type AccessPoint = wireless.AccessPoint

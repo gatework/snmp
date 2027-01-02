@@ -22,6 +22,7 @@ type radioInventoryColumns struct {
 }
 
 type wirelessDriver struct {
+	ssid     Symbol
 	radio    radioInventoryColumns
 	radios   func(*Client, context.Context) (Sample[[]Radio], error)
 	stations func(*Client, context.Context) (Sample[[]Association], error)
@@ -34,6 +35,7 @@ func wirelessFor(id string, dir schema.Catalog) wirelessDriver {
 		d.radio = radioInventoryColumns{wlanAPRadioChannel, wlanAPName, wlanAPModelName, wlanAPSerialNumber, wlanAPIPAddress}
 		d.stations = stationTable(nUserAPBSSID, (*projection).arubaAssociations)
 	case "layer3.arubainstant":
+		d.ssid = aiWlanESSID
 		d.radio = radioInventoryColumns{aiRadioChannel, aiAPName, aiAPModelName, aiAPSerialNum, aiAPIPAddress}
 		d.stations = stationTable(aiClientWlanMACAddress, (*projection).instantAssociations)
 	case "layer2.airespace", "layer3.c9800", "layer2.n2270":
@@ -45,7 +47,11 @@ func wirelessFor(id string, dir schema.Catalog) wirelessDriver {
 			d.radio.channel = Symbol(defs[key].Symbol)
 		}
 		d.radios, d.stations = (*Client).fortiRadios, (*Client).fortiStations
+	case "layer3.meraki":
+		d.ssid, d.radio.channel = dot11DesiredSSID, dot11CurrentChannel
+		d.radios = (*Client).merakiRadios
 	default:
+		d.ssid = dot11DesiredSSID
 		d.radio.channel = dot11CurrentChannel
 	}
 	return d
