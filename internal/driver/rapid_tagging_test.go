@@ -26,6 +26,7 @@ func TestRapidTaggedEvidence(t *testing.T) {
 		{"invalid native flag", 1, 2, 3, 100, invalid},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			f := newSwitchFixture(t, "rapidcity", rapidTag, rapidUntagDefault)
 			f.put(t, rapidVLANMembers, "100", capBytes(1))
 			f.put(t, rapidPVID, "7", capUint(tc.pvid))
