@@ -31,9 +31,6 @@ func (c *Client) readProjection(ctx context.Context, name string, sel query.Sele
 	if err := checkAlgorithmSelection(name, sel); err != nil {
 		return Sample[[]profile.Row]{}, err
 	}
-	if sel.Exact != "" {
-		return c.exactProjection(ctx, name, sel.Exact)
-	}
 	switch name {
 	case "switching.vlan_name":
 		r, err := c.VLANs(ctx)
@@ -54,20 +51,14 @@ func (c *Client) readProjection(ctx context.Context, name string, sel query.Sele
 			return projectedOctets(b.Source, b.Key, b.PhysicalAddress.State, b.PhysicalAddress.Value)
 		}), err
 	case "chassis.serial":
-		r, err := c.Entities(ctx)
-		return projectRows(r, func(e Entity) profile.Row {
-			return projectedOctets(entPhysicalSerialNum, numberKey(e.ID), e.Serial.State, []byte(e.Serial.Value))
-		}), err
+		return c.serialProjection(ctx, sel)
 	case "wireless.associations":
 		r, err := c.Associations(ctx)
 		return projectRows(r, func(a Association) profile.Row {
 			return projectedOctets(a.Source, a.Key, Present, a.Station)
 		}), err
 	case "access.authenticator_state":
-		r, err := c.AccessState(ctx)
-		return projectRows(r, func(a AccessPort) profile.Row {
-			return projectedNumber(dot1xAuthPaeState, numberKey(a.Port), a.AuthenticatorState.State, a.AuthenticatorState.Value)
-		}), err
+		return c.authenticatorProjection(ctx, sel)
 	case "services.vlan":
 		r, err := c.ServiceBindings(ctx)
 		return projectRows(r, func(s ServiceBinding) profile.Row {
@@ -76,6 +67,45 @@ func (c *Client) readProjection(ctx context.Context, name string, sel query.Sele
 	default:
 		return Sample[[]profile.Row]{Completion: Unsupported}, ErrUnsupported
 	}
+}
+
+// The authenticator state has one source. The controlled port status is a
+// separate observation exposed only by the full authentication view.
+func (c *Client) authenticatorProjection(ctx context.Context, sel query.Selection) (Sample[[]profile.Row], error) {
+	t := c.projectLeaf(ctx, dot1xAuthPaeState, sel)
+	var rows []profile.Row
+	for _, k := range t.keys() {
+		state := t.number(t.primary, k)
+		row := projectedNumber(t.primary, k, state.State, state.Value)
+		row.Raw = t.raw(t.primary, k)
+		rows = append(rows, row)
+	}
+	return t.finish(rows)
+}
+
+// The class establishes each entity's identity. Serial numbers are optional
+// in the full chassis view but required when queried as a business method.
+func (c *Client) serialProjection(ctx context.Context, sel query.Selection) (Sample[[]profile.Row], error) {
+	t := c.projectLeaf(ctx, entPhysicalClass, sel)
+	if t.hasPrimaryRow() {
+		if err := t.readSelection(ctx, entPhysicalSerialNum, sel); err != nil {
+			t.issues = append(t.issues, err)
+		}
+	}
+	var rows []profile.Row
+	for _, k := range t.keys() {
+		class := t.raw(t.primary, k)
+		row := profile.Row{Symbol: entPhysicalSerialNum, Index: k, SourceIndex: k,
+			Inputs: []profile.Input{{Symbol: t.primary, Index: k, Raw: class}}}
+		if class.State == Present {
+			row.Raw = t.raw(entPhysicalSerialNum, k)
+			row.Value = methodText(t.text(entPhysicalSerialNum, k))
+		} else {
+			row.Value.State = class.State
+		}
+		rows = append(rows, row)
+	}
+	return t.finish(rows)
 }
 
 func projectRows[T any](rows Sample[[]T], convert func(T) profile.Row) Sample[[]profile.Row] {
