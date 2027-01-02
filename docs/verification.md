@@ -6,7 +6,7 @@
 
 - `make check MIB_INPUTS=目录` 用于检查规范、依赖、lint、架构、普通与竞态测试、govulncheck、生成器、离线构建、跨包覆盖及短时模糊测试。离线脚本覆盖 linux/amd64、linux/arm64、darwin/arm64 的编译。
 - `make verify-mib-sources` 要求固定输入，缺失时失败。常规检查未传入 `MIB_INPUTS` 时明确报告未核验来源。CI 的同名独立任务负责对照原始文件。此次本地重建一致，共 524 个模块、148,466 个对象和 748 条[问题记录](mib-issues.csv)。[编译诊断](mib-diagnostics.csv)按模块分组。
-- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。主模块语句覆盖率从 v0.2.0 的 86.0% 提升到 v0.3.0 的 86.2%。单个测试包的数字只代表该包测试触发的代码。
+- `make coverage` 使用 `-coverpkg=./...` 汇总跨包调用。主模块语句覆盖率在 v0.2.0、v0.3.0 和 v0.4.0 分别为 86.0%、86.2% 和 86.4%。单个测试包的数字只代表该包测试触发的代码。
 - `make fuzz` 以两个 worker 运行下表的 8 个目标。默认每个目标 3 秒，仅覆盖部分输入空间。
 
 | 包 | 模糊测试 |
@@ -76,7 +76,7 @@
 
 同样的基准参数下，[BenchmarkBatchCollect](../batch_test.go) 对 64 台合成设备各读取一次 `sysName` 并交付结果，每批约 476 µs、688,931 字节、5,570 次分配。[BenchmarkMethodJoin](../method_result_test.go) 将 768 条 Cisco Stack 端口记录关联到接口索引并核对来源，每轮约 1.69 ms、1,434,730 字节。
 
-`BenchmarkPortSnapshot` 采集 48 和 2,048 个接口时均调用 21 次 `Reader.Walk`，快照内按接口查找均为零分配。`BenchmarkSharedFDB` 中 5 万条 MAC 在 1 个及 4,094 个 VLAN 共享 FDB 时，每次分别分配约 13.4 MB 和 14.2 MB。运行方式见[工程检查](../tools/README.md)。合成读取器的遍历次数和耗时不能外推生产网络的报文数量与延迟。
+`BenchmarkPortSnapshot` 采集 48 和 2,048 个接口时均调用 21 次 `Reader.Walk`，快照内按接口查找均为零分配。早期版本的 `BenchmarkSharedFDB` 中 5 万条 MAC 在 1 个及 4,094 个 VLAN 共享 FDB 时，每次分别分配约 13.4 MB 和 14.2 MB。运行方式见[工程检查](../tools/README.md)。合成读取器的遍历次数和耗时不能外推生产网络的报文数量与延迟。
 
 [BenchmarkSampleCounters](../counters_test.go) 对每个接口采一次带前后检查的 13 项计数，回放提供完整高容量列。下表是一次本机结果，`gets` 与 `walks` 均指 SDK 调用 `Reader` 的次数。低容量回退和重试会增加工作量。
 
@@ -107,7 +107,7 @@
 
 ## 已知边界
 
-资产、无线、交换和路由等领域根据原生驱动及只读规则选择数据源。当前未对每款硬件、固件、访问控制视图做实机验收。可选的 19 个私有来源依赖额外目录，范围列在[设计说明](design.md)。合成扩展只验证目录路由和返回状态。项目不承诺原 Perl 方法覆盖率或旧输出格式。
+资产、无线、交换和路由等领域根据原生驱动及只读规则选择数据源。当前未对每款硬件、固件、访问控制视图做实机验收。可选的 19 个私有来源依赖额外目录，范围列在[设计说明](design.md)。本轮另外记录了 [10 个尚未内置的对象](migration-v0.4.md#缺少定义的对象)。合成扩展只验证目录路由和返回状态。项目不承诺原 Perl 方法覆盖率或旧输出格式。
 
 ## v0.2.0 发布复验
 
@@ -137,3 +137,20 @@
 - [端口测试](../port_get_test.go)覆盖索引不一致、实例缺失、错误 BER、未录制字段、饱和速率、稀疏合并和自定义索引关联。本机 UDP 代理验证 5 次请求预算可以完成查询，4 次时保留已读字段并返回部分结果。
 - [BGP 测试](../bgp_test.go)覆盖标准与 Cisco 选源、地址族、区域号、32 位 AS、管理上下文和混合失败。Cisco 列中断后不会用标准表补行。
 - [OSPF 测试](../ospf_test.go)覆盖重复 IP、复合索引、非 Full 状态、缺失地址族、类型错误和中断。含邻居的样例中，v2 遍历 5 列、v3 遍历 6 列，各自使用一次共享预算。
+
+## v0.4.0 发布复验
+
+用 `x/mod/zip` 从提交导出模块，在独立的 Go 模块和空模块缓存中校验依赖并运行 14 个根包示例。另用合成设备复验 CLI 的 45 页输出，单设备 v1、v2 分别 15、18 页，批量各 6 页，四份 JSON Schema 均通过。没有在真实设备上执行 SET。
+
+| 验收范围 | 回归依据 |
+| --- | --- |
+| 动态查询 | [精确读取与来源](../method_exact_test.go)覆盖枚举越界、原始 BER、实例缺失及回退。指定实体的序列号读取两次，认证状态一次，均无全表遍历。完整的 `Chassis.Get` 样例为 11 次 GET 和一次按实体前缀遍历 |
+| 视图与身份 | [能力副本和发现](../platform_test.go)、[SONiC 端口](../internal/driver/sonic_port_test.go)验证只读选择、实例偏移、描述长度和表中断 |
+| 桥接与聚合 | [转发表](../internal/driver/forwarding_platform_test.go)、[VLAN 和 PVID](../internal/driver/vlan_platform_test.go)、[终端证据](../internal/endpoint/evidence_test.go)覆盖零桥端口、MLT 碰撞、最大本地索引和不完整映射 |
+| 拓扑与地址 | [邻居关联](../internal/driver/neighbor_management_test.go)覆盖 LLDP 原始接口文本、时间冲突、非法长度及 Meraki CDP。[Fortinet](../internal/driver/fortinet_address_test.go)核对 IPv4 的原键、掩码、接口和 VRF |
+| 无线与资产 | [SSID](../ssid_test.go)、[MR](../internal/driver/meraki_test.go)、[Instant](../internal/driver/instant_test.go)覆盖二进制名称、BSSID、无线接口分组、主 AP 变化和重复 MAC 来源。[环境](../internal/driver/environment_test.go)覆盖列中断和 Dell 电源索引对齐 |
+| 写入边界 | [RapidCity](../internal/change/rapid_satisfied_test.go)覆盖已满足、证据冲突以及审批后的状态漂移 |
+
+合成基准使用 Go 1.27.5、darwin/arm64、Apple M5，参数为 `-cpu=1 -benchmem -count=3`。以 `-benchtime=150ms` 复验 48、2,048 和 10,000 口的标准 `Ports.Get`，每次均为 5 次读取、零次遍历，分配量依次为 15,112、15,160 和 15,184 字节。48 和 2,048 口的快照采集均遍历 21 列，`Lookup` 零分配。
+
+用 `-benchtime=250ms` 复验 5 万条 MAC 的独立 `Forwarding`。1 个和 4,094 个 VLAN 共享 FDB 时，单次分配量中位数分别约 18.2 MB、20.1 MB。转发表为每行保留额外的端口证据，共享 VLAN 集合。单次独立查询跳过原始整列缓存，组合采集仍复用本轮读取。

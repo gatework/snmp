@@ -5,8 +5,10 @@
 需要 Go 1.27 或更高版本。默认使用内嵌的 Netdisco 4.065 目录，协议由 GoSNMP 实现。可以用纯 Go 加载本地原始 MIB 与设备规则。无需安装 Net-SNMP、Perl 或后台服务。公开接口集中在根包。
 
 ```sh
-go get github.com/gatework/snmp@v0.3.0
+go get github.com/gatework/snmp@v0.4.0
 ```
+
+从 v0.3.0 升级时，`ForwardingEntry.Port` 改为 `Field[BridgePort]`，请先检查字段状态。见[迁移说明和厂商覆盖范围](docs/migration-v0.4.md)。
 
 从 v0.1.0 升级时，写策略 4.2 要求重新规划并审批所有旧计划。Arista 接入 VLAN 暂停写入，仍可[只读核查](docs/changes.md)。其他接口变化请参阅[迁移说明](CHANGELOG.md#v020)。
 
@@ -104,6 +106,16 @@ return err
 
 `EndpointQuery` 会按需读取接口、转发、地址绑定及终端证据。只采集 MAC 表时用 `Learning: &snmp.LearningQuery{}`。拿到部分结果时先检查 `snapshot.Coverage()` 和相关字段状态。设备离线或关闭后仍能查快照。详见[单设备关联与工具契约](docs/collection.md)。
 
+## 选择领域查询
+
+`device.Capabilities().Reads` 可离线查看当前视图为各项查询选定的实现和候选 MIB 对象。实际读取时，用 `Sample.Completion` 判断覆盖程度，逐个检查 `Field.State`。同一个 `Client` 重新发现设备后，旧视图仍保留原先的选择。
+
+- `device.Switching().PVID(ctx, 42)` 读取入口 VLAN。需要确认接入 VLAN 时还要核对出口成员和无标签状态。
+- `device.Wireless().SSIDs(ctx)` 保留原始网络名字节及可确认的无线接口、AP 和 BSSID。
+- `neighbor.PreferredIPv4()`、`PreferredIPv6()` 和 `PreferredManagementMAC()` 选出稳定的管理地址，保留邻居的完整观测。
+
+三个查询的[可运行示例](example_domains_test.go)均可离线执行。
+
 ## 读取端口
 
 已知 ifIndex 时用 `device.Ports().Get(ctx, 42)`。标准视图先核对 `ifIndex.42`，再读描述、名称、别名和速率。只有 `ifSpeed` 达到上限时才读 `ifHighSpeed`。自定义规则按其他索引关联端口时仍需遍历相关列。见[单端口回放示例](example_port_test.go)。
@@ -184,4 +196,4 @@ make check
 
 [可执行示例](example_test.go) · [领域与约束](docs/design.md) · [变更与审批](docs/changes.md) · [验收说明](docs/verification.md) · [工具与生成](tools/README.md) · [版本变更](CHANGELOG.md)
 
-设备领域模型参考 SNMP::Info 3.986000。保留[上游版权声明](docs/UPSTREAM-LICENSE.txt)、[GoMIB 许可](vendor/github.com/golangsnmp/gomib/LICENSE)及 [GoSNMP 许可](vendor/github.com/gosnmp/gosnmp/LICENSE)。
+设备领域模型参考 [SNMP::Info 3.986002](https://github.com/netdisco/snmp-info/tree/0633523e395cc8e577b96c334be5e79f492f3458)。保留[上游版权声明](docs/UPSTREAM-LICENSE.txt)、[GoMIB 许可](vendor/github.com/golangsnmp/gomib/LICENSE)及 [GoSNMP 许可](vendor/github.com/gosnmp/gosnmp/LICENSE)。
