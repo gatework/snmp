@@ -43,7 +43,7 @@ func (c *Client) standardVLANs(ctx context.Context) (Sample[[]VLAN], error) {
 	var rows []VLAN
 	for _, k := range t.keys() {
 		p, err := indexParts(k, 2)
-		if err != nil || p[1] > 2147483647 {
+		if err != nil || !switching.ValidVLANIndex(p[1]) {
 			t.invalid(t.primary, k)
 			continue
 		}
@@ -83,7 +83,7 @@ func (t *projection) simpleVLANs(override Symbol) (Sample[[]VLAN], error) {
 	var rows []VLAN
 	for _, k := range t.keys() {
 		p, err := indexParts(k, 1)
-		if err != nil || p[0] > 2147483647 {
+		if err != nil || !switching.ValidVLANIndex(p[0]) || t.primary == dot1qVLANDescription && p[0] > 4094 {
 			t.invalid(t.primary, k)
 			continue
 		}
@@ -189,7 +189,7 @@ func (t *projection) membershipKey(k Index) (Membership, bool) {
 		n++
 	}
 	p, err := indexParts(k, n)
-	if err != nil || p[n-1] > 2147483647 || component && p[n-2] == 0 {
+	if err != nil || !switching.ValidVLANIndex(p[n-1]) || component && p[n-2] == 0 {
 		t.invalid(t.primary, k)
 		return row, false
 	}

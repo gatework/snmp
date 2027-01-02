@@ -94,7 +94,7 @@ func PortList(v Value) ([]BridgePort, error) {
 }
 
 // FDBVLANs groups dot1qVlanFdbId rows by filtering database ID.
-// Missing IDs, a shared database (multiple VLANs), and VLAN 0 are distinct.
+// It accepts local VLAN indexes above 4095 and rejects reserved indexes 0 and 4095.
 // The caller must pass a single coherent observation window.
 func FDBVLANs(rows map[Index]uint32) (map[FDBID][]VLANIndex, error) {
 	return switching.VLANsByDatabase(rows)

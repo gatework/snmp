@@ -17,6 +17,10 @@ type FDBID uint32
 // VLANIndex is an observed VLAN table index. Local indexes can exceed 4094.
 type VLANIndex = model.VLANIndex
 
+// ValidVLANIndex checks Q-BRIDGE and IEEE8021VlanIndex. Device-local
+// indexes occupy the full Unsigned32 range above the reserved VID 4095.
+func ValidVLANIndex(n uint32) bool { return n != 0 && n != 4095 }
+
 // FDBIndex identifies a forwarding row. Only Q-BRIDGE carries an FDBID.
 type FDBIndex struct {
 	ID  model.Field[FDBID]
@@ -55,7 +59,7 @@ func VLANsByDatabase(rows map[model.Index]uint32) (map[FDBID][]VLANIndex, error)
 	seen := make(map[VLANIndex]FDBID, len(rows))
 	for idx, raw := range rows {
 		var arcs [2]uint32
-		if model.DecodeIndex(arcs[:], idx) != 2 || arcs[1] > 2147483647 {
+		if model.DecodeIndex(arcs[:], idx) != 2 || !ValidVLANIndex(arcs[1]) {
 			return nil, model.ErrMalformed
 		}
 		vlan, id := VLANIndex(arcs[1]), FDBID(raw)

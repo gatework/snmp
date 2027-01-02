@@ -210,3 +210,69 @@ func TestComponentPVID(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestLocalVLANIndex(t *testing.T) {
+	t.Parallel()
+	const maximum = 4294967295
+	for _, tc := range []struct {
+		platform                                             string
+		database, name, status, egress, untagged, port, pvid Symbol
+		current, static, iface                               Index
+	}{
+		{"", dot1qVLANFdbID, dot1qVLANStaticName, dot1qVLANStatus, dot1qVLANCurrentEgressPorts, dot1qVLANCurrentUntaggedPorts, dot1dBasePortIfIndex, dot1qPvid, "0.4294967295", "4294967295", "2"},
+		{"layer3.arubacx", ieeeDatabase, ieeeVLANName, ieeeVLANStatus, ieeeEgress, ieeeUntagged, ieeePortInterface, ieeePVID, "0.1.4294967295", "1.4294967295", "1.2"},
+	} {
+		f := newSwitchFixture(t, tc.platform, tc.status)
+		f.put(t, tc.database, tc.current, capUint(3))
+		f.put(t, tc.name, tc.static, capText("local"))
+		f.put(t, tc.egress, tc.current, capBytes(0x40))
+		f.put(t, tc.untagged, tc.current, capBytes(0x40))
+		f.put(t, tc.port, tc.iface, capUint(42))
+		f.put(t, tc.pvid, tc.iface, capUint(maximum))
+		c := f.client(t)
+		vlans, err := c.VLANs(t.Context())
+		if err != nil || len(vlans.Data) != 1 || vlans.Data[0].Index != maximum {
+			t.Fatal(vlans, err)
+		}
+		members, err := c.Memberships(t.Context())
+		if err != nil || len(members.Data) != 1 || members.Data[0].VLAN != maximum || members.Data[0].PVID.Value != maximum {
+			t.Fatal(members, err)
+		}
+		pvid, err := c.PVID(t.Context(), 42)
+		if err != nil || pvid.Data.PVID.Value != maximum {
+			t.Fatal(pvid, err)
+		}
+	}
+	// FDB ID zero is valid and independent of the VLAN index.
+	db, err := FDBVLANs(map[Index]uint32{"0.4294967295": 0})
+	if err != nil || len(db[0]) != 1 || db[0][0] != maximum {
+		t.Fatal(db, err)
+	}
+	for _, v := range []uint32{0, 4095} {
+		key := numberKey(v)
+		if _, err := FDBVLANs(map[Index]uint32{"0." + key: 3}); !errors.Is(err, ErrMalformed) {
+			t.Fatal(v, err)
+		}
+		if field := decodeIngress(dot1qPvid, Field[Value]{State: Present, Value: capUint(uint64(v))}, false); field.State != Invalid {
+			t.Fatal(field)
+		}
+	}
+	if field := decodeIngress(rapidPVID, Field[Value]{State: Present, Value: capUint(maximum)}, false); field.State != Invalid {
+		t.Fatal(field)
+	}
+}
+
+func TestStaticVLANIndex(t *testing.T) {
+	t.Parallel()
+	f := newSwitchFixture(t, "", dot1qVLANFdbID)
+	f.put(t, dot1qVLANStaticName, "4294967295", capText("local"))
+	got, err := f.client(t).VLANs(t.Context())
+	if err != nil || len(got.Data) != 1 || got.Data[0].Index != 4294967295 {
+		t.Fatal(got, err)
+	}
+	f.put(t, dot1qVLANStaticName, "4095", capText("reserved"))
+	got, err = f.client(t).VLANs(t.Context())
+	if !errors.Is(err, ErrMalformed) || len(got.Data) != 1 || got.Data[0].Index != 4294967295 {
+		t.Fatal(got, err)
+	}
+}

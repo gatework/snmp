@@ -3,7 +3,6 @@ package driver
 import (
 	"context"
 	"errors"
-	"math"
 
 	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/switching"
@@ -152,13 +151,13 @@ func decodeIngress(source Symbol, raw Field[Value], sonic bool) Field[VLANIndex]
 	}
 	n, err := unsigned32(raw.Value)
 	switch {
-	case err != nil || n > math.MaxInt32 || n == 4095 || source == rapidPVID && n > 4094:
+	case err != nil || source == rapidPVID && n > 4094:
 		return Field[VLANIndex]{State: Invalid}
-	case n != 0:
+	case switching.ValidVLANIndex(n):
 		return Field[VLANIndex]{State: Present, Value: VLANIndex(n)}
-	case source == ieeePVID || source == rapidPVID:
+	case n == 0 && (source == ieeePVID || source == rapidPVID):
 		return Field[VLANIndex]{State: Absent}
-	case sonic:
+	case sonic && n == 0:
 		return Field[VLANIndex]{State: Unknown}
 	default:
 		return Field[VLANIndex]{State: Invalid}
