@@ -189,3 +189,43 @@ func TestReadOnlySwOSDiscovery(t *testing.T) {
 		t.Fatal(r.reads, r.walks)
 	}
 }
+
+func TestReadStrategiesAreBoundToTheView(t *testing.T) {
+	const rules = `{"version":1,"rules":[{"id":"fabric","match":{"vendor":"Arista"},
+	"providers":{"routing":"layer3.nexus","switching":"layer3.extreme","ports":"layer3.sonic","wireless":"layer3.meraki"}}]}`
+	lib, err := snmp.LoadLibrary(t.Context(), snmp.LibraryConfig{Rules: []byte(rules)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := fixtureMethods("Arista EOS version 4.29.1F")
+	r.values["1.3.6.1.2.1.1.2.0"] = snmp.Value{Kind: snmp.ObjectID, OID: "1.3.6.1.4.1.30065.1.3011.7050.1958.128"}
+	c := openClient(t, r, snmp.WithLibrary(lib))
+	if p := c.Device().Capabilities().Reads.PortIdentity; p.Provider != "standard" || !slices.Equal(p.Sources, []snmp.Symbol{"IF-MIB::ifIndex"}) {
+		t.Fatal(p)
+	}
+	d, err := c.Discover(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := d.Capabilities().Reads
+	if s.PortIdentity.Provider != "layer3.sonic" || s.PortIdentity.Sources[0] != "IF-MIB::ifDescr" || len(s.Forwarding.Sources) != 4 || s.Forwarding.Provider != "layer3.extreme" || len(s.PVID.Sources) != 2 || len(s.SSIDs.Sources) != 1 {
+		t.Fatal(s)
+	}
+	if !slices.Equal(s.BGPPeers.Sources, []snmp.Symbol{"CISCO-BGP4-MIB::cbgpPeer2State", "BGP4-MIB::bgpPeerState"}) {
+		t.Fatal(s.BGPPeers)
+	}
+	s.Forwarding.Sources[0] = ""
+	delete(s.Neighbors, snmp.LLDP)
+	fresh := d.Capabilities().Reads
+	if len(fresh.Neighbors[snmp.LLDP].Sources) != 2 || fresh.Forwarding.Sources[0] == "" {
+		t.Fatal(fresh)
+	}
+	for _, name := range []string{"extremeFdbMacExosFdbPortIfIndex", "cbgpPeer2State", "dot11DesiredSSID"} {
+		if _, err := d.Methods().Resolve(name); err != nil {
+			t.Error(name, err)
+		}
+	}
+	if r.reads != 3 || len(r.walks) != 0 {
+		t.Fatalf("unexpected I/O: %d %v", r.reads, r.walks)
+	}
+}

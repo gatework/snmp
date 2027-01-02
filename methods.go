@@ -90,8 +90,24 @@ func (m Methods) activeModules() []string {
 		enabled[mod] = true
 	}
 	caps := d.Capabilities()
-	for _, s := range []Symbol{caps.Bridge, caps.VLAN, caps.BridgeVLAN, caps.Power, caps.PowerExtension, caps.Wireless, caps.Service} {
-		add(s)
+	add(caps.BridgeVLAN)
+	reads := caps.Reads
+	addSources := func(strategy ReadStrategy) {
+		for _, source := range strategy.Sources {
+			add(source)
+		}
+	}
+	for _, strategy := range []ReadStrategy{
+		reads.PortIdentity, reads.Authentication, reads.Power,
+		reads.VLANs, reads.PVID, reads.Memberships, reads.Forwarding,
+		reads.Addresses, reads.BGPPeers, reads.OSPFNeighbors, reads.OSPFv3Neighbors,
+		reads.Entities, reads.Radios, reads.SSIDs, reads.Services,
+		reads.ADSLChannels, reads.DOCSISHeadend, reads.CableModem,
+	} {
+		addSources(strategy)
+	}
+	for _, strategy := range reads.Neighbors {
+		addSources(strategy)
 	}
 	ids := d.Providers()
 	if ids == nil {

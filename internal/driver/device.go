@@ -129,14 +129,14 @@ func (c *Client) Interface(ctx context.Context, id IfIndex) (Sample[Interface], 
 	key := numberKey(uint32(id))
 	out := Sample[Interface]{ObservedAt: c.ObservationTime(ctx), Completion: Complete}
 	sel := query.Selection{Exact: key}
-	index, err := sel.ReadInstance(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: ifIndex, Decode: unsigned32})
+	index, desc, err := c.readPortIdentity(ctx, sel, id)
 	switch {
 	case model.Only(err, ErrUnsupported):
 		out.Completion = Unsupported
 		return out, err
 	case err != nil:
 		out.Completion = Partial
-		return out, errors.Join(ErrIncomplete, fmt.Errorf("ifIndex.%s: %w", key, err))
+		return out, errors.Join(ErrIncomplete, fmt.Errorf("%s.%s: %w", c.strategy(ctx).portIdentity, key, err))
 	case index.State == Absent:
 		return out, ErrMissing
 	case index.State != Present || index.Value != uint32(id):
@@ -146,8 +146,10 @@ func (c *Client) Interface(ctx context.Context, id IfIndex) (Sample[Interface], 
 
 	var issues []error
 	base := map[Index]Field[uint32]{key: index}
-	row := Interface{Index: id}
-	row.Description = c.interfaceField(ctx, ifDescr, sel, query.RawText, &issues)
+	row := Interface{Index: id, Description: desc}
+	if desc.State != Present {
+		row.Description = c.interfaceField(ctx, ifDescr, sel, query.RawText, &issues)
+	}
 	row.Name = c.readTextColumn(ctx, "ports.name", sel, base, &issues, nil)[key]
 	row.Alias = c.readTextColumn(ctx, "ports.alias", sel, base, &issues, nil)[key]
 	row.Speed = c.interfaceField(ctx, ifSpeed, sel, unsigned32, &issues)
@@ -214,7 +216,7 @@ func (c *Client) Interfaces(ctx context.Context) (Sample[[]Interface], error) {
 // interface order. Callers listing interfaces pay no indexing cost.
 func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, ports.Source, Field[string])) (Sample[[]Interface], error) {
 	ctx = c.operation(ctx)
-	indices, e := query.ReadColumn(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: ifIndex, Decode: unsigned32})
+	indices, desc, e := c.portIdentities(ctx)
 	out := Sample[[]Interface]{Completion: indices.Completion, ObservedAt: indices.ObservedAt}
 	if len(indices.Data) == 0 {
 		return out, e
@@ -224,7 +226,9 @@ func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, port
 		issues = append(issues, e)
 	}
 	base := indices.Data
-	desc := column(ctx, c.reader, ifDescr, query.RawText, base, &issues)
+	if desc == nil {
+		desc = column(ctx, c.reader, ifDescr, query.RawText, base, &issues)
+	}
 	var namesFrom, aliasesFrom map[Index][]ports.Source
 	if emit != nil {
 		namesFrom = make(map[Index][]ports.Source, len(base))
@@ -244,7 +248,7 @@ func (c *Client) InterfacesWithKeys(ctx context.Context, emit func(IfIndex, port
 	for _, k := range SortedIndices(base) {
 		n, e := ParseIfIndex(k)
 		if e != nil || base[k].State != Present || base[k].Value != uint32(n) {
-			issues = append(issues, fmt.Errorf("ifIndex.%s: %w", k, ErrMalformed))
+			issues = append(issues, fmt.Errorf("%s.%s: %w", c.strategy(ctx).portIdentity, k, ErrMalformed))
 			continue
 		}
 		row := Interface{Index: n, Name: names[k], Alias: alias[k], Description: desc[k], Speed: rates[k], HighSpeed: high[k]}

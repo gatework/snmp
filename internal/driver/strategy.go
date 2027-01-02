@@ -15,6 +15,8 @@ import (
 // preferred MIB columns. An empty symbol disables the corresponding strategy.
 // A device can omit an enabled table. Only a read establishes actual support.
 type Capabilities struct {
+	// Reads lists the selected providers and candidate sources by query.
+	Reads                                  ReadStrategies
 	DriverID                               string
 	VLAN, Bridge, Power, Wireless, Service Symbol
 	// BridgeVLAN identifies the reverse FDB-to-VLAN mapping, where applicable.
@@ -31,6 +33,7 @@ type Capabilities struct {
 func (c *Client) Capabilities() Capabilities {
 	s := c.strategyByID(c.Profile().Driver)
 	return Capabilities{
+		Reads:    s.describe(c.ReadProfile),
 		DriverID: s.id, VLAN: s.switching.vlans.source, Bridge: s.switching.forwarding.source,
 		BridgeVLAN: s.switching.bridgeVLAN, Power: s.power.source, PowerExtension: s.power.extension,
 		Wireless: s.wireless.radio.channel, Service: s.services.source, Neighbors: slices.Clone(s.Neighbors),
@@ -54,6 +57,8 @@ type table[T any] struct {
 }
 
 type networkStrategy struct {
+	routing                         string
+	portIdentity                    Symbol
 	id                              string
 	switching                       switchingDriver
 	power                           powerDriver
@@ -80,13 +85,15 @@ func (c *Client) strategyByID(id string) *networkStrategy {
 func strategyFor(id string, rules profile.View, dir schema.Catalog) *networkStrategy {
 	topology := rules.Provider("topology", id)
 	s := &networkStrategy{
-		id:        id,
-		switching: switchingFor(rules.Provider("switching", id)),
-		power:     powerFor(rules.Provider("power", id)),
-		wireless:  wirelessFor(rules.Provider("wireless", id), dir),
-		services:  servicesFor(rules.Provider("services", id)),
-		neighbor:  neighbors.ForDriver(topology),
-		Neighbors: neighbors.DefaultProtocols(topology),
+		routing:      rules.Provider("routing", id),
+		portIdentity: portIdentitySource(rules.Provider("ports", id)),
+		id:           id,
+		switching:    switchingFor(rules.Provider("switching", id)),
+		power:        powerFor(rules.Provider("power", id)),
+		wireless:     wirelessFor(rules.Provider("wireless", id), dir),
+		services:     servicesFor(rules.Provider("services", id)),
+		neighbor:     neighbors.ForDriver(topology),
+		Neighbors:    neighbors.DefaultProtocols(topology),
 	}
 	s.accessLines(rules.Provider("access", id))
 	return s
@@ -94,6 +101,7 @@ func strategyFor(id string, rules profile.View, dir schema.Catalog) *networkStra
 
 type switchingDriver struct {
 	switching.Profile
+	platform     string
 	vlans        table[VLAN]
 	forwarding   table[ForwardingEntry]
 	bridgeVLAN   Symbol
@@ -102,6 +110,7 @@ type switchingDriver struct {
 
 func switchingFor(id string) switchingDriver {
 	s := switchingDriver{
+		platform:   id,
 		Profile:    switching.For(id),
 		vlans:      table[VLAN]{dot1qVLANFdbID, (*Client).standardVLANs},
 		forwarding: table[ForwardingEntry]{qBridgeFDB, (*Client).standardForwarding},
@@ -145,7 +154,7 @@ func powerFor(id string) powerDriver {
 		s.source = arubaPowerState
 	case "layer3.alcatellucent":
 		s.extension = aluDetection
-	case "layer3.mikrotik":
+	case "layer3.mikrotik", "layer2.mikrotikswos":
 		s.extension = mtStatus
 	case "layer3.huawei":
 		s.source = hwPoePortPowerStatus
