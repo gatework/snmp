@@ -13,6 +13,9 @@ func Drivers() []string {
 			names[name] = struct{}{}
 		}
 	}
+	for _, rule := range readProducts {
+		names[rule.driver] = struct{}{}
+	}
 	for _, group := range identityRules {
 		for _, rule := range group {
 			names[rule.driver] = struct{}{}

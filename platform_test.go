@@ -169,3 +169,23 @@ func TestRadioCapabilityUsesViewCatalog(t *testing.T) {
 		}
 	}
 }
+
+func TestReadOnlySwOSDiscovery(t *testing.T) {
+	r := fixtureMethods("CSS326-24G-2S+ SwOS v2.16")
+	r.values["1.3.6.1.2.1.1.2.0"] = snmp.Value{Kind: snmp.ObjectID, OID: "1.3.6.1.4.1.14988.2"}
+	delete(r.values, "1.3.6.1.2.1.1.7.0")
+	client := openClient(t, r)
+	d, err := client.Discover(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := d.Platform(); p.Driver != "layer2.mikrotikswos" || p.Version.Value != "2.16" || p.Model.Value != "CSS326-24G-2S+" || p.OS != "swos" || d.Capabilities().PowerExtension != "MIKROTIK-MIB::mtxrPOEStatus" {
+		t.Fatal(p, d.Capabilities())
+	}
+	if _, err = d.Changes().Plan(t.Context(), snmp.SetName("local-test")); !errors.Is(err, snmp.ErrChangeConflict) {
+		t.Fatal(err)
+	}
+	if r.reads != 3 || len(r.walks) != 0 {
+		t.Fatal(r.reads, r.walks)
+	}
+}
