@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/gatework/snmp/internal/capability"
+	"github.com/gatework/snmp/internal/query"
 	"github.com/gatework/snmp/internal/schema"
 	"github.com/gatework/snmp/internal/wireless"
 )
@@ -93,7 +94,10 @@ func (c *Client) standardRadios(ctx context.Context) (Sample[[]Radio], error) {
 	cols := c.strategy(ctx).wireless.radio
 	t := project(ctx, c.reader, cols.channel)
 	if cols.channel == dot11CurrentChannel {
-		t.load(ctx, dot11StationID, dot11DesiredSSID)
+		t.load(ctx, dot11StationID)
+		if t.hasPrimaryRow() {
+			t.loadSelection(ctx, dot11DesiredSSID, query.Selection{})
+		}
 	} else {
 		t.load(ctx, cols.name, cols.model, cols.serial, cols.address)
 	}
@@ -180,7 +184,10 @@ func (t *projection) airespaceAssociations(ctx context.Context) (Sample[[]Associ
 }
 
 func (t *projection) instantAssociations(ctx context.Context) (Sample[[]Association], error) {
-	t.load(ctx, aiWlanMACAddress, aiWlanESSID)
+	t.load(ctx, aiWlanMACAddress)
+	if t.hasPrimaryRow() {
+		t.loadSelection(ctx, aiWlanESSID, query.Selection{})
+	}
 	byBSSID := make(map[string]Index)
 	for _, k := range SortedIndices(t.columns[aiWlanMACAddress].Data) {
 		if _, _, ok := indexedMAC(k, 1); !ok {
