@@ -59,7 +59,11 @@ func TestNativeMethodProjections(t *testing.T) {
 			t.Fatal(got, err)
 		}
 		row := got.Data[0]
-		if row.Raw.State != Unknown || row.SourceIndex == "" || row.Symbol == "" || row.Value.State != Present || row.Value.Value.Uint != tc.number || string(row.Value.Value.Bytes) != tc.want || row.Value.Value.Kind != projectionSchemas()[tc.name].Kind {
+		wantRaw := Unknown
+		if tc.key != "" {
+			wantRaw = Present
+		}
+		if row.Raw.State != wantRaw || row.SourceIndex == "" || row.Symbol == "" || row.Value.State != Present || row.Value.Value.Uint != tc.number || string(row.Value.Value.Bytes) != tc.want || row.Value.Value.Kind != projectionSchemas()[tc.name].Kind {
 			t.Fatal(row)
 		}
 	}

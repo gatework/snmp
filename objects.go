@@ -29,13 +29,10 @@ func (o Chassis) Health(ctx context.Context) (Sample[[]Sensor], error) { return 
 // EntityID identifies one ENTITY-MIB component.
 type EntityID uint32
 
-// Get finds a component by physical index, preserving partial observations.
+// Get reads the component's exact instances and only its alias subtree.
+// A missing class instance ends the lookup with ErrMissing.
 func (o Chassis) Get(ctx context.Context, id EntityID) (Sample[Entity], error) {
-	if id == 0 {
-		return Sample[Entity]{}, ErrMalformed
-	}
-	rows, err := o.Entities(ctx)
-	return findRow(rows, err, func(row Entity) bool { return EntityID(row.ID) == id })
+	return o.d.engine.Entity(ctx, uint32(id))
 }
 
 // Wireless exposes radio inventory and association tables.
@@ -83,20 +80,6 @@ type Topology struct{ d *Device }
 // Neighbors reads the selected protocols. Defaults come from the device driver.
 func (o Topology) Neighbors(ctx context.Context, protocols ...NeighborProtocol) (Sample[[]Neighbor], error) {
 	return o.d.engine.Neighbors(ctx, protocols...)
-}
-
-func findRow[T any](rows Sample[[]T], err error, match func(T) bool) (Sample[T], error) {
-	out := Sample[T]{Completion: rows.Completion, ObservedAt: rows.ObservedAt}
-	for _, row := range rows.Data {
-		if match(row) {
-			out.Data = row
-			return out, err
-		}
-	}
-	if err == nil && rows.Completion == Complete {
-		err = ErrMissing
-	}
-	return out, err
 }
 
 // WirelessAddress joins controller-reported station and access point addresses.

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"github.com/gatework/snmp/internal/query"
 )
 
 // A Reader may emit useful rows before discovering that its walk failed.
@@ -67,5 +69,40 @@ func TestProjectionFallback(t *testing.T) {
 				t.Fatal(opt, e)
 			}
 		})
+	}
+}
+
+type interruptedPrimary struct {
+	Reader
+	status Completion
+	cancel context.CancelFunc
+	walks  int
+}
+
+func (r *interruptedPrimary) Walk(context.Context, OID, func(Index, Value) error) (Observation, error) {
+	r.walks++
+	if r.cancel != nil {
+		r.cancel()
+	}
+	return Observation{Completion: r.status}, nil
+}
+
+func TestProjectionRequiresConclusivePrimary(t *testing.T) {
+	t.Parallel()
+	for _, status := range []Completion{Unverified, Partial, Complete, Unsupported} {
+		ctx, cancel := context.WithCancel(t.Context())
+		reader := &interruptedPrimary{status: status}
+		if status == Complete || status == Unsupported {
+			reader.cancel = cancel
+		}
+		var steps []MethodAttempt
+		ctx = query.WithObserver(ctx, MethodReader{attempts: &steps})
+		p := project(ctx, reader, ifDescr, ifName)
+		out, err := p.finish(p.keys())
+		cancel()
+		if !errors.Is(err, ErrIncomplete) || reader.cancel != nil && !errors.Is(err, context.Canceled) ||
+			reader.walks != 1 || p.primary != ifDescr || out.Completion == Complete || len(steps) != 1 || steps[0].Fallback != "" {
+			t.Fatal(status, out, err, reader.walks, steps)
+		}
 	}
 }

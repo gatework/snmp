@@ -33,6 +33,7 @@ type leaf struct {
 	symbol    model.Symbol
 	object    mib.Object
 	wire      protocol.WireType
+	enums     map[int64]bool
 	root      model.OID
 	check     func(model.Index) error
 	selection Selection
@@ -72,7 +73,15 @@ func bindLeaf(dir schema.Catalog, s model.Symbol, sel Selection) (leaf, error) {
 		}
 		root += "." + model.OID(sel.Prefix)
 	}
-	return leaf{symbol: s, object: o, wire: wire, root: root, check: check, selection: sel}, nil
+	b := leaf{symbol: s, object: o, wire: wire, root: root, check: check, selection: sel}
+	// BITS also has labels, but their numbers are bit positions.
+	if wire.Kind() == model.Integer && len(o.Enums) != 0 {
+		b.enums = make(map[int64]bool, len(o.Enums))
+		for _, n := range o.Enums {
+			b.enums[n] = true
+		}
+	}
+	return b, nil
 }
 
 // LeafKind returns the native kind for an SMI primitive, or UnknownKind
