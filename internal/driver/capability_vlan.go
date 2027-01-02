@@ -107,9 +107,20 @@ type Membership = switching.Membership
 // Current and static tables are never joined across different observations.
 func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) {
 	ctx = c.Observation(ctx)
+	return c.membershipProjection(ctx).memberships(ctx)
+}
+
+func (c *Client) membershipProjection(ctx context.Context) *projection {
 	policy := c.strategy(ctx).switching
 	sources := policy.membershipSources()
 	t := project(ctx, c.reader, sources[0], sources[1:]...)
+	if policy.platform == "layer3.sonic" {
+		t.bridgeResolver = sonicBridge{c.Directory}
+	}
+	return t
+}
+
+func (t *projection) memberships(ctx context.Context) (Sample[[]Membership], error) {
 	switch t.primary {
 	case rapidVLANMembers:
 		return t.rapidMemberships(ctx)
@@ -117,8 +128,7 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 		return t.extremeMemberships(ctx)
 	}
 	decode := PortList
-	if policy.platform == "layer3.sonic" {
-		t.bridgeResolver = sonicBridge{c.Directory}
+	if t.bridgeResolver != nil {
 		decode = sonicPortList
 	}
 	untagged := map[Symbol]Symbol{ieeeEgress: ieeeUntagged, ieeeStaticEgress: ieeeStaticUntagged, dot1qVLANCurrentEgressPorts: dot1qVLANCurrentUntaggedPorts, dot1qVLANStaticEgressPorts: dot1qVLANStaticUntaggedPorts}[t.primary]
@@ -139,10 +149,8 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 		}
 		ports := t.cell(t.primary, k, decode)
 		plain := t.cell(untagged, k, decode)
-		bits := make(map[BridgePort]bool, len(plain.Value))
-		for _, p := range plain.Value {
-			bits[p] = true
-		}
+		bitmap := t.raw(untagged, k).Value.Bytes
+		remaining := len(plain.Value)
 		for _, p := range ports.Value {
 			// Limit bitmap expansion independently of the transport row bound.
 			if len(rows) >= 1<<20 {
@@ -150,11 +158,19 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 				return t.finish(rows)
 			}
 			row := t.membershipPort(base, p)
-			row.Untagged = Field[bool]{State: plain.State, Value: bits[p]}
+			row.Untagged.State = plain.State
+			if plain.State == Present {
+				var err error
+				row.Untagged, err = portListMember(bitmap, p)
+				if err != nil {
+					t.invalid(untagged, k)
+				} else if row.Untagged.Value {
+					remaining--
+				}
+			}
 			rows = append(rows, row)
-			delete(bits, p)
 		}
-		if len(bits) > 0 {
+		if remaining > 0 {
 			t.invalid(untagged, k)
 		}
 	}

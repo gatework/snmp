@@ -77,13 +77,18 @@ type EndpointSnapshot struct {
 	auth         Sample[[]AuthorizationSession]
 }
 
-func (s *CollectionSnapshot) collectEndpoints(ctx context.Context, d *Device) {
+func (s *CollectionSnapshot) collectEndpoints(ctx context.Context, d *Device, ingress Sample[map[IfIndex]PortPVID]) {
 	e := &s.endpoints
 	e.learning, e.bindings = s.learning, s.bindings
 	e.edges = s.observe(ctx, "edge", true, d.Switching().EdgePorts)
 	e.auth = s.observe(ctx, "authorization", true, d.Ports().AuthorizationSessions)
 	e.associations = s.observe(ctx, "wireless", true, d.Wireless().Associations)
-	indexEndpoints(e, &s.ports)
+	s.coverage = append(s.coverage, Coverage{Domain: "ingress", Completion: ingress.Completion, ObservedAt: ingress.ObservedAt})
+	stack := s.ports.stack.rows
+	if !s.ports.stack.attempted {
+		stack = s.observe(ctx, "stack", true, d.Ports().Stack)
+	}
+	indexEndpoints(e, &s.ports, ingress, stack)
 	// An externally chosen mapping may explain a candidate, but cannot
 	// independently prove attachment. Preserve all observations for review.
 	switch {
@@ -99,20 +104,23 @@ func (s *CollectionSnapshot) collectEndpoints(ctx context.Context, d *Device) {
 	s.coverage = append(s.coverage, Coverage{Domain: "endpoints", Completion: status, ObservedAt: s.observed})
 }
 
-func indexEndpoints(e *EndpointSnapshot, s *PortSnapshot) {
+func indexEndpoints(e *EndpointSnapshot, s *PortSnapshot, ingress Sample[map[IfIndex]PortPVID], stack Sample[[]StackLink]) {
 	e.evidence = endpoint.Evidence{Ports: make(map[IfIndex]*endpoint.Interface, len(s.ports)), Local: make(map[[6]byte]bool),
 		Complete: s.primary == Complete && s.states.Completion == Complete && s.groups.rows.Completion == Complete &&
 			s.neighbors.rows.Completion == Complete && s.ignoreStatus == Complete && e.learning.rows.Completion == Complete}
-	for _, status := range []Completion{e.edges.Completion, e.auth.Completion, e.associations.Completion, s.vlans.rows.Completion} {
+	for _, status := range []Completion{e.edges.Completion, e.auth.Completion, e.associations.Completion, s.vlans.rows.Completion, ingress.Completion, stack.Completion} {
 		if status != Unsupported && status != Complete {
 			e.evidence.Complete = false
 		}
 	}
+	aggregated := s.stackedAggregates(stack.Data)
 	for _, p := range s.ports {
 		st := s.states.Data[p.Index]
 		up := st.OperStatus.State == Present && st.OperStatus.Value == 1 && !(st.AdminStatus.State == Present && st.AdminStatus.Value != 1)
 		ev := &endpoint.Interface{Up: up, Ignored: s.ignored[p.Index]}
-		ev.Role.Aggregated = len(s.groups.positions[p.Index]) > 0
+		ev.Role.Aggregated = len(s.groups.positions[p.Index]) > 0 || aggregated[p.Index]
+		port := ingress.Data[p.Index]
+		ev.Role.PVID, ev.Role.PVIDInferred = port.PVID, port.Inferred
 		for _, i := range s.vlans.positions[p.Index] {
 			ev.Membership(s.vlans.rows.Data[i])
 		}

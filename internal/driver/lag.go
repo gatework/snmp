@@ -27,6 +27,7 @@ type lagReader struct {
 	policy    switching.Profile
 	available bool
 	links     switching.Attachments
+	mlt       *mltTable
 }
 
 func (c *Client) lagReader(ctx context.Context) *lagReader {

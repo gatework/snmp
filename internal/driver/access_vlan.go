@@ -81,9 +81,5 @@ func (c *Client) staticMember(ctx context.Context, sym Symbol, vid model.VLANID,
 	if c.strategy(ctx).switching.platform == "layer3.sonic" && sonicHexList.Match(v.Value.Bytes) {
 		return Field[bool]{State: Invalid}, ErrMalformed
 	}
-	bit := port - 1
-	if int(bit/8) >= len(v.Value.Bytes) {
-		return Field[bool]{State: Invalid}, ErrMalformed
-	}
-	return Field[bool]{State: Present, Value: v.Value.Bytes[bit/8]&(0x80>>(bit%8)) != 0}, nil
+	return portListMember(v.Value.Bytes, port)
 }

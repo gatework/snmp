@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -22,6 +23,7 @@ type projection struct {
 	bridgeResolver query.Resolver
 	columns        map[Symbol]Sample[map[Index]Field[Value]]
 	primary        Symbol
+	primaryErr     error
 	observed       time.Time
 	issues         []error
 	rowIssue       error
@@ -177,7 +179,7 @@ func (t *projection) outcome(hasRows bool) (Completion, error) {
 		return status, errors.Join(ErrIncomplete, t.rowIssue, errors.Join(t.issues...))
 	}
 	if status == Unsupported {
-		return status, ErrUnsupported
+		return status, cmp.Or(t.primaryErr, ErrUnsupported)
 	}
 	return status, nil
 }

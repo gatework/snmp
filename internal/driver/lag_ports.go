@@ -86,7 +86,7 @@ func (r *lagReader) fromIndex(ctx context.Context, sym Symbol) {
 			continue
 		}
 		master := IfIndex(r.number(sym, idx).Value)
-		if master == 0 {
+		if master == 0 || r.mlt != nil && (r.mlt.blocked[master] || r.mlt.blocked[port]) {
 			continue
 		}
 		if master == port {
@@ -182,36 +182,6 @@ func (r *lagReader) foundryPorts(ctx context.Context) {
 			data = data[2:]
 			if idx != "0" {
 				r.add(foundryTrunk, r.port(foundryPort, k).Value, r.port(foundryPort, idx).Value)
-			}
-		}
-	}
-}
-
-func (r *lagReader) rapidKeys(ctx context.Context) map[Index]IfIndex {
-	m := make(map[Index]IfIndex)
-	for idx := range r.col(ctx, rapidIndex) {
-		r.col(ctx, rapidDP)
-		r.col(ctx, rapidPorts)
-		id := r.port(rapidIndex, idx)
-		if id.State != Present {
-			continue
-		}
-		p := r.number(rapidDP, idx).Value
-		bits := r.octets(rapidPorts, idx).Value
-		if p > 0 && uint64(p/8) < uint64(len(bits)) && bits[p/8]&(0x80>>(p%8)) != 0 {
-			id.Value = IfIndex(p)
-		}
-		m[idx] = id.Value
-	}
-	return m
-}
-
-func (r *lagReader) rapidMembers(ctx context.Context) {
-	keys := r.rapidKeys(ctx)
-	for _, idx := range SortedIndices(keys) {
-		for _, p := range r.cell(rapidPorts, idx, PortList).Value {
-			if p > 1 {
-				r.add(rapidPorts, keys[idx], IfIndex(p-1))
 			}
 		}
 	}

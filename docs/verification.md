@@ -154,3 +154,18 @@
 合成基准使用 Go 1.27.5、darwin/arm64、Apple M5，参数为 `-cpu=1 -benchmem -count=3`。以 `-benchtime=150ms` 复验 48、2,048 和 10,000 口的标准 `Ports.Get`，每次均为 5 次读取、零次遍历，分配量依次为 15,112、15,160 和 15,184 字节。48 和 2,048 口的快照采集均遍历 21 列，`Lookup` 零分配。
 
 用 `-benchtime=250ms` 复验 5 万条 MAC 的独立 `Forwarding`。1 个和 4,094 个 VLAN 共享 FDB 时，单次分配量中位数分别约 18.2 MB、20.1 MB。转发表为每行保留额外的端口证据，共享 VLAN 集合。单次独立查询跳过原始整列缓存，组合采集仍复用本轮读取。
+
+## v0.5.0 发布复验
+
+沿用 v0.4.0 审查时的 15 个离线用例，开启竞态检测并随机排序后全部通过。下表列出已纳入仓库、可由 `make check` 重复运行的回归测试。
+
+| 验收范围 | 回归依据 |
+| --- | --- |
+| 带标签成员和审批 | [变更时序](../internal/change/tagged_test.go)、[读取证据](../internal/driver/rapid_tagging_test.go)检查 RapidCity 模式、HP 无标签位和读回漂移。[旧策略](../internal/change/policy_revision_test.go)验证解析、执行与独立核验均拒绝旧计划 |
+| 终端与交换 | [入口与聚合](../endpoint_switching_test.go)、[入口来源](../internal/driver/ingress_test.go)、[MLT 身份](../internal/driver/lag_mlt_test.go)和[位图宽度](../internal/driver/port_bitmap_test.go)覆盖无出口行、冲突映射、聚合成员和第 9 个端口缺少字节 |
+| VRF | [子网归属](../internal/driver/vrf_subnet_test.go)覆盖跨实例冲突、路由接口 0、来源不支持、中断和同前缀多接口 |
+| 方法与无线 | [整列及精确读取](../method_columns_test.go)检查来源范围、枚举、协议例外与批量结果。[SSID](../ssid_test.go)按各自来源校验长度，保留合法的二进制名称 |
+
+从空模块缓存载入候选模块，校验依赖并运行 15 个根包示例。独立调用方通过 `ParsePlan` 验证同一别名业务的 4.2 计划被拒绝、4.3 计划可以解析，另核验超长 SSID 和新增公开字段。CLI 的 45 页合成输出均通过对应的单设备和批量 v1、v2 JSON Schema。
+
+使用 `-cpu=1 -benchmem -count=3 -benchtime=150ms` 复测。48、2,048 和 10,000 口的标准 `Ports.Get` 均为 5 次读取、零次遍历。48 和 2,048 口的端口快照均遍历 21 列，`Lookup` 零分配。5 万条 MAC 共享 FDB 时，1 个及 4,094 个 VLAN 的单次分配量中位数分别约 18.2 MB、20.1 MB。

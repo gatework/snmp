@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 
+	"github.com/gatework/snmp/internal/query"
 	"github.com/gatework/snmp/internal/wireless"
 )
 
@@ -17,7 +18,7 @@ func (c *Client) SSIDs(ctx context.Context) (Sample[[]wireless.SSID], error) {
 	if source == "" {
 		return Sample[[]wireless.SSID]{Completion: Unsupported}, ErrUnsupported
 	}
-	t := project(ctx, c.reader, source)
+	t := c.projectLeaf(ctx, source, query.Selection{})
 	switch c.Provider(ctx, "wireless") {
 	case "layer3.meraki":
 		return t.finish(t.merakiSSIDs(ctx))

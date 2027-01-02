@@ -145,26 +145,10 @@ func (v *vrfRead) membershipCovered(row Instance) bool {
 }
 
 func (v *vrfRead) contextPorts(ctx context.Context, name string) vrfPorts {
-	out := make(vrfPorts)
 	if v.voss {
-		for port, owner := range v.vossPorts(ctx) {
-			if owner == name {
-				out[port] = name
-			}
-		}
-		v.loadVRF(ctx, ipAdEntIfIndex)
-		for _, route := range v.localRoutes(ctx, name) {
-			if route.port.State == Present {
-				out[route.port.Value] = name
-			}
-			if route.hop.Is4() && !route.hop.IsUnspecified() {
-				if port := v.port(ipAdEntIfIndex, Index(route.hop.String())); port.State == Present {
-					out[port.Value] = name
-				}
-			}
-		}
-		return out
+		return v.vossContextPorts(ctx, name)
 	}
+	out := make(vrfPorts)
 	v.loadVRF(ctx, inetCidrRouteIfIndex, ifName)
 	byName := make(map[string]IfIndex)
 	for _, k := range SortedIndices(v.columns[ifName].Data) {
@@ -189,6 +173,36 @@ func (v *vrfRead) contextPorts(ctx context.Context, name string) vrfPorts {
 		if ok && byName[label] != 0 {
 			out[byName[label]] = name
 		}
+	}
+	return out
+}
+
+func (v *vrfRead) vossContextPorts(ctx context.Context, name string) vrfPorts {
+	owners := v.vossPorts(ctx)
+	out := make(vrfPorts)
+	for port, owner := range owners {
+		if owner == name {
+			out[port] = name
+		}
+	}
+	v.loadVRF(ctx, ipAdEntIfIndex)
+	for _, route := range v.localRoutes(ctx, name, owners) {
+		if route.port.State == Present {
+			out[route.port.Value] = name
+		}
+		if !route.hop.Is4() || route.hop.IsUnspecified() {
+			continue
+		}
+		key := Index(route.hop.String())
+		port := v.port(ipAdEntIfIndex, key)
+		if port.State != Present {
+			continue
+		}
+		if owner, assigned := owners[port.Value]; assigned && owner != name {
+			v.invalid(ipAdEntIfIndex, key)
+			continue
+		}
+		out[port.Value] = name
 	}
 	return out
 }

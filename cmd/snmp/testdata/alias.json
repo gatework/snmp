@@ -5,7 +5,7 @@
     "device_id": "edge-01",
     "driver_id": "standard",
     "catalog_version": "41b290e2a6c0cdc24d047ab933abbdfce6568bbc29e24c65bb41ab5065e64488",
-    "policy_version": "4.2-5885103e6a406a6e3d13e9f2001f850d6809f23e6d07dfa4a2fc381d2709d4d1",
+    "policy_version": "4.3-5885103e6a406a6e3d13e9f2001f850d6809f23e6d07dfa4a2fc381d2709d4d1",
     "sys_object_id": "1.3.6.1.4.1.32473.1",
     "version": 4,
     "id": "00000000000000000000000000000001",
@@ -51,5 +51,5 @@
       ]
     ]
   },
-  "sha256": "4acfeb41b0e3392595c1417d0a71615327f5a26fe328d65de5620aa57a19ddba"
+  "sha256": "e7dfc829be3ba308872d9c4850101a34e221aec0e854bbd634786176e01fec2f"
 }

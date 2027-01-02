@@ -92,6 +92,8 @@ func (p *planner) hp(ctx context.Context, q Request, index, vid int64) {
 	p.require(mode == 1 || mode == 2, "unknown frame admission policy")
 	if q.Action == TagVLAN {
 		p.require(mode == 2 || current != vid, "cannot tag current untagged VLAN")
+		native := p.untagged(ctx, q.vlanIndex(), port, target)
+		p.require(!p.member(native, port-1), "cannot tag an untagged member")
 		p.set(ctx, dot1qVLANStaticEgressPorts, q.vlanIndex(), p.modify(target, port-1, true))
 		return
 	}

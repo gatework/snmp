@@ -1,4 +1,4 @@
-# 路由邻居
+# 路由邻居和 VRF 子网
 
 在已有的 `Device` 上取得 `r := device.Routing()`。每个查询只观察当前设备和协议上下文，独立使用一份采集预算。跨设备存储时，保留设备 ID、逻辑作用域以及每行的 `Scope`（协议上下文）、`Source`（状态列）和 `Index`（完整数字后缀）。相同 IP 可以对应多个邻居。
 
@@ -7,6 +7,12 @@
 | `r.BGPPeers(ctx)` | `Sample[[]BGPPeer]` | `BGP4-MIB::bgpPeerState` 的远端 IPv4 地址，或 `CISCO-BGP4-MIB::cbgpPeer2State` 的地址类型、长度、地址字节 |
 | `r.OSPFNeighbors(ctx)` | `Sample[[]OSPFNeighbor]` | `OSPF-MIB::ospfNbrState` 的 IPv4 地址、无编号接口索引 |
 | `r.OSPFv3Neighbors(ctx)` | `Sample[[]OSPFv3Neighbor]` | `OSPFV3-MIB::ospfv3NbrState` 的本地 ifIndex、接口实例 ID、邻居路由器 ID |
+
+## VRF 子网的接口归属
+
+`device.Routing().VRF("red").Subnets(ctx)` 按前缀合并地址和直连路由。`VRFSubnet.Interfaces` 按数字升序保留去重后的有效候选。`Interface` 优先返回唯一的地址接口，只有路由来源时取唯一的路由接口。同一优先级出现多个接口时返回 `Unknown`。例如 Fortinet 上两个接口共享前缀时，仍可从候选列表取回两个编号。
+
+路由接口编号为零表示 `Absent`，列不受支持时为 `Unknown`。接口归属与所查 VRF 冲突时返回 `Partial` 和 `ErrMalformed`，冲突接口不会进入候选列表。若连 VRF 成员关系都无法可靠建立，就不能根据该批结果判断子网已消失。
 
 ## 如何使用观测
 

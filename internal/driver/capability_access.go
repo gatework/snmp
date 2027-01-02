@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/gatework/snmp/internal/ports"
+	"github.com/gatework/snmp/internal/query"
 )
 
 // PowerPort reports PSE port data. Class is the IEEE class number. Group
@@ -154,8 +155,10 @@ type AccessPort = ports.AccessPort
 // AccessState reads IEEE8021-PAE-MIB authentication and authorization status.
 func (c *Client) AccessState(ctx context.Context) (Sample[[]AccessPort], error) {
 	ctx = c.operation(ctx)
-	t := project(ctx, c.reader, dot1xAuthPaeState)
-	t.load(ctx, dot1xAuthAuthControlledPortStatus)
+	t := c.projectLeaf(ctx, dot1xAuthPaeState, query.Selection{})
+	if t.hasPrimaryRow() {
+		t.loadSelection(ctx, dot1xAuthAuthControlledPortStatus, query.Selection{})
+	}
 	var rows []AccessPort
 	for _, k := range t.keys() {
 		p, err := indexParts(k, 1)

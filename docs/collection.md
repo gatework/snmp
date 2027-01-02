@@ -101,4 +101,6 @@ MCP 示例采用标准输入输出，每行一条 JSON-RPC 消息。执行 `init
 
 - `ForwardingEntry.VLANs` 使用不可变 `VLANSet`。把 `len(row.VLANs)` 调整为 `row.VLANs.Len()`，遍历用 `range row.VLANs.All()`，需要可编辑切片时调用 `Values()`。
 - 固定版 MIB 的新增读取项包括学习状态、LLDP 启用能力、认证会话 MAC 及状态、运行态边缘端口、现代与传统 ARP/ND 表。更新录制数据时分别声明完整空表和不支持。没有记录的列保持离线缺失。
-- 策略 4.0 及更早的变更计划须按业务意图重新规划并审批。详见[写入与对账](changes.md)。
+- 终端查询会核对入口 PVID 与活动接口堆栈关系。检查 `Coverage()` 的 `ingress` 和 `stack`，并为回放补齐对应列。即使没有出口成员行，也可能读到明确的 PVID。`PortRole.PVIDInferred` 表示由唯一无标签成员推断的 PVID。
+- 逻辑聚合接口及其活动成员均不能作为已确认的直连接口。VOSS 的多个 MLT 复用逻辑接口或成员时返回部分结果。VLAN 位图过短时，未覆盖端口的 `Untagged` 为 `Invalid`，不能按带标签处理。
+- 策略 4.2 及更早的变更计划须按业务意图重新规划并审批。详见[写入与对账](changes.md)。

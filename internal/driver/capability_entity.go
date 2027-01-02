@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/gatework/snmp/internal/inventory"
+	"github.com/gatework/snmp/internal/query"
 )
 
 // EntityAlias identifies a port in one logical context of a physical entity.
@@ -19,12 +20,30 @@ func entityColumns() []Symbol {
 		entPhysicalModelName, entPhysicalSerialNum, entPhysicalHardwareRev, entPhysicalFirmwareRev, entPhysicalSoftwareRev, entAliasMappingIdentifier}
 }
 
+func (c *Client) entityProjection(ctx context.Context, sel query.Selection) *projection {
+	t := c.projectLeaf(ctx, entPhysicalClass, sel)
+	if !t.hasPrimaryRow() {
+		return t
+	}
+	for _, sym := range entityColumns() {
+		if err := ctx.Err(); err != nil {
+			t.issues = append(t.issues, err)
+			break
+		}
+		column := sel
+		if sym == entAliasMappingIdentifier && sel.Exact != "" {
+			column = query.Selection{Prefix: sel.Exact}
+		}
+		t.loadSelection(ctx, sym, column)
+	}
+	return t
+}
+
 // Entities joins ENTITY-MIB components and interface aliases without
 // assuming a physical component index is an interface index.
 func (c *Client) Entities(ctx context.Context) (Sample[[]Entity], error) {
 	ctx = c.operation(ctx)
-	t := project(ctx, c.reader, entPhysicalClass)
-	t.load(ctx, entityColumns()...)
+	t := c.entityProjection(ctx, query.Selection{})
 	aliases := t.entityAliases()
 	var rows []Entity
 	for _, k := range t.keys() {
@@ -39,13 +58,17 @@ func (c *Client) Entities(ctx context.Context) (Sample[[]Entity], error) {
 }
 
 func (t *projection) entity(k Index, id uint32, aliases []EntityAlias) Entity {
+	class := t.number(entPhysicalClass, k)
+	if class.State != Present {
+		return Entity{ID: id, Class: class}
+	}
 	parent := t.number(entPhysicalContainedIn, k)
 	if parent.State == Present && (parent.Value == id || parent.Value > 2147483647) {
 		parent.State = Invalid
 		t.invalid(entPhysicalContainedIn, k)
 	}
 	return Entity{
-		ID: id, Class: t.number(entPhysicalClass, k), Parent: parent,
+		ID: id, Class: class, Parent: parent,
 		Position: t.cell(entPhysicalParentRelPos, k, capInt32),
 		Name:     t.text(entPhysicalName, k), Description: t.text(entPhysicalDescr, k),
 		Manufacturer: t.text(entPhysicalMfgName, k), Model: t.text(entPhysicalModelName, k),

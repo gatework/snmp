@@ -210,17 +210,27 @@ func (v *vrfRead) vossPorts(ctx context.Context) map[IfIndex]string {
 			if name == "" {
 				continue
 			}
+			var port IfIndex
 			if sym == vrfRCIPID {
 				first, _, ok := strings.Cut(string(k), ".")
-				port, err := ParseIfIndex(Index(first))
+				var err error
+				port, err = ParseIfIndex(Index(first))
 				if !ok || err != nil {
 					v.invalid(sym, k)
 					continue
 				}
-				out[port] = name
-			} else if p := v.port(vrfRCVLANIf, k); p.State == Present {
-				out[p.Value] = name
+			} else {
+				p := v.port(vrfRCVLANIf, k)
+				if p.State != Present {
+					continue
+				}
+				port = p.Value
 			}
+			if previous, found := out[port]; found && previous != name {
+				v.invalid(sym, k)
+				continue
+			}
+			out[port] = name
 		}
 	}
 	return out

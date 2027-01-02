@@ -18,6 +18,8 @@
 
 精确查询 `chassis.serial` 先读实体类别，确认主行后只读同一实例的序列号。`access.authenticator_state` 直接读取认证状态实例。读取完整的 `Chassis.Get` 时，只有实体别名映射需要按该实体的前缀遍历。回放样本和自定义 `Reader` 请覆盖这些范围。见[实例与来源测试](../method_exact_test.go)。
 
+这两个方法的整表查询也仅请求上述列。整表和精确读取都按当前 MIB 校验枚举和线类型。主列返回 `noSuchObject` 时保留 `ErrNoSuchObject`，精确实例返回 `noSuchInstance` 时可确定该行缺失。已有实体但序列号列不受支持时，`chassis.serial` 保留实体和 `Unknown` 字段，返回 `Partial` 并报告错误。批量调用应检查每项的 `Conclusive()`。见[整表与批量测试](../method_columns_test.go)。
+
 ### Catalyst 1300 双工状态
 
 内置 `ports.duplex` 在标准列不可用或完整空表时可回退到 `ports.mau_duplex`。后者按接口归并 `MAU-MIB::ifMauType` 和 `MAU-MIB::ifMauStatus`。只有两列采集完整、恰好一个 MAU 为 `operational(3)`，其余均为 `standby(4)` 或 `shutdown(5)` 时，才从工作 MAU 的类型推导双工。单个 MAU 也要求明确的运行状态。缺失状态、多个运行单元或未知介质都不能给出确定双工。
