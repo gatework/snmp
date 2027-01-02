@@ -139,6 +139,12 @@ func (r *relations[T]) index(ctx context.Context, read func(context.Context) (Sa
 // Snapshot collects each selected table once and keeps independent coverage.
 // A partial relation leaves the other relations and interface rows available.
 func (p Ports) Snapshot(ctx context.Context, q PortQuery) (Sample[PortSnapshot], error) {
+	return p.snapshot(ctx, q, p.d.Switching().Memberships)
+}
+
+type membershipReader func(context.Context) (Sample[[]Membership], error)
+
+func (p Ports) snapshot(ctx context.Context, q PortQuery, memberships membershipReader) (Sample[PortSnapshot], error) {
 	ctx = p.d.engine.Observation(ctx)
 	var out Sample[PortSnapshot]
 	s := &out.Data
@@ -162,7 +168,7 @@ func (p Ports) Snapshot(ctx context.Context, q PortQuery) (Sample[PortSnapshot],
 	for i, port := range s.ports {
 		s.byID[port.Index] = i
 	}
-	if issue := s.join(ctx, p, q); issue != nil {
+	if issue := s.join(ctx, p, q, memberships); issue != nil {
 		out.Completion = Partial
 		err = errors.Join(ErrIncomplete, err, issue)
 	}
@@ -223,7 +229,7 @@ func (s *PortSnapshot) readStates(ctx context.Context, p Ports) error {
 	return err
 }
 
-func (s *PortSnapshot) join(ctx context.Context, p Ports, q PortQuery) error {
+func (s *PortSnapshot) join(ctx context.Context, p Ports, q PortQuery, memberships membershipReader) error {
 	var issues []error
 	sw := p.d.Switching()
 	if q.State {
@@ -247,7 +253,7 @@ func (s *PortSnapshot) join(ctx context.Context, p Ports, q PortQuery) error {
 		}))
 	}
 	if q.VLANs {
-		issues = append(issues, s.vlans.index(ctx, sw.Memberships, func(row Membership, i int) { s.vlans.resolved(row.Interface, i) }))
+		issues = append(issues, s.vlans.index(ctx, memberships, func(row Membership, i int) { s.vlans.resolved(row.Interface, i) }))
 	}
 	if q.Neighbors {
 		read := func(ctx context.Context) (Sample[[]Neighbor], error) { return p.d.Topology().Neighbors(ctx) }
@@ -293,4 +299,23 @@ func (s *PortSnapshot) hasObservations() bool {
 	return s.Len() > 0 || len(s.states.Data) > 0 || len(s.media.rows.Data) > 0 ||
 		len(s.stack.rows.Data) > 0 || len(s.groups.rows.Data) > 0 ||
 		len(s.vlans.rows.Data) > 0 || len(s.neighbors.rows.Data) > 0
+}
+
+// An explicit ieee8023adLag and its active lower interfaces remain
+// aggregates even when the LACP table describes only unrelated ports.
+func (s *PortSnapshot) stackedAggregates(links []StackLink) map[IfIndex]bool {
+	const ieee8023adLag = 161
+	aggregated := make(map[IfIndex]bool)
+	for id, state := range s.states.Data {
+		if state.Type.State == Present && state.Type.Value == ieee8023adLag {
+			aggregated[id] = true
+		}
+	}
+	for _, link := range links {
+		typ := s.states.Data[link.Higher].Type
+		if typ.State == Present && typ.Value == ieee8023adLag {
+			aggregated[link.Lower] = true
+		}
+	}
+	return aggregated
 }

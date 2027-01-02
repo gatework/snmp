@@ -41,6 +41,7 @@ type Role struct {
 	Edge               model.Field[bool]
 	Aggregated, Tagged bool
 	PVID               model.Field[model.VLANIndex]
+	PVIDInferred       bool // The PVID comes from a unique untagged membership.
 }
 
 // Candidate retains its complete forwarding row even on a failed association.
@@ -131,6 +132,9 @@ func (p *Interface) Edge(e switching.EdgePort) { merge(&p.Role.Edge, e.Operation
 // Membership retains explicit tags and conflicting ingress assignments.
 func (p *Interface) Membership(m switching.Membership) {
 	merge(&p.Role.PVID, m.PVID)
+	if m.PVID.State == model.Present || p.Role.PVID.State != model.Present {
+		p.Role.PVIDInferred = false
+	}
 	p.Role.Tagged = p.Role.Tagged || m.Tagged().Value
 }
 

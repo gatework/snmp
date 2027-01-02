@@ -217,6 +217,8 @@ func (s *CollectionSnapshot) collectDomains(ctx context.Context, d *Device, q Co
 		s.coverage = append(s.coverage, Coverage{Domain: "counters", Completion: s.counters.Completion(), ObservedAt: s.counters.StartedAt(), Err: err})
 	}
 	var pq PortQuery
+	var ingress Sample[map[IfIndex]PortPVID]
+	memberships := d.Switching().Memberships
 	if q.Ports != nil {
 		pq = *q.Ports
 	}
@@ -225,11 +227,16 @@ func (s *CollectionSnapshot) collectDomains(ctx context.Context, d *Device, q Co
 		pq.Groups = true
 		pq.Neighbors = true
 		pq.VLANs = true
+		memberships = func(ctx context.Context) (Sample[[]Membership], error) {
+			rows, ports, err := d.engine.EndpointVLANs(ctx)
+			ingress = ports
+			return rows, err
+		}
 	}
 	pq.Forwarding = pq.Forwarding || q.Endpoints != nil || q.Learning != nil
 	if q.Ports != nil || q.Inventory != nil || q.Endpoints != nil {
 		s.ports = s.observe(ctx, "ports", false, func(ctx context.Context) (Sample[PortSnapshot], error) {
-			return d.Ports().Snapshot(ctx, pq)
+			return d.Ports().snapshot(ctx, pq, memberships)
 		}).Data
 		s.portCoverage(pq)
 	}
@@ -264,7 +271,7 @@ func (s *CollectionSnapshot) collectDomains(ctx context.Context, d *Device, q Co
 		s.bindings.sources = sources
 	}
 	if q.Endpoints != nil {
-		s.collectEndpoints(ctx, d)
+		s.collectEndpoints(ctx, d, ingress)
 	}
 }
 

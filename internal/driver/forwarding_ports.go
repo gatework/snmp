@@ -162,29 +162,8 @@ func (s sonicBridge) Check(sym Symbol, column bool) (func(Index) error, error) {
 // An MLT remains the forwarding interface even while all its members
 // are down. Only an actual configured member can be its designated port.
 func (r *lagReader) mltForwarding(ctx context.Context) (map[IfIndex]Field[IfIndex], error) {
-	keys := r.rapidKeys(ctx)
-	members := make(map[IfIndex]Field[IfIndex], len(keys))
-	for _, k := range SortedIndices(keys) {
-		id := r.port(rapidIndex, k).Value
-		member := Field[IfIndex]{State: Absent}
-		switch {
-		case r.columns[rapidDP].Completion != Complete || r.columns[rapidPorts].Completion != Complete:
-			member.State = Unknown
-		case keys[k] != id:
-			member = Field[IfIndex]{State: Present, Value: keys[k]}
-		}
-		if _, seen := members[id]; seen {
-			r.invalid(rapidIndex, k)
-			member = Field[IfIndex]{State: Invalid}
-		}
-		members[id] = member
-	}
+	members := r.readMLTs(ctx).designated
 	if state, err := r.result(); state == Partial {
-		if r.columns[rapidIndex].Completion != Complete {
-			for id := range members {
-				members[id] = Field[IfIndex]{}
-			}
-		}
 		return members, err
 	}
 	return members, nil

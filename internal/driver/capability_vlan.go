@@ -107,9 +107,20 @@ type Membership = switching.Membership
 // Current and static tables are never joined across different observations.
 func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) {
 	ctx = c.Observation(ctx)
+	return c.membershipProjection(ctx).memberships(ctx)
+}
+
+func (c *Client) membershipProjection(ctx context.Context) *projection {
 	policy := c.strategy(ctx).switching
 	sources := policy.membershipSources()
 	t := project(ctx, c.reader, sources[0], sources[1:]...)
+	if policy.platform == "layer3.sonic" {
+		t.bridgeResolver = sonicBridge{c.Directory}
+	}
+	return t
+}
+
+func (t *projection) memberships(ctx context.Context) (Sample[[]Membership], error) {
 	switch t.primary {
 	case rapidVLANMembers:
 		return t.rapidMemberships(ctx)
@@ -117,8 +128,7 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 		return t.extremeMemberships(ctx)
 	}
 	decode := PortList
-	if policy.platform == "layer3.sonic" {
-		t.bridgeResolver = sonicBridge{c.Directory}
+	if t.bridgeResolver != nil {
 		decode = sonicPortList
 	}
 	untagged := map[Symbol]Symbol{ieeeEgress: ieeeUntagged, ieeeStaticEgress: ieeeStaticUntagged, dot1qVLANCurrentEgressPorts: dot1qVLANCurrentUntaggedPorts, dot1qVLANStaticEgressPorts: dot1qVLANStaticUntaggedPorts}[t.primary]
