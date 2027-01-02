@@ -4,6 +4,7 @@ import (
 	"context"
 	"regexp"
 
+	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/switching"
 )
 
@@ -77,40 +78,25 @@ func (t *projection) rapidMemberships(ctx context.Context) (Sample[[]Membership]
 }
 
 func (t *projection) rapidUntagged(k Index, row Membership) Field[bool] {
-	tagging := t.number(rapidTag, k)
-	if tagging.State == Absent || t.columns[rapidTag].Completion == Unsupported {
-		kind := t.number(rapidType, k)
-		if kind.State == Present && kind.Value != 1 && kind.Value != 2 {
-			t.invalid(rapidType, k)
-			kind.State = Invalid
+	mode := model.RapidTagging{PerformTagging: t.number(rapidTag, k)}
+	source := rapidTag
+	switch {
+	case mode.PerformTagging.State == Absent || t.columns[rapidTag].Completion == Unsupported:
+		source = rapidType
+		mode.PerformTagging.State = Absent
+		mode.PortType = t.number(source, k)
+	case mode.PerformTagging.State == Present && mode.PerformTagging.Value == 1:
+		source = rapidUntagDefault
+		mode.UntagDefault = t.number(source, k)
+		if mode.UntagDefault.State == Absent || t.columns[source].Completion == Unsupported {
+			// Legacy reads use the MIB default (false) for this optional
+			// setting. A partial table cannot supply that evidence.
+			mode.UntagDefault = Field[uint32]{State: Present, Value: 2}
 		}
-		return Field[bool]{State: kind.State, Value: kind.Value == 1}
 	}
-	if tagging.State != Present {
-		return Field[bool]{State: tagging.State}
+	untagged := mode.Untagged(row.VLAN, row.PVID)
+	if untagged.State == Invalid {
+		t.invalid(source, k)
 	}
-	switch tagging.Value {
-	case 1:
-		native := t.number(rapidUntagDefault, k)
-		if native.State == Absent || t.columns[rapidUntagDefault].Completion == Unsupported || native.State == Present && native.Value == 2 {
-			return Field[bool]{State: Present}
-		}
-		if native.State != Present {
-			return Field[bool]{State: native.State}
-		}
-		if native.Value != 1 {
-			t.invalid(rapidUntagDefault, k)
-			return Field[bool]{State: Invalid}
-		}
-	case 2:
-		return Field[bool]{State: Present, Value: true}
-	case 3, 4:
-	default:
-		t.invalid(rapidTag, k)
-		return Field[bool]{State: Invalid}
-	}
-	if row.PVID.State != Present {
-		return Field[bool]{State: Unknown}
-	}
-	return Field[bool]{State: Present, Value: (row.VLAN == row.PVID.Value) != (tagging.Value == 3)}
+	return untagged
 }
