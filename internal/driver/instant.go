@@ -25,19 +25,27 @@ func (r *baseMACReader) instantMAC(ctx context.Context) net.HardwareAddr {
 		r.issue = err
 		return nil
 	}
-	keys := SortedIndices(names.Data)
 	for _, want := range []string{"BR0", "eth0"} {
-		for _, k := range keys {
-			if names.Data[k].Value != want || macs.Data[k].State != Present {
+		var selected net.HardwareAddr
+		for k, name := range names.Data {
+			if name.State != Present || name.Value != want || macs.Data[k].State != Present {
 				continue
 			}
 			addr := r.binary(macs.Data[k].Value)
 			if r.issue != nil {
 				return nil
 			}
-			if addr != nil && [6]byte(addr) != [6]byte{} {
-				return addr
+			if addr == nil || [6]byte(addr) == [6]byte{} {
+				continue
 			}
+			if selected != nil && [6]byte(selected) != [6]byte(addr) {
+				r.issue = fmt.Errorf("%s: conflicting interface addresses: %w", want, ErrMalformed)
+				return nil
+			}
+			selected = addr
+		}
+		if selected != nil {
+			return selected
 		}
 	}
 	return nil

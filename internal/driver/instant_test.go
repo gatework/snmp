@@ -107,3 +107,15 @@ func TestPlatformBaseMAC(t *testing.T) {
 		}
 	}
 }
+
+func TestInstantBaseMACConflict(t *testing.T) {
+	t.Parallel()
+	c := capClient(t, "layer3.arubainstant", nil,
+		capRecord{ifDescr, "1", capText("BR0")}, capRecord{ifPhysAddress, "1", capBytes(2, 0, 0, 0, 0, 1)},
+		capRecord{ifDescr, "2", capText("BR0")}, capRecord{ifPhysAddress, "2", capBytes(2, 0, 0, 0, 0, 2)},
+		capRecord{ifDescr, "3", capText("eth0")}, capRecord{ifPhysAddress, "3", capBytes(2, 0, 0, 0, 0, 3)})
+	got, err := c.BaseMAC(t.Context())
+	if !errors.Is(err, ErrMalformed) || got.Completion != Partial || got.Data.State != Invalid {
+		t.Fatal(got, err)
+	}
+}
