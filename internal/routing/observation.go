@@ -72,11 +72,15 @@ type Instance struct {
 // VRFSubnet merges interface networks and connected routes within a VRF.
 // Sources contains "address", "route", or both, in that order.
 type VRFSubnet struct {
-	Scope     string
-	Name      string
-	Prefix    netip.Prefix
+	Scope  string
+	Name   string
+	Prefix netip.Prefix
+	// Interface is the unique address interface, or the unique connected
+	// route interface if no address was observed. Ties remain unknown.
 	Interface model.Field[model.IfIndex]
-	Sources   []string
+	// Interfaces contains all distinct, in-scope candidates in numeric order.
+	Interfaces []model.IfIndex
+	Sources    []string
 }
 
 // InetAddress is an RFC 4001 address with an optional numeric zone.

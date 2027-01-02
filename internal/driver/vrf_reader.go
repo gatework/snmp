@@ -147,18 +147,23 @@ func (v *vrfRead) membershipCovered(row Instance) bool {
 func (v *vrfRead) contextPorts(ctx context.Context, name string) vrfPorts {
 	out := make(vrfPorts)
 	if v.voss {
-		for port, owner := range v.vossPorts(ctx) {
+		owners := v.vossPorts(ctx)
+		for port, owner := range owners {
 			if owner == name {
 				out[port] = name
 			}
 		}
 		v.loadVRF(ctx, ipAdEntIfIndex)
-		for _, route := range v.localRoutes(ctx, name) {
+		for _, route := range v.localRoutes(ctx, name, owners) {
 			if route.port.State == Present {
 				out[route.port.Value] = name
 			}
 			if route.hop.Is4() && !route.hop.IsUnspecified() {
 				if port := v.port(ipAdEntIfIndex, Index(route.hop.String())); port.State == Present {
+					if owner, assigned := owners[port.Value]; assigned && owner != name {
+						v.invalid(ipAdEntIfIndex, Index(route.hop.String()))
+						continue
+					}
 					out[port.Value] = name
 				}
 			}

@@ -26,18 +26,29 @@ func (c *Client) VRFSubnets(ctx context.Context, name string, excluded map[strin
 }
 
 func (v *vrfRead) subnets(ctx context.Context, name string) ([]VRFSubnet, error) {
-	addresses, _, err := v.addresses(ctx, name)
+	addresses, owners, err := v.addresses(ctx, name)
 	if err != nil {
 		return nil, err
 	}
 	nets := make(map[netip.Prefix]VRFSubnet)
 	add := func(p netip.Prefix, port Field[IfIndex], source string) {
 		entry, ok := nets[p]
-		if !ok {
-			entry = VRFSubnet{Scope: v.client.scope, Name: name, Prefix: p}
-		}
-		if entry.Interface.State != Present {
+		switch {
+		case !ok:
+			entry = VRFSubnet{Scope: v.client.scope, Name: name, Prefix: p, Interface: port}
+		case entry.Interface.State == Invalid || port.State == Invalid:
+			entry.Interface = Field[IfIndex]{State: Invalid}
+		case source == "route" && entry.Sources[0] == "address":
+			// A route can use a logical interface distinct from the address
+			// owner (e.g. VOSS). Keep both, but prefer the address evidence.
+		case entry.Interface.State == Absent:
 			entry.Interface = port
+		case port.State != Absent && entry.Interface != port:
+			// Once ambiguous, another copy of either port cannot break the tie.
+			entry.Interface = Field[IfIndex]{State: Unknown}
+		}
+		if port.State == Present {
+			entry.Interfaces = append(entry.Interfaces, port.Value)
 		}
 		if !slices.Contains(entry.Sources, source) {
 			entry.Sources = append(entry.Sources, source)
@@ -51,7 +62,7 @@ func (v *vrfRead) subnets(ctx context.Context, name string) ([]VRFSubnet, error)
 		add(a.Prefix.Value, a.Interface, "address")
 	}
 	if v.connected {
-		for _, route := range v.localRoutes(ctx, name) {
+		for _, route := range v.localRoutes(ctx, name, owners) {
 			p := route.prefix
 			if p.Bits() == p.Addr().BitLen() {
 				continue
@@ -63,6 +74,10 @@ func (v *vrfRead) subnets(ctx context.Context, name string) ([]VRFSubnet, error)
 		}
 	}
 	out := slices.Collect(maps.Values(nets))
+	for i := range out {
+		slices.Sort(out[i].Interfaces)
+		out[i].Interfaces = slices.Compact(out[i].Interfaces)
+	}
 	slices.SortFunc(out, func(a, b VRFSubnet) int { return a.Prefix.Compare(b.Prefix) })
 	return out, nil
 }
@@ -88,7 +103,7 @@ type vrfRoute struct {
 	hop    netip.Addr
 }
 
-func (v *vrfRead) localRoutes(ctx context.Context, name string) []vrfRoute {
+func (v *vrfRead) localRoutes(ctx context.Context, name string, owners vrfPorts) []vrfRoute {
 	proto, iface := vrfMPLSRouteProto, vrfMPLSRouteIf
 	if v.contextual {
 		proto, iface = inetCidrRouteProto, inetCidrRouteIfIndex
@@ -115,16 +130,29 @@ func (v *vrfRead) localRoutes(ctx context.Context, name string) []vrfRoute {
 			v.invalid(proto, k)
 			continue
 		}
-		port := v.number(iface, k)
-		row.port.State = Absent
-		if portNumber(port.Value) {
-			row.port = Field[IfIndex]{State: Present, Value: IfIndex(port.Value)}
-		} else if port.Value != 0 {
-			v.invalid(iface, k)
-		}
+		row.port = v.routeInterface(iface, k, name, owners)
 		rows = append(rows, row)
 	}
 	return rows
+}
+
+// A context-specific route can identify an interface absent from the address
+// table. In a shared table, membership must instead establish the owner.
+func (v *vrfRead) routeInterface(sym Symbol, k Index, name string, owners vrfPorts) Field[IfIndex] {
+	port := v.number(sym, k)
+	if port.State != Present {
+		return Field[IfIndex]{State: port.State}
+	}
+	if port.Value == 0 {
+		return Field[IfIndex]{State: Absent}
+	}
+	id := IfIndex(port.Value)
+	_, assigned := owners[id]
+	if !portNumber(port.Value) || (!v.contextual || assigned) && !owners.Owns(id, name) {
+		v.invalid(sym, k)
+		return Field[IfIndex]{State: Invalid}
+	}
+	return Field[IfIndex]{State: Present, Value: id}
 }
 
 func (v *vrfRead) attributedRoute(k Index, a []uint32, name string) []uint32 {

@@ -141,7 +141,8 @@ func TestVRFVendorColumns(t *testing.T) {
 		capRecord{ipAdEntIfIndex, "192.0.2.1", capUint(8)}, capRecord{ipAdEntNetMask, "192.0.2.1", capBytes(255, 255, 255, 0)},
 		capRecord{inetCidrRouteProto, route, capUint(2)}, capRecord{inetCidrRouteIfIndex, route, capUint(7)})
 	data, e := c.VRFSubnets(t.Context(), "red", nil)
-	if e != nil || len(data.Data) != 1 || !slices.Equal(data.Data[0].Sources, []string{"address", "route"}) || data.Data[0].Interface.Value != 8 {
+	if e != nil || len(data.Data) != 1 || !slices.Equal(data.Data[0].Sources, []string{"address", "route"}) || data.Data[0].Interface.Value != 8 ||
+		!slices.Equal(data.Data[0].Interfaces, []IfIndex{7, 8}) {
 		t.Fatal(data, e)
 	}
 }

@@ -54,7 +54,8 @@ func (r Routing) VRF(name string) VRF {
 // Key returns the routing and management context identity.
 func (v VRF) Key() VRFKey { return v.key }
 
-// VRFSubnet represents a connected or interface subnet.
+// VRFSubnet represents a connected or interface subnet. Interfaces retains
+// all in-scope candidates. Check Interface.State before using a single port.
 type VRFSubnet = routing.VRFSubnet
 
 // WithExclusions returns a copy with observed non-default VRF memberships.
