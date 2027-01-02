@@ -43,7 +43,7 @@ func (c *Client) standardVLANs(ctx context.Context) (Sample[[]VLAN], error) {
 	var rows []VLAN
 	for _, k := range t.keys() {
 		p, err := indexParts(k, 2)
-		if err != nil || p[1] > 2147483647 {
+		if err != nil || !switching.ValidVLANIndex(p[1]) {
 			t.invalid(t.primary, k)
 			continue
 		}
@@ -83,7 +83,7 @@ func (t *projection) simpleVLANs(override Symbol) (Sample[[]VLAN], error) {
 	var rows []VLAN
 	for _, k := range t.keys() {
 		p, err := indexParts(k, 1)
-		if err != nil || p[0] > 2147483647 {
+		if err != nil || !switching.ValidVLANIndex(p[0]) || t.primary == dot1qVLANDescription && p[0] > 4094 {
 			t.invalid(t.primary, k)
 			continue
 		}
@@ -106,12 +106,20 @@ type Membership = switching.Membership
 // Memberships returns one record for every egress VLAN and bridge port.
 // Current and static tables are never joined across different observations.
 func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) {
-	ctx = c.operation(ctx)
-	var t *projection
-	if c.strategy(ctx).switching.vlans.source == ieeeDatabase {
-		t = project(ctx, c.reader, ieeeEgress, ieeeStaticEgress, dot1qVLANCurrentEgressPorts, dot1qVLANStaticEgressPorts)
-	} else {
-		t = project(ctx, c.reader, dot1qVLANCurrentEgressPorts, dot1qVLANStaticEgressPorts)
+	ctx = c.Observation(ctx)
+	policy := c.strategy(ctx).switching
+	sources := policy.membershipSources()
+	t := project(ctx, c.reader, sources[0], sources[1:]...)
+	switch t.primary {
+	case rapidVLANMembers:
+		return t.rapidMemberships(ctx)
+	case extremeUntagged, extremeTagged:
+		return t.extremeMemberships(ctx)
+	}
+	decode := PortList
+	if policy.platform == "layer3.sonic" {
+		t.bridgeResolver = sonicBridge{c.Directory}
+		decode = sonicPortList
 	}
 	untagged := map[Symbol]Symbol{ieeeEgress: ieeeUntagged, ieeeStaticEgress: ieeeStaticUntagged, dot1qVLANCurrentEgressPorts: dot1qVLANCurrentUntaggedPorts, dot1qVLANStaticEgressPorts: dot1qVLANStaticUntaggedPorts}[t.primary]
 	if t.primary == ieeeEgress || t.primary == ieeeStaticEgress {
@@ -129,8 +137,8 @@ func (c *Client) Memberships(ctx context.Context) (Sample[[]Membership], error) 
 		if !ok {
 			continue
 		}
-		ports := t.cell(t.primary, k, PortList)
-		plain := t.cell(untagged, k, PortList)
+		ports := t.cell(t.primary, k, decode)
+		plain := t.cell(untagged, k, decode)
 		bits := make(map[BridgePort]bool, len(plain.Value))
 		for _, p := range plain.Value {
 			bits[p] = true
@@ -157,24 +165,20 @@ func (t *projection) membershipPort(row Membership, p BridgePort) Membership {
 	row.Port = p
 	if row.Component.State == Present {
 		row.Interface = t.componentInterface(row.Component.Value, uint32(p))
-		row.PVID = t.vlanIndex(ieeePVID, componentKey(row.Component.Value, uint32(p)))
-		// Aruba CX reports zero when no native VLAN is configured.
-		if row.PVID.State == Present && row.PVID.Value == 0 {
-			row.PVID.State = Absent
-		}
+		row.PVID = t.ingressVLAN(ieeePVID, componentKey(row.Component.Value, uint32(p)))
 		if row.Interface.State != Present && t.rowIssue == nil {
 			t.rowIssue = ErrIncomplete
 		}
 	} else {
 		k := numberKey(uint32(p))
 		row.Interface = t.bridgeInterface(k)
-		row.PVID = t.vlanIndex(dot1qPvid, k)
+		row.PVID = t.ingressVLAN(dot1qPvid, k)
 	}
 	return row
 }
 
 func (t *projection) membershipKey(k Index) (Membership, bool) {
-	row := Membership{Source: t.primary}
+	row := Membership{Index: k, Source: t.primary}
 	current := t.primary == dot1qVLANCurrentEgressPorts || t.primary == ieeeEgress || t.primary == ieeeDatabase
 	component := t.primary == ieeeEgress || t.primary == ieeeStaticEgress || t.primary == ieeeDatabase || t.primary == ieeeVLANName
 	n := 1
@@ -185,7 +189,7 @@ func (t *projection) membershipKey(k Index) (Membership, bool) {
 		n++
 	}
 	p, err := indexParts(k, n)
-	if err != nil || p[n-1] > 2147483647 || component && p[n-2] == 0 {
+	if err != nil || !switching.ValidVLANIndex(p[n-1]) || component && p[n-2] == 0 {
 		t.invalid(t.primary, k)
 		return row, false
 	}
@@ -210,13 +214,4 @@ func (t *projection) bridgeInterface(port Index) Field[IfIndex] {
 func (t *projection) databaseID(sym Symbol, idx Index) Field[FDBID] {
 	n := t.number(sym, idx)
 	return Field[FDBID]{Value: FDBID(n.Value), State: n.State}
-}
-
-func (t *projection) vlanIndex(sym Symbol, idx Index) Field[VLANIndex] {
-	n := t.number(sym, idx)
-	if n.Value > 2147483647 {
-		t.invalid(sym, idx)
-		return Field[VLANIndex]{State: Invalid}
-	}
-	return Field[VLANIndex]{Value: VLANIndex(n.Value), State: n.State}
 }

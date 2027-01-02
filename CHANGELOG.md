@@ -1,5 +1,13 @@
 # 版本变更
 
+## v0.4.0
+
+- **破坏性变更**　`ForwardingEntry.Port` 改为 `Field[BridgePort]`。新增 `RawPort`、`Aggregate` 和 `DesignatedMember`，区分原始编号、桥端口、聚合接口及指定成员。请先读[迁移说明](docs/migration-v0.4.md)。
+- 新增 `Capabilities.Reads`、`Switching.PVID`、`Wireless.SSIDs` 和邻居管理地址选择方法，含[离线示例](example_domains_test.go)。VLAN 索引支持完整的无符号本地范围，拒绝 0 和 4095。
+- 动态读取校验枚举，记录组合方法实际读取的对象、范围和回退原因。实体和认证精确查询限制到所需实例。环境观测保留列中断与单元缺失的区别。
+- 对照 SNMP::Info 3.986002 改进设备识别、交换映射、无线资产、邻居关联和 Fortinet IPv4 归属。缺少可信 MIB 的 10 个私有对象[单独列明](docs/migration-v0.4.md#缺少定义的对象)。
+- RapidCity 规划时确认目标已满足会返回 `ErrAlreadySatisfied`，可用 `errors.Is` 匹配 `ErrChangeConflict`。沿用计划格式 v4 和写策略 4.2。见[验收记录](docs/verification.md)。
+
 ## v0.3.0
 
 - `Ports.Get(ctx, id)` 保留签名，先验证目标 `ifIndex`，再按设备规则读取该端口。标准视图通常执行 5 次 GET，速率饱和时加读 `ifHighSpeed`。10,000 个接口的合成基准中，单次分配量从约 47.5 MB 降至 15.2 KB。见[验收记录](docs/verification.md)。

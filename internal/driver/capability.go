@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/query"
 	"github.com/gatework/snmp/internal/schema"
 )
@@ -16,32 +17,41 @@ import (
 // A projection lives for one call and one Reader. Column coverage belongs to
 // that column alone. Only the primary column creates result rows.
 type projection struct {
-	reader   Reader
-	columns  map[Symbol]Sample[map[Index]Field[Value]]
-	primary  Symbol
-	observed time.Time
-	issues   []error
-	rowIssue error
+	reader         Reader
+	legacyIPv4     query.Resolver
+	bridgeResolver query.Resolver
+	columns        map[Symbol]Sample[map[Index]Field[Value]]
+	primary        Symbol
+	observed       time.Time
+	issues         []error
+	rowIssue       error
 }
 
 // Start a projection. A partial or unrecorded primary is never masked by a
 // successful fallback. Complete empty tables can use a legacy alternative.
 func project(ctx context.Context, reader Reader, first Symbol, alternatives ...Symbol) *projection {
 	t := &projection{reader: reader, columns: make(map[Symbol]Sample[map[Index]Field[Value]])}
-	for _, sym := range append([]Symbol{first}, alternatives...) {
+	for i, sym := range append([]Symbol{first}, alternatives...) {
 		col, err := t.fetch(ctx, sym)
 		if t.primary == "" || col.Completion != Unsupported {
 			t.primary = sym
 		}
-		if col.Completion == Unsupported {
-			continue
+		if cancel := ctx.Err(); cancel != nil && !errors.Is(err, cancel) {
+			err = errors.Join(err, cancel)
 		}
-		if err != nil {
+		unavailable := col.Completion == Unsupported && len(col.Data) == 0 && (err == nil || model.Only(err, ErrUnsupported))
+		if !unavailable && (err != nil || col.Completion != Complete) {
+			if err == nil {
+				err = ErrIncomplete
+			}
 			t.issues = append(t.issues, fmt.Errorf("%s: %w", sym, err))
 			break
 		}
 		if len(col.Data) > 0 {
 			break
+		}
+		if i < len(alternatives) {
+			traceFallback(ctx, sym, col.Completion)
 		}
 	}
 	return t
@@ -59,6 +69,14 @@ func (r routingRoots) Check(sym Symbol, column bool) (func(Index) error, error) 
 
 func (t *projection) projectionResolver(sym Symbol) query.Resolver {
 	switch sym {
+	case dot1dBasePortIfIndex, dot1qPvid:
+		if t.bridgeResolver != nil {
+			return t.bridgeResolver
+		}
+	case ipAdEntIfIndex, ipAdEntNetMask:
+		if t.legacyIPv4 != nil {
+			return t.legacyIPv4
+		}
 	case ipNetToPhysicalPhysAddress, ipNetToPhysicalType, ipNetToPhysicalState, ipNetToPhysicalRowStatus,
 		inetCidrRouteProto, inetCidrRouteIfIndex,
 		mplsL3VpnVRFOperStatus, mplsL3VpnVRFDescription, mplsL3VpnVRFRD,
@@ -146,17 +164,22 @@ func (t *projection) port(sym Symbol, k Index) Field[IfIndex] {
 }
 
 func (t *projection) finish[T any](rows []T) (Sample[[]T], error) {
-	out := Sample[[]T]{Data: rows, ObservedAt: t.observed, Completion: t.columns[t.primary].Completion}
+	status, err := t.outcome(len(rows) > 0)
+	return Sample[[]T]{Data: rows, ObservedAt: t.observed, Completion: status}, err
+}
+
+func (t *projection) outcome(hasRows bool) (Completion, error) {
+	status := t.columns[t.primary].Completion
 	if len(t.issues) > 0 || t.rowIssue != nil {
-		if out.Completion != Unverified || len(rows) > 0 {
-			out.Completion = Partial
+		if status != Unverified || hasRows {
+			status = Partial
 		}
-		return out, errors.Join(ErrIncomplete, t.rowIssue, errors.Join(t.issues...))
+		return status, errors.Join(ErrIncomplete, t.rowIssue, errors.Join(t.issues...))
 	}
-	if out.Completion == Unsupported {
-		return out, ErrUnsupported
+	if status == Unsupported {
+		return status, ErrUnsupported
 	}
-	return out, nil
+	return status, nil
 }
 
 func capOctets(v Value) ([]byte, error) {

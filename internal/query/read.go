@@ -102,7 +102,22 @@ func Get[T any](ctx context.Context, r model.Reader, reg Resolver, spec Scalar[T
 	if e != nil {
 		return model.Field[T]{}, e
 	}
-	return Instance{OID: o, Type: smiType(reg, spec.Symbol)}.Read(ctx, r, spec.Decode)
+	instance := Instance{OID: o, Type: smiType(reg, spec.Symbol)}
+	field, missing, err := instance.read(ctx, r, spec.Decode)
+	if observer := ObserverFrom(ctx); observer != nil {
+		src := Source{Symbol: spec.Symbol, Completion: model.Complete, Rows: 1, Err: err, NoSuchInstance: missing}
+		switch {
+		case model.Only(err, model.ErrUnsupported):
+			src.Completion, src.Rows = model.Unsupported, 0
+		case err != nil:
+			src.Completion = model.Partial
+			if field.State == model.Unknown {
+				src.Rows = 0
+			}
+		}
+		observer.Observed(src)
+	}
+	return field, err
 }
 
 // Instance is a resolved scalar or fixed column instance. A device binding
@@ -114,22 +129,28 @@ type Instance struct {
 
 // Read distinguishes an unavailable object from an absent instance.
 func (i Instance) Read[T any](ctx context.Context, r model.Reader, decode Decoder[T]) (model.Field[T], error) {
+	field, _, err := i.read(ctx, r, decode)
+	return field, err
+}
+
+// Only an explicit exception is NoSuchInstance evidence for a method trace.
+func (i Instance) read[T any](ctx context.Context, r model.Reader, decode Decoder[T]) (model.Field[T], bool, error) {
 	if decode == nil || model.IsNil(r) {
-		return model.Field[T]{}, model.ErrMalformed
+		return model.Field[T]{}, false, model.ErrMalformed
 	}
 	v, e := readExact(ctx, r, i.OID)
 	if model.OnlyMissing(e) || e == nil && v.Kind == model.Missing {
-		return model.Field[T]{State: model.Absent}, nil
+		return model.Field[T]{State: model.Absent}, protocol.NoSuchInstance(v), nil
 	}
 	if e != nil {
-		return model.Field[T]{}, e
+		return model.Field[T]{}, false, e
 	}
 
 	data, e := decode.checked(i.Type)(v)
 	if e != nil {
-		return model.Field[T]{State: model.Invalid}, e
+		return model.Field[T]{State: model.Invalid}, false, e
 	}
-	return model.Field[T]{Value: data, State: model.Present}, nil
+	return model.Field[T]{Value: data, State: model.Present}, false, nil
 }
 
 // ReadColumn preserves partial results with a non-nil error.
@@ -146,7 +167,11 @@ func ReadColumn[T any](ctx context.Context, r model.Reader, reg Resolver, spec C
 		return out, model.ErrMalformed
 	}
 	spec.Decode = spec.Decode.checked(smiType(reg, spec.Symbol))
-	return spec.bind(root, check).read(ctx, r)
+	out, err = spec.bind(root, check).read(ctx, r)
+	if observer := ObserverFrom(ctx); observer != nil {
+		observer.Observed(Source{Symbol: spec.Symbol, Completion: out.Completion, Rows: len(out.Data), Err: err})
+	}
+	return out, err
 }
 
 // Typed projections and dynamic reads share one streaming traversal. Rebuild

@@ -82,8 +82,9 @@ func (c *Client) CaptureCounters(ctx context.Context, selection []IfIndex, guard
 		// Collection runs counters first. Share these columns with later projections.
 		out.StartTicks = read.uptime(ctx)
 	}
-	idx := read.column(ctx, ifIndex, ids)
-	out.Rows, out.IndexCompletion = read.interfaces(idx)
+	source := c.strategy(ctx).portIdentity
+	idx := read.column(ctx, source, ids)
+	out.Rows, out.IndexCompletion = read.interfaces(source, idx)
 	keys := make([]IfIndex, len(out.Rows))
 	for i := range out.Rows {
 		keys[i] = out.Rows[i].Index
@@ -197,7 +198,7 @@ func (r *counterReader) column(ctx context.Context, sym Symbol, keys []IfIndex) 
 	return col
 }
 
-func (r *counterReader) interfaces(col counterColumn) ([]ports.PortCounters, Completion) {
+func (r *counterReader) interfaces(source Symbol, col counterColumn) ([]ports.PortCounters, Completion) {
 	status := col.status
 	rows := make([]ports.PortCounters, 0, len(col.data))
 	for _, key := range SortedIndices(col.data) {
@@ -205,13 +206,12 @@ func (r *counterReader) interfaces(col counterColumn) ([]ports.PortCounters, Com
 		if raw.State == Absent {
 			continue
 		}
-		id, err := ParseIfIndex(key)
-		n, decodeErr := unsigned32(raw.Value)
-		if raw.State != Present || err != nil || decodeErr != nil || uint32(id) != n {
+		id, ok := portKey(source, key, raw)
+		if !ok {
 			// A mismatched ifIndex can refer to a different observed row.
 			// Retain the raw observations, but do not certify these identities.
 			status = Partial
-			r.issues = append(r.issues, fmt.Errorf("ifIndex.%s: %w", key, ErrMalformed))
+			r.issues = append(r.issues, fmt.Errorf("%s.%s: %w", source, key, ErrMalformed))
 			continue
 		}
 		rows = append(rows, ports.PortCounters{Index: id, Readings: make([]ports.CounterReading, 0, len(counterColumns)), GuardCompletion: Complete})

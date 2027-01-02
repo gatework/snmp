@@ -108,6 +108,8 @@ func changeMedium(ctx context.Context, device *snmp.Device) (snmp.Plan, error) {
 
 多步操作按已完成阶段核验。Extreme 封装分支允许计划内的接口堆栈关系增删，HP4000 和 Foundry 允许计划内的成员行转换。HP 桥口迁移会在移除旧成员之前验证新 PVID、目标 VLAN 的出口及无标签成员关系，最终读回和独立核验也要求两张位图均符合计划且非目标位未变。RapidCity 先添加新成员，再移除旧成员，最后切换 PVID。移除之前会复读 PVID，只有仍指向原 VLAN 才可继续。已在目标 VLAN 的接口也要经过这项检查。已确认的步骤保留历史结论，即使稍后独立的最终核验失败。
 
+RapidCity 初次规划 `SetPortVLAN` 时，如果 PVID 已是目标 VLAN，仍要确认成员关系和端口模式。证据齐全且目标已满足时返回 `snmp.ErrAlreadySatisfied` 和空计划。先用 `errors.Is(err, snmp.ErrAlreadySatisfied)` 处理该结果，再判断 `snmp.ErrChangeConflict`，因为前者也匹配后者。此时无需审批或执行。审批后重查发现目标已经变化仍按冲突处理，不能据此确认原计划成功。
+
 其他厂商也保留各自的身份和顺序约束。例如 VTP 在同一 PDU 内先校验序列号再更新位图，HP4000 按设备 VLAN 编号迁移成员，Extreme 区分封装接口和桥口，RapidCity 在调整 PVID 前检查成员和标签模式。S3000 的分区状态无法可靠表达布尔管理状态，因此拒绝 `SetPortAdmin`。
 
 ## 分离审批与执行

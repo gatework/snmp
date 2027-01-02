@@ -11,6 +11,7 @@ import (
 
 	"github.com/gatework/snmp/internal/capability"
 	"github.com/gatework/snmp/internal/neighbors"
+	"github.com/gatework/snmp/internal/query"
 )
 
 // NeighborProtocol selects a neighbor discovery protocol.
@@ -104,7 +105,16 @@ type lldpColumns struct {
 	chassisType, port, portType, name, management, platform, capabilities, portDesc Symbol
 }
 
-func lldpNeighbors(ctx context.Context, reader Reader, bridgePorts bool) (Sample[[]Neighbor], error) {
+// Both LLDP MIBs define chassis and port identifiers as 1..255 octets.
+// Keep binary identities intact and reject invalid evidence before joining.
+func lldpIdentifier(v Value) ([]byte, error) {
+	if len(v.Bytes) == 0 || len(v.Bytes) > 255 {
+		return nil, ErrMalformed
+	}
+	return capOctets(v)
+}
+
+func lldpNeighbors(ctx context.Context, reader Reader, strategy neighbors.Profile) (Sample[[]Neighbor], error) {
 	t := project(ctx, reader, lldpRemChassisID, lldpV2RemChassisID)
 	v2 := t.primary == lldpV2RemChassisID
 	cols := lldpColumns{lldpRemChassisIDSubtype, lldpRemPortID, lldpRemPortIDSubtype, lldpRemSysName, lldpRemManAddrIfSubtype, lldpRemSysDesc, lldpRemSysCapSupported, lldpRemPortDesc}
@@ -131,12 +141,13 @@ func lldpNeighbors(ctx context.Context, reader Reader, bridgePorts bool) (Sample
 		byKey[k] = len(rows)
 		rows = append(rows, Neighbor{
 			Key: k, Protocol: LLDP, Source: t.primary, Remote: remote, NearestBridge: nearest[remote.Agent], EnabledCapabilities: t.octets(enabled, k),
-			Name: t.cell(cols.name, k, interfaceText), Platform: t.cell(cols.platform, k, interfaceText), Capabilities: t.octets(cols.capabilities, k), PortDescription: t.cell(cols.portDesc, k, interfaceText), ChassisID: t.octets(t.primary, k), PortID: t.octets(cols.port, k),
+			Name: t.cell(cols.name, k, interfaceText), Platform: t.cell(cols.platform, k, interfaceText), Capabilities: t.octets(cols.capabilities, k), PortDescription: t.cell(cols.portDesc, k, interfaceText),
+			ChassisID: t.cell(t.primary, k, lldpIdentifier), PortID: t.cell(cols.port, k, lldpIdentifier),
 			ChassisSubtype: t.number(cols.chassisType, k), PortSubtype: t.number(cols.portType, k),
 		})
 	}
-	t.resolveLLDPPorts(ctx, rows, v2, bridgePorts)
-	t.managementAddresses(rows, byKey, cols.management, v2)
+	t.resolveLLDPPorts(ctx, rows, v2, strategy.BridgeLLDP)
+	t.managementAddresses(rows, byKey, cols.management, v2, strategy.SplitTimeMark)
 	return t.finish(rows)
 }
 
@@ -178,7 +189,8 @@ func (t *projection) reverseInterfaces(sym Symbol) map[string]IfIndex {
 			t.invalid(sym, k)
 			continue
 		}
-		name := t.text(sym, k)
+		// Display normalization can collapse two distinct interface keys.
+		name := t.cell(sym, k, query.RawText)
 		if name.State != Present || name.Value == "" {
 			continue
 		}
@@ -212,8 +224,8 @@ func (t *projection) resolveLLDPPorts(ctx context.Context, rows []Neighbor, v2, 
 	for i := range rows {
 		row := &rows[i]
 		k := numberKey(row.Remote.Port)
-		desc := t.text(lldpLocPortDesc, k).Value
-		id := string(t.octets(lldpLocPortID, k).Value)
+		desc := t.cell(lldpLocPortDesc, k, query.RawText).Value
+		id := string(t.cell(lldpLocPortID, k, lldpIdentifier).Value)
 		match := func(index map[string]IfIndex, key string, sym Symbol) {
 			n, ok := index[key]
 			if !ok || row.Interface.State == Invalid {
@@ -241,19 +253,28 @@ func (t *projection) resolveLLDPPorts(ctx context.Context, rows []Neighbor, v2, 
 	}
 }
 
-func (t *projection) managementAddresses(rows []Neighbor, byKey map[Index]int, sym Symbol, v2 bool) {
+func (t *projection) managementAddresses(rows []Neighbor, byKey map[Index]int, sym Symbol, v2, splitTime bool) {
 	n := 3
 	if v2 {
 		n = 4
 	}
+	if splitTime && !v2 && t.columns[t.primary].Completion == Complete && t.columns[sym].Completion == Complete && len(t.issues) == 0 && t.rowIssue == nil {
+		t.matchManagementTimes(rows, byKey, sym)
+	}
 	for _, k := range SortedIndices(t.columns[sym].Data) {
+		subtype := t.number(sym, k)
+		if subtype.State != Present || subtype.Value < 1 || subtype.Value > 3 {
+			t.invalid(sym, k)
+			continue
+		}
 		parts := strings.Split(string(k), ".")
 		arcs, ok := capability.Arcs(string(k))
 		if !ok || len(arcs) < n+2 {
 			t.invalid(sym, k)
 			continue
 		}
-		i, ok := byKey[Index(strings.Join(parts[:n], "."))]
+		remote := Index(strings.Join(parts[:n], "."))
+		i, ok := byKey[remote]
 		if !ok {
 			continue
 		}
@@ -264,20 +285,19 @@ func (t *projection) managementAddresses(rows []Neighbor, byKey map[Index]int, s
 				t.invalid(sym, k)
 				continue
 			}
+			rows[i].ManagementKey, rows[i].ManagementInferred = remote, remote != rows[i].Key
 			rows[i].ManagementMACs = append(rows[i].ManagementMACs, [6]byte(mac))
 			continue
 		}
 		if a[0] != 1 && a[0] != 2 {
 			continue
 		}
-		if a[0] == 1 && len(a) == 5 {
-			a = append([]uint32{1, 4}, a[1:]...)
-		}
 		ip, _, ok := capability.Address(a)
 		if !ok {
 			t.invalid(sym, k)
 			continue
 		}
+		rows[i].ManagementKey, rows[i].ManagementInferred = remote, remote != rows[i].Key
 		rows[i].ManagementAddresses = append(rows[i].ManagementAddresses, ip)
 	}
 }

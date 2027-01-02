@@ -15,7 +15,8 @@ type Port = ports.Port
 // List returns the interfaces observed in this management context.
 func (p Ports) List(ctx context.Context) (Sample[[]Port], error) { return p.d.engine.Interfaces(ctx) }
 
-// Get checks ifIndex before reading the port's fields. Standard sources
+// Get checks the selected identity column (ifIndex, or the ifDescr key on
+// SONiC) before reading the port's fields. Standard sources
 // use exact GETs. A profile mapping another index may need a table join.
 func (p Ports) Get(ctx context.Context, id IfIndex) (Sample[Port], error) {
 	return p.d.engine.Interface(ctx, id)

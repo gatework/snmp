@@ -47,6 +47,10 @@ func (c *Client) BaseMAC(ctx context.Context) (Sample[Field[net.HardwareAddr]], 
 func (r *baseMACReader) address(ctx context.Context) net.HardwareAddr {
 	owner := r.class
 	switch owner {
+	case "layer3.arubainstant":
+		return r.instantMAC(ctx)
+	case "layer2.mikrotikswos":
+		return r.chassis(ctx, "layer3.mikrotik")
 	case "layer2.aerohive":
 		return r.aerohive(ctx)
 	case "layer1.s3000", "layer1.bayhub", "layer2.baystack", "layer2.centillion", "layer2.n2270", "layer3.n1600", "layer3.passport", "sonmp":

@@ -1,6 +1,7 @@
 package snmp_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"math"
@@ -11,6 +12,7 @@ import (
 )
 
 type radioFixture struct {
+	oid     snmp.OID
 	cells   map[snmp.Symbol]map[snmp.Index]snmp.Value
 	partial snmp.Symbol
 }
@@ -22,7 +24,7 @@ func (f radioFixture) device(t *testing.T, description, driver string) *snmp.Dev
 	coverage := make(map[snmp.OID]snmp.Completion)
 	for name, value := range map[snmp.Symbol]snmp.Value{
 		"SNMPv2-MIB::sysDescr":    octets(description),
-		"SNMPv2-MIB::sysObjectID": {Kind: snmp.ObjectID, OID: "1.3.6.1.4.1.999999.1"},
+		"SNMPv2-MIB::sysObjectID": {Kind: snmp.ObjectID, OID: cmp.Or(f.oid, "1.3.6.1.4.1.999999.1")},
 		"SNMPv2-MIB::sysUpTime":   {Kind: snmp.Unsigned, Uint: 5},
 		"SNMPv2-MIB::sysName":     octets("test"),
 		"SNMPv2-MIB::sysServices": integer(6),

@@ -113,8 +113,13 @@ func (c *Client) Business(name string) (profile.Descriptor, error) {
 // Composite projections with runtime-dependent tables record actual reads
 // separately in MethodAttempt.
 func SourceSymbols(src profile.Source) []Symbol {
-	if src.Algorithm == "ports.mau_duplex" {
+	switch src.Algorithm {
+	case "ports.mau_duplex":
 		return []Symbol{mauActiveType, mauStatus}
+	case "chassis.serial":
+		return []Symbol{entPhysicalClass, entPhysicalSerialNum}
+	case "access.authenticator_state":
+		return []Symbol{dot1xAuthPaeState}
 	}
 	if src.Algorithm != "" {
 		return nil
@@ -158,6 +163,10 @@ func (r MethodReader) nativeRead(ctx context.Context, name string, sel query.Sel
 
 func (r MethodReader) algorithm(ctx context.Context, name string, sel query.Selection) (Sample[[]profile.Row], error) {
 	c := r.client
+	// MAU already records both columns directly through r.source.
+	if r.attempts != nil && name != "ports.mau_duplex" {
+		ctx = query.WithObserver(ctx, r)
+	}
 	switch name {
 	case "ports.mau_duplex":
 		return r.mauDuplex(ctx, sel)

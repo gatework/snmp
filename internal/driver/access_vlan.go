@@ -6,6 +6,7 @@ import (
 
 	"github.com/gatework/snmp/internal/model"
 	"github.com/gatework/snmp/internal/query"
+	"github.com/gatework/snmp/internal/schema"
 )
 
 // AccessVLAN keeps the independent Q-BRIDGE configuration facts. Static
@@ -28,31 +29,20 @@ func (c *Client) AccessVLAN(ctx context.Context, id IfIndex, vid model.VLANID) (
 	ctx = c.Observation(ctx)
 	row := &out.Data
 	row.Interface, row.VLAN = id, vid
-	mapping, err := query.ReadLeaf(ctx, c.reader, c.Directory, dot1dBasePortIfIndex, query.Selection{})
-	out.Completion, out.ObservedAt = mapping.Completion, mapping.ObservedAt
-	if err != nil {
-		return out, err
-	}
-	if mapping.Completion != Complete {
-		return out, ErrIncomplete
-	}
-	row.Port, err = uniqueBridgePort(mapping.Data, id)
-	if err != nil {
-		if row.Port.State != Absent {
-			out.Completion = Partial
+	pvid, port, e1 := c.standardPVID(ctx, id)
+	out.Completion, out.ObservedAt = pvid.Completion, pvid.ObservedAt
+	row.PVID, row.Port = pvid.Data.PVID, port
+	if port.State != Present {
+		if port.State == Absent {
+			return out, ErrMissing
 		}
-		return out, err
+		return out, e1
 	}
-	value, e1 := c.accessCell(ctx, dot1qPvid, uint32(row.Port.Value))
-	row.PVID.State = value.State
-	if value.State == Present {
-		n, e := unsigned32(value.Value)
-		if e != nil || n == 0 {
-			row.PVID.State = Invalid
-			e1 = ErrMalformed
-		} else {
-			row.PVID.Value = VLANIndex(n)
-		}
+	// A zero-based bridge index has no corresponding Q-BRIDGE PortList
+	// bit. Retain the PVID without inventing a static membership.
+	if port.Value == 0 {
+		out.Completion = Partial
+		return out, errors.Join(ErrIncomplete, e1)
 	}
 	var e2, e3 error
 	row.StaticEgress, e2 = c.staticMember(ctx, dot1qVLANStaticEgressPorts, vid, row.Port.Value)
@@ -60,36 +50,24 @@ func (c *Client) AccessVLAN(ctx context.Context, id IfIndex, vid model.VLANID) (
 	if row.StaticUntagged.Value && row.StaticEgress.State == Present && !row.StaticEgress.Value {
 		e3 = ErrMalformed
 	}
-	if err = errors.Join(e1, e2, e3); err != nil {
+	err := errors.Join(e1, e2, e3)
+	if err != nil {
 		out.Completion = Partial
 		err = errors.Join(ErrIncomplete, err)
 	}
 	return out, err
 }
 
-func uniqueBridgePort(rows map[Index]Field[Value], id IfIndex) (Field[BridgePort], error) {
-	var found BridgePort
-	for k, v := range rows {
-		n, err := unsigned32(v.Value)
-		if v.State != Present || err != nil {
-			return Field[BridgePort]{State: Invalid}, ErrMalformed
-		}
-		if n != uint32(id) {
-			continue
-		}
-		parts, err := indexParts(k, 1)
-		if err != nil || parts[0] == 0 || found != 0 {
-			return Field[BridgePort]{State: Invalid}, ErrMalformed
-		}
-		found = BridgePort(parts[0])
-	}
-	if found == 0 {
-		return Field[BridgePort]{State: Absent}, ErrMissing
-	}
-	return Field[BridgePort]{State: Present, Value: found}, nil
-}
-
 func (c *Client) accessCell(ctx context.Context, sym Symbol, n uint32) (Field[Value], error) {
+	if n == 0 && sym == dot1qPvid && c.strategy(ctx).switching.platform == "layer3.sonic" {
+		// Only the read strategy can produce a verified zero bridge port.
+		// Bind the catalogued object and preserve its normal wire validation.
+		obj, ok := c.Directory.Lookup(sym)
+		if !ok || !obj.Column || !schema.Readable(obj) {
+			return Field[Value]{}, ErrUnsupported
+		}
+		return query.Instance{OID: OID(obj.OID) + ".0", Type: obj.Type}.Read(ctx, c.reader, copyCell)
+	}
 	key := numberKey(n)
 	s, err := query.ReadLeaf(ctx, c.reader, c.Directory, sym, query.Selection{Exact: key})
 	return s.Data[key], err
@@ -99,6 +77,9 @@ func (c *Client) staticMember(ctx context.Context, sym Symbol, vid model.VLANID,
 	v, err := c.accessCell(ctx, sym, uint32(vid))
 	if err != nil || v.State != Present {
 		return Field[bool]{State: v.State}, err
+	}
+	if c.strategy(ctx).switching.platform == "layer3.sonic" && sonicHexList.Match(v.Value.Bytes) {
+		return Field[bool]{State: Invalid}, ErrMalformed
 	}
 	bit := port - 1
 	if int(bit/8) >= len(v.Value.Bytes) {

@@ -19,7 +19,7 @@
 
 ## 同一业务如何适配不同设备
 
-以 [SNMP::Info 3.986000](https://github.com/netdisco/snmp-info/tree/fea81ed11bb560014a4ab51021cae4b4e92396c8) 为设计参考。设备识别、方法定义和一次读取分别有各自的生命周期。
+以 [SNMP::Info 3.986000](https://github.com/netdisco/snmp-info/tree/fea81ed11bb560014a4ab51021cae4b4e92396c8) 为基线，已按 [3.986002](https://github.com/netdisco/snmp-info/tree/0633523e395cc8e577b96c334be5e79f492f3458) 核对[领域差异与缺口](migration-v0.4.md)。设备识别、方法定义和一次读取分别有各自的生命周期。
 
 | 设计问题 | 上游算法 | Go 中的约束 |
 | --- | --- | --- |
@@ -42,13 +42,13 @@
 | `System`、`Inventory`、`BaseMAC` | 系统标识、软硬件版本、主序列号、基础地址 | ENTITY 的明确序列号优先于描述推断，同级按数字组件 ID 选取。Juniper 虚拟机箱仅在可确认唯一主控时用其信息补缺 |
 | `Ports()` | `Get`、`List`、`Snapshot`、`Media`、`Stack`、`Counters` | ifIndex 在设备与作用域内有效。多介质以接口和 MAU 序号联合标识，接口堆栈保留上下层关系 |
 | `Ports()` | `Power`、`PowerBudgets`、`Authentication`、`Security`、`AuthorizationSessions`、`ErrorDisabled` | PSE 组与端口号独立于 ifIndex。组预算不可重复计入每个端口。认证会话保留源索引 |
-| `Switching()` | `VLANs`、`Memberships`、`Forwarding`、`Database`、`LinkGroups` | 桥端口通过映射表关联接口。一个 FDB 可关联多个 VLAN。FDB 0 需有观测依据，VLANIndex 与写入用 VLANID 分离 |
+| `Switching()` | `VLANs`、`PVID`、`Memberships`、`Forwarding`、`Database`、`LinkGroups` | 桥端口通过映射表关联接口。一个 FDB 可关联多个 VLAN。FDB 0 需有观测依据，VLANIndex 与写入用 VLANID 分离 |
 | `Switching()` | `SpanningTrees`、`Protection`、`MSTRegions`、`MSTAssignments` | 保留树实例、端口以及保护配置的来源和有效范围 |
 | `Topology()` | `Neighbors` | 驱动选择 LLDP、CDP、AMAP、EDP、FDP、SONMP 或 MNDP。跨协议保留独立观测，纯数字猜测的端口不参与快照关联 |
 | `Routing()` | `Addresses`、`Bindings`、`Routes`、`VRFs`、`VRF`、`RootAddress`、`ISISPeers`、`EIGRPPeers` | IPv4、IPv6 使用 netip。VRF 归属取决于成员覆盖。管理地址的额外确认信息由参数显式传入 |
 | `Routing()` | [`BGPPeers`、`OSPFNeighbors`、`OSPFv3Neighbors`](routing.md) | 以状态列确定邻居集合，保留完整索引。Cisco 双栈 BGP 与标准 BGP4 分表读取 |
-| `Wireless()` | `AccessPoints`、`Radios`、`Associations`、`Addresses`、`ClientStatistics`、`Links` | 同一终端可有多个关联。SSID 保留字节，统计量保留计数方向、来源和速率单位 |
-| `Chassis()` | `Entities`、`Components`、`Resources`、`Environment`、`Health` | ENTITY 行使用物理索引。F5OS 部件、电源和磁盘及 Foundry 模块以原始来源和索引标识，不虚构 ENTITY 编号或父子关系 |
+| `Wireless()` | `AccessPoints`、`Radios`、`SSIDs`、`Associations`、`Addresses`、`ClientStatistics`、`Links` | 同一终端可有多个关联。SSID 保留字节，统计量保留计数方向、来源和速率单位 |
+| `Chassis()` | `Get`、`Entities`、`Components`、`Resources`、`Environment`、`Health` | ENTITY 行使用物理索引。F5OS 部件、电源和磁盘及 Foundry 模块以原始来源和索引标识，不虚构 ENTITY 编号或父子关系 |
 | `Access()`、`Services()` | `ADSLChannels`、`DOCSISHeadend`、`CableModem`、`Bindings` | 各技术有独立的索引和驱动选择条件 |
 | `Methods()` | `Names`、`Resolve`、`Describe`、`Check`、`Read`、`At`、`Prefix` | 按业务名、模块限定名或唯一短名解析。见[接入指南](methods.md) |
 | `Changes()` | `Plan`、`Execute`、`Verify` | 只接受已审查的变更类型。详见[变更模型](changes.md) |
@@ -57,7 +57,9 @@
 
 `internal/collect` 为一次查询固定读取器、遍历方式、预算和采集时间。标量缓存仅保存成功读取。组合查询按需共享有容量限制的列缓存，只有完整列可复用。一次 GETBULK 遍历失败时，满足条件的受管连接可以在同一预算中从头尝试 GETNEXT。两次遍历不会拼接成一份完整表。写入前后检查使用独立读值，不能命中旧缓存。
 
-`Ports.Get(ctx, id)` 要求 1 到 2,147,483,647 的 ifIndex。实例明确缺失时返回 `Complete` 和 `ErrMissing`，主对象不支持时返回 `Unsupported`。返回的索引值与请求不符时停止并报告 `Partial` 和 `ErrMalformed`。身份确认后，个别字段失败仍返回可用数据。名称与别名遵循设备视图规则，单个实例缺失不会触发空表回退，`indexBy` 可读取关联所需的列。速率用 `BPS` 表示，`ifSpeed` 饱和却取不到有效的 `ifHighSpeed` 时不能确认速率。
+`Ports.Get(ctx, id)` 要求 1 到 2,147,483,647 的 ifIndex。实例明确缺失时返回 `Complete` 和 `ErrMissing`，主对象不支持时返回 `Unsupported`。标准读取返回的索引值与请求不符时停止并报告 `Partial` 和 `ErrMalformed`。身份确认后，个别字段失败仍返回可用数据。名称与别名遵循设备视图规则，单个实例缺失不会触发空表回退，`indexBy` 可读取关联所需的列。速率用 `BPS` 表示，`ifSpeed` 饱和却取不到有效的 `ifHighSpeed` 时不能确认速率。
+
+SONiC 的部分代理在 `ifIndex` 单元返回偏移值。该端口实现用通过校验的 `ifDescr` 实例后缀确定接口编号。单端口、列表、状态和计数器共用同一判据。原生 MIB 读取和写入身份不受影响。
 
 `PortQuery{}` 只读取接口。启用 `State`、`Media`、`Stack`、`Groups`、`VLANs`、`Neighbors` 或 `Forwarding` 后，快照为相关行构建按 ifIndex 查询的索引。接口按数字顺序迭代，组成员关系用行位置保存。关联切片及其内部字节在返回边界复制，VLAN 候选集合通过只读方法共享。没有选择的关系保持 `Unverified`。同轮 SNMP 读取也有时间跨度，设备可能在两张表之间发生变化。
 
@@ -75,7 +77,7 @@
 
 `internal/mib` 内嵌固定的对象定义和清单。构建期生成与运行时加载共用 `internal/mibcompile`，按每个声明模块的导入闭包独立链接。数字 OID 反查可得到多个定义，索引解码使用模块限定名。`internal/schema` 按限定符号解析标量实例或列根。`internal/indexcodec` 根据 INDEX、AUGMENTS、IMPLIED 和长度约束处理复合键。`internal/catalog` 限定驱动可选的私有数据源。调用方可用 `WithCatalog` 注入已编译的目录，也可用 `WithLibrary` 注入带有设备规则的目录。默认目录和写策略保持隔离。
 
-目前 Aerohive 基础 MAC、FortiAP 资产与无线表、Maipu 环境表和 QNAP 资产表共 19 个可选数值来源缺少内置的可读定义。需要可验证的扩展目录才能使用相应私有数据。合成目录仅用于测试解析和隔离。成功识别型号不会改变这一限制。
+已有的 Aerohive 基础 MAC、FortiAP 资产与无线表、Maipu 环境表和 QNAP 资产表共 19 个可选数值来源缺少内置的可读定义。需要可验证的扩展目录才能使用相应私有数据。合成目录仅用于测试解析和隔离。成功识别型号不会改变这一限制。另有 [3.986002 涉及的 10 个私有对象](migration-v0.4.md#缺少定义的对象)尚未接入。
 
 ## 代码分工
 

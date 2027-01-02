@@ -18,18 +18,29 @@ const (
 	os10PSType    Symbol = "DELLEMC-OS10-CHASSIS-MIB::os10PowerSupplyType"
 )
 
-func (q *environmentQuery) supply(ctx context.Context, n int, kind bool) (string, bool) {
+func (q *environmentQuery) powerSupplies(ctx context.Context) (supplies [2]PowerSupply) {
 	switch q.id {
-	case "layer3.alcatellucent":
-		return q.alcatelPower(ctx, n, kind), true
 	case "layer3.ciena":
-		sym := cienaPSStatus
-		if kind {
-			sym = cienaPSType
+		states := q.load(ctx, environmentSource{symbol: cienaPSStatus})
+		kinds := q.load(ctx, environmentSource{symbol: cienaPSType})
+		for i := range supplies {
+			key := numberKey(uint32(i + 1))
+			supplies[i] = PowerSupply{Status: states.cell(key), Type: kinds.cell(key)}
 		}
-		return q.table(ctx, sym)[Index(strconv.Itoa(n))], true
 	case "layer3.dell":
-		return q.dellPower(ctx, n, kind), true
+		return q.dellSupplies(ctx)
+	default:
+		for i := range supplies {
+			supplies[i].Status = q.metric(ctx, firstSupplyState+environmentMetric(i))
+			supplies[i].Type = q.metric(ctx, firstSupplyType+environmentMetric(i))
+		}
+	}
+	return supplies
+}
+
+func (q *environmentQuery) supply(ctx context.Context, n int, kind bool) (string, bool) {
+	if q.id == "layer3.alcatellucent" {
+		return q.alcatelPower(ctx, n, kind), true
 	}
 	if kind {
 		return "", false
@@ -52,7 +63,14 @@ func (q *environmentQuery) powerState(ctx context.Context, n int) (string, bool)
 	case "layer3.altiga":
 		alarm3 := [2]Symbol{"ALTIGA-HARDWARE-STATS-MIB::alHardwarePs1Voltage3vAlarm", "ALTIGA-HARDWARE-STATS-MIB::alHardwarePs2Voltage3vAlarm"}
 		alarm5 := [2]Symbol{"ALTIGA-HARDWARE-STATS-MIB::alHardwarePs1Voltage5vAlarm", "ALTIGA-HARDWARE-STATS-MIB::alHardwarePs2Voltage5vAlarm"}
-		return fmt.Sprintf("3V: %s, 5V: %s", q.altigaAlarm(ctx, alarm3[n-1]), q.altigaAlarm(ctx, alarm5[n-1])), true
+		var alarms []string
+		if alarm := q.altigaAlarm(ctx, alarm3[n-1]); alarm != "" {
+			alarms = append(alarms, "3V: "+alarm)
+		}
+		if alarm := q.altigaAlarm(ctx, alarm5[n-1]); alarm != "" {
+			alarms = append(alarms, "5V: "+alarm)
+		}
+		return strings.Join(alarms, ", "), true
 	case "layer3.extreme":
 		return q.extremePower(ctx, n), true
 	case "layer3.huawei":
@@ -98,7 +116,7 @@ func (q *environmentQuery) aironetPower(ctx context.Context) string {
 
 func (q *environmentQuery) alcatelPower(ctx context.Context, n int, kind bool) string {
 	classes := q.table(ctx, "ENTITY-MIB::entPhysicalClass")
-	if classes == nil {
+	if classes == nil || q.gap != Absent {
 		return ""
 	}
 	// The historical comparison is lexical even though the keys are numbers.
@@ -153,21 +171,33 @@ func (q *environmentQuery) altigaAlarm(ctx context.Context, sym Symbol) string {
 	}
 }
 
-func (q *environmentQuery) dellPower(ctx context.Context, n int, kind bool) string {
-	primary, alternative := dellPSStatus, os10PSStatus
-	if kind {
-		primary, alternative = dellPSType, os10PSType
+// RADLAN and OS10 have separate index spaces. Choose one family, then
+// rank the union of its raw indices so a missing type cannot shift slots.
+func (q *environmentQuery) dellSupplies(ctx context.Context) (supplies [2]PowerSupply) {
+	states := q.load(ctx, environmentSource{symbol: dellPSStatus})
+	kinds := q.load(ctx, environmentSource{symbol: dellPSType})
+	if states.empty() && kinds.empty() {
+		states = q.load(ctx, environmentSource{symbol: os10PSStatus})
+		kinds = q.load(ctx, environmentSource{symbol: os10PSType})
 	}
-	table := q.table(ctx, primary)
-	if len(table) == 0 {
-		table = q.table(ctx, alternative)
+	keys := make(map[Index]struct{}, len(states.cells))
+	for k := range states.cells {
+		keys[k] = struct{}{}
 	}
-	for i, key := range slices.Sorted(maps.Keys(table)) {
-		if envTruthy(table[key]) && (n == 1 || i == 1) {
-			return table[key]
+	for k := range kinds.cells {
+		keys[k] = struct{}{}
+	}
+	ordered := SortedIndices(keys)
+	for i := range supplies {
+		if i < len(ordered) {
+			k := ordered[i]
+			supplies[i] = PowerSupply{Status: states.cell(k), Type: kinds.cell(k)}
+		} else if (states.completion == Complete || states.completion == Unsupported) &&
+			(kinds.completion == Complete || kinds.completion == Unsupported) {
+			supplies[i] = PowerSupply{Status: states.cell(""), Type: kinds.cell("")}
 		}
 	}
-	return ""
+	return supplies
 }
 
 func extremeOK(value string) string {

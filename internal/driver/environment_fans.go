@@ -17,7 +17,9 @@ func (q *environmentQuery) fans(ctx context.Context) (string, bool) {
 	case "layer3.altiga":
 		var labels []string
 		for i, sym := range []Symbol{"ALTIGA-HARDWARE-STATS-MIB::alHardwareFan1RpmAlarm", "ALTIGA-HARDWARE-STATS-MIB::alHardwareFan2RpmAlarm", "ALTIGA-HARDWARE-STATS-MIB::alHardwareFan3RpmAlarm"} {
-			labels = append(labels, fmt.Sprintf("Fan %d: %s", i+1, q.altigaAlarm(ctx, sym)))
+			if alarm := q.altigaAlarm(ctx, sym); alarm != "" {
+				labels = append(labels, fmt.Sprintf("Fan %d: %s", i+1, alarm))
+			}
 		}
 		return strings.Join(labels, ", "), true
 	case "layer3.arubacx":
@@ -104,13 +106,20 @@ func (q *environmentQuery) cienaFans(ctx context.Context) string {
 }
 
 func (q *environmentQuery) dellFans(ctx context.Context) string {
-	labels := q.table(ctx, "RADLAN-HWENVIROMENT::rlEnvMonFanStatusDescr")
-	if len(labels) == 0 {
+	const description = "RADLAN-HWENVIROMENT::rlEnvMonFanStatusDescr"
+	if q.load(ctx, environmentSource{symbol: description}).empty() {
 		return q.os10Fans(ctx)
+	}
+	labels := q.table(ctx, description)
+	if len(labels) == 0 {
+		return ""
 	}
 	states := q.table(ctx, "RADLAN-HWENVIROMENT::rlEnvMonFanState")
 	var failures []string
 	for _, k := range SortedIndices(labels) {
+		if states[k] == "" {
+			return ""
+		}
 		if states[k] != "normal" {
 			failures = append(failures, labels[k]+": "+states[k])
 		}
@@ -127,6 +136,9 @@ func (q *environmentQuery) os10Fans(ctx context.Context) string {
 	states := q.table(ctx, "DELLEMC-OS10-CHASSIS-MIB::os10FanOperStatus")
 	var failures []string
 	for _, k := range SortedIndices(labels) {
+		if states[k] == "" {
+			return ""
+		}
 		if states[k] != "up" {
 			failures = append(failures, labels[k]+"_"+slots[k]+": "+states[k])
 		}

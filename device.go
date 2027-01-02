@@ -17,6 +17,14 @@ type Device struct {
 	scope   Scope
 }
 
+// ReadStrategy names the provider and primary candidate objects for a query.
+// An empty Sources list means the selected provider has no implementation.
+type ReadStrategy = driver.ReadStrategy
+
+// ReadStrategies describes domain queries without probing the device.
+// Consult Sample.Completion or MethodResult.Attempts for actual observations.
+type ReadStrategies = driver.ReadStrategies
+
 // Capabilities describes driver-selected protocols and preferred MIBs.
 // These choices do not guarantee that a remote agent implements each table.
 type Capabilities = driver.Capabilities

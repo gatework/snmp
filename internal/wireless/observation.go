@@ -8,6 +8,17 @@ import (
 	"github.com/gatework/snmp/internal/model"
 )
 
+// SSID retains the original network index. The interface, AP, BSSID and
+// network slot are independent identifiers and may be unavailable.
+type SSID struct {
+	Key       model.Index
+	Source    model.Symbol
+	Name      model.Field[[]byte]
+	Interface model.Field[model.IfIndex]
+	AP, BSSID model.Field[net.HardwareAddr]
+	Slot      model.Field[uint32]
+}
+
 // Radio is an IEEE802dot11 interface or a controller-managed AP radio.
 // Channel preserves vendor suffixes such as bandwidth and channel modifiers.
 type Radio struct {

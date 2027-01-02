@@ -147,7 +147,15 @@ func TestRecordedQBridge(t *testing.T) {
 	if e != nil || !reflect.DeepEqual(p, g.Bitmap) {
 		t.Fatal(p, e)
 	}
-	rows, e := FDBVLANs(map[Index]uint32{"0.100": 7, "0.200": 7, "0.300": 9, "0.0": 10, "45.100": 7})
+	// The legacy sample includes VLAN 0, which Q-BRIDGE explicitly excludes.
+	if want := g.FDB[10]; want == nil || *want != "0" {
+		t.Fatal("expected legacy VLAN 0")
+	}
+	if _, err := FDBVLANs(map[Index]uint32{"0.0": 10}); !errors.Is(err, ErrMalformed) {
+		t.Fatal(err)
+	}
+	delete(g.FDB, 10)
+	rows, e := FDBVLANs(map[Index]uint32{"0.100": 7, "0.200": 7, "0.300": 9, "45.100": 7})
 	if e != nil || len(rows) != len(g.FDB) || !reflect.DeepEqual(rows[7], []VLANIndex{100, 200}) {
 		t.Fatal(rows, e)
 	}

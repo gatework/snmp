@@ -21,6 +21,15 @@ type leafSample = model.Sample[leafRows]
 // empty key. Every column key is a complete suffix, even for a prefix query.
 // Invalid values retain their raw representation and never count as present.
 func ReadLeaf(ctx context.Context, r model.Reader, dir schema.Catalog, s model.Symbol, sel Selection) (model.Sample[map[model.Index]model.Field[model.Value]], error) {
+	out, err := readLeaf(ctx, r, dir, s, sel)
+	if observer := ObserverFrom(ctx); observer != nil {
+		observer.Observed(Source{Symbol: s, Selection: sel, Completion: out.Completion, Rows: len(out.Data),
+			NoSuchInstance: protocol.NoSuchInstance(out.Data[sel.Exact].Value), Err: err})
+	}
+	return out, err
+}
+
+func readLeaf(ctx context.Context, r model.Reader, dir schema.Catalog, s model.Symbol, sel Selection) (leafSample, error) {
 	out := leafSample{Data: make(leafRows)}
 	if err := ctx.Err(); err != nil {
 		return out, err
@@ -128,6 +137,16 @@ func (b leaf) field(v model.Value) (model.Field[model.Value], error) {
 func (b leaf) valid(v model.Value) bool {
 	if !b.wire.Accepts(v) {
 		return false
+	}
+	if b.enums != nil {
+		n := v.Int
+		if v.Kind == model.Unsigned {
+			// Accepts has already checked legacy untagged integers.
+			n = int64(v.Uint)
+		}
+		if !b.enums[n] {
+			return false
+		}
 	}
 	if len(b.object.Ranges) == 0 {
 		return true

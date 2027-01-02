@@ -30,7 +30,11 @@ func (c *Client) vrfRead(ctx context.Context) *vrfRead {
 	if clock, ok := c.reader.(interface{ SnapshotTime() time.Time }); ok {
 		t.observed = clock.SnapshotTime()
 	}
-	return &vrfRead{projection: t, client: c, id: c.Provider(ctx, "routing")}
+	id := c.Provider(ctx, "routing")
+	if id == "layer3.fortinet" {
+		t.legacyIPv4 = fortinetIPv4{c.Directory}
+	}
+	return &vrfRead{projection: t, client: c, id: id}
 }
 
 func (v *vrfRead) cisco() bool {

@@ -15,6 +15,7 @@ type VLAN struct {
 // Membership separates ingress PVID from the two egress bitmaps. An unknown
 // Untagged field must not be interpreted as evidence for tagged transmission.
 type Membership struct {
+	Index               model.Index // Original bitmap row. Vendor tables keyed by ifIndex leave Port unset.
 	VLAN                VLANIndex
 	Port                model.BridgePort
 	Interface           model.Field[model.IfIndex]

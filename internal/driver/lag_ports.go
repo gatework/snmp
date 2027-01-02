@@ -180,7 +180,7 @@ func (r *lagReader) foundryPorts(ctx context.Context) {
 		for len(data) > 0 {
 			idx := numberKey(uint32(binary.BigEndian.Uint16(data)))
 			data = data[2:]
-			if idx != "0" && idx != k {
+			if idx != "0" {
 				r.add(foundryTrunk, r.port(foundryPort, k).Value, r.port(foundryPort, idx).Value)
 			}
 		}

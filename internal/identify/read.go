@@ -35,7 +35,8 @@ func MatchRead(in Identity, evidence Evidence) (Profile, error) {
 	if f.enterprise == "6486" && aosW.MatchString(f.description) && (p.Driver == owner || p.Driver == "layer3.aruba") {
 		return Profile{"layer3.aruba", "oem"}, nil
 	}
-	if conflict(owner, banner) || conflict(owner, p.Driver) || conflict(banner, p.Driver) {
+	p = f.readProduct(p, banner)
+	if p.Rule == "conflict" || conflict(owner, banner) || conflict(owner, p.Driver) || conflict(banner, p.Driver) {
 		return Profile{"standard", "conflict"}, nil
 	}
 	// The controller's unqualified "ArubaOS" pattern also matches wired
@@ -144,8 +145,12 @@ func family(driver string) string {
 	case "layer2.cisco", "layer2.ciscosb", "layer2.c1900", "layer2.c2900", "layer2.catalyst",
 		"layer2.aironet", "layer2.airespace", "layer3.aironet", "layer3.cisco", "layer3.ciscoswitch",
 		"layer3.c1300", "layer3.c3550", "layer3.c4000", "layer3.c6500", "layer3.c9800",
-		"layer3.ciscoasa", "layer3.ciscofwsm", "layer3.nexus", "layer7.ciscoips", "layer3.meraki":
+		"layer3.ciscoasa", "layer3.ciscofwsm", "layer3.nexus", "layer7.ciscoips", "layer3.meraki", "layer7.viptela":
 		return "cisco"
+	case "layer3.lancom", "layer3.lancomsx":
+		return "lancom"
+	case "layer3.mikrotik", "layer2.mikrotikswos":
+		return "mikrotik"
 	case "layer2.hp", "layer2.hp4000", "layer2.hpvc", "layer3.hp9300":
 		return "hp"
 	case "layer3.aruba", "layer3.arubainstant", "layer3.arubacx":

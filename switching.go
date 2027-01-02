@@ -42,6 +42,15 @@ func NewVLANSet(ids ...VLANIndex) VLANSet { return switching.NewVLANSet(ids...) 
 // VLANs lists VLANs in the active bridge context.
 func (s Switching) VLANs(ctx context.Context) (Sample[[]VLAN], error) { return s.d.engine.VLANs(ctx) }
 
+// PortPVID records ingress VLAN evidence and the original object instance.
+type PortPVID = driver.PortPVID
+
+// PVID reads one interface's ingress VLAN independently of egress membership.
+// A value inferred from Extreme's unique untagged VLAN is marked Inferred.
+func (s Switching) PVID(ctx context.Context, id IfIndex) (Sample[PortPVID], error) {
+	return s.d.engine.PVID(ctx, id)
+}
+
 // Memberships returns per-port tagging information.
 func (s Switching) Memberships(ctx context.Context) (Sample[[]Membership], error) {
 	return s.d.engine.Memberships(ctx)

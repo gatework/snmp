@@ -14,13 +14,17 @@ type EntityAlias = inventory.EntityAlias
 // Entity is a physical component. Parent zero denotes a root component.
 type Entity = inventory.Entity
 
+func entityColumns() []Symbol {
+	return []Symbol{entPhysicalContainedIn, entPhysicalParentRelPos, entPhysicalName, entPhysicalDescr, entPhysicalMfgName,
+		entPhysicalModelName, entPhysicalSerialNum, entPhysicalHardwareRev, entPhysicalFirmwareRev, entPhysicalSoftwareRev, entAliasMappingIdentifier}
+}
+
 // Entities joins ENTITY-MIB components and interface aliases without
 // assuming a physical component index is an interface index.
 func (c *Client) Entities(ctx context.Context) (Sample[[]Entity], error) {
 	ctx = c.operation(ctx)
 	t := project(ctx, c.reader, entPhysicalClass)
-	t.load(ctx, entPhysicalContainedIn, entPhysicalParentRelPos, entPhysicalName, entPhysicalDescr, entPhysicalMfgName,
-		entPhysicalModelName, entPhysicalSerialNum, entPhysicalHardwareRev, entPhysicalFirmwareRev, entPhysicalSoftwareRev, entAliasMappingIdentifier)
+	t.load(ctx, entityColumns()...)
 	aliases := t.entityAliases()
 	var rows []Entity
 	for _, k := range t.keys() {
@@ -29,22 +33,26 @@ func (c *Client) Entities(ctx context.Context) (Sample[[]Entity], error) {
 			t.invalid(t.primary, k)
 			continue
 		}
-		parent := t.number(entPhysicalContainedIn, k)
-		if parent.State == Present && (parent.Value == uint32(id) || parent.Value > 2147483647) {
-			parent.State = Invalid
-			t.invalid(entPhysicalContainedIn, k)
-		}
-		rows = append(rows, Entity{
-			ID: uint32(id), Class: t.number(entPhysicalClass, k), Parent: parent,
-			Position: t.cell(entPhysicalParentRelPos, k, capInt32),
-			Name:     t.text(entPhysicalName, k), Description: t.text(entPhysicalDescr, k),
-			Manufacturer: t.text(entPhysicalMfgName, k), Model: t.text(entPhysicalModelName, k),
-			Serial: t.text(entPhysicalSerialNum, k), HardwareRevision: t.text(entPhysicalHardwareRev, k),
-			FirmwareRevision: t.text(entPhysicalFirmwareRev, k), SoftwareRevision: t.text(entPhysicalSoftwareRev, k),
-			Aliases: aliases[uint32(id)],
-		})
+		rows = append(rows, t.entity(k, uint32(id), aliases[uint32(id)]))
 	}
 	return t.finish(rows)
+}
+
+func (t *projection) entity(k Index, id uint32, aliases []EntityAlias) Entity {
+	parent := t.number(entPhysicalContainedIn, k)
+	if parent.State == Present && (parent.Value == id || parent.Value > 2147483647) {
+		parent.State = Invalid
+		t.invalid(entPhysicalContainedIn, k)
+	}
+	return Entity{
+		ID: id, Class: t.number(entPhysicalClass, k), Parent: parent,
+		Position: t.cell(entPhysicalParentRelPos, k, capInt32),
+		Name:     t.text(entPhysicalName, k), Description: t.text(entPhysicalDescr, k),
+		Manufacturer: t.text(entPhysicalMfgName, k), Model: t.text(entPhysicalModelName, k),
+		Serial: t.text(entPhysicalSerialNum, k), HardwareRevision: t.text(entPhysicalHardwareRev, k),
+		FirmwareRevision: t.text(entPhysicalFirmwareRev, k), SoftwareRevision: t.text(entPhysicalSoftwareRev, k),
+		Aliases: aliases,
+	}
 }
 
 func (t *projection) entityAliases() map[uint32][]EntityAlias {

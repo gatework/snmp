@@ -35,7 +35,7 @@ var strategies = map[string]strategy{
 	"layer2.hp": {
 		vendor:  "hp",
 		os:      "hp",
-		parse:   patterns("", `revision ([A-Z]\.\d{2}\.\d{2})`),
+		parse:   patterns(`\b(J[A-Z]\d{3}[A-Z]), InstantOn_`, `revision ([A-Z]\.\d{2}\.\d{2})`, instantOnVersion),
 		label:   hpProduct,
 		version: text("os_version", "os_version2"),
 		serial:  text("serial1", "serial2"),
@@ -181,6 +181,14 @@ var strategies = map[string]strategy{
 	"layer3.maipu":     {vendor: "maipu", os: "mypower"},
 	"layer3.meraki":    {vendor: "cisco meraki", parse: parseMeraki},
 	"layer3.microsoft": {vendor: "microsoft", os: "windows", model: "Windows Router"},
+	"layer2.mikrotikswos": {
+		vendor: "mikrotik", os: "swos",
+		parse:  patterns(`(?i)^\s*(\S+)\s+SwOS\s`, `(?i)\sSwOS\s+v?(\d\S*)\s*$`),
+		serial: text("serial1"),
+	},
+	"layer3.avayagateway": {vendor: "avaya", os: "avaya", parse: patterns(`^\s*Avaya Inc\.,\s+(\S+)\s+Media Gateway\b`, `\bSW Version\s+(\S+)`)},
+	"layer3.lancomsx":     {vendor: "lancom", os: "lcos-sx"},
+	"layer7.viptela":      {vendor: "cisco", os: "viptela", parse: parseViptela},
 	"layer3.mikrotik": {
 		vendor: "mikrotik",
 		os:     "routeros", //nolint:misspell // RouterOS product spelling.

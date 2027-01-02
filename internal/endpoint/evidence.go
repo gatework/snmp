@@ -197,7 +197,9 @@ func (e *Evidence) Locate(mac [6]byte, rows []switching.ForwardingEntry, session
 		}
 		id := row.Interface
 		p := e.Ports[id.Value]
-		if id.State != model.Present || id.Value == 0 || row.Port == 0 || p == nil {
+		if row.Aggregate.State == model.Present || row.DesignatedMember.State == model.Present {
+			c.Barriers = append(c.Barriers, Aggregate)
+		} else if id.State != model.Present || id.Value == 0 || row.Port.State != model.Present || p == nil {
 			c.Barriers = append(c.Barriers, UnknownPort)
 		} else {
 			merge(&location, id)

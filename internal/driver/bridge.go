@@ -17,7 +17,11 @@ type ForwardingEntry = switching.ForwardingEntry
 type numberColumn = Sample[map[Index]Field[uint32]]
 
 func (c *Client) bridgeColumn(ctx context.Context, sym Symbol) (numberColumn, error) {
-	col, err := query.ReadColumn(ctx, c.reader, c.Directory, query.Column[uint32]{Symbol: sym, Decode: unsigned32})
+	var resolver query.Resolver = c.Directory
+	if (sym == dot1dBasePortIfIndex || sym == dot1qPvid) && c.strategy(ctx).switching.platform == "layer3.sonic" {
+		resolver = sonicBridge{c.Directory}
+	}
+	col, err := query.ReadColumn(ctx, c.reader, resolver, query.Column[uint32]{Symbol: sym, Decode: unsigned32})
 	if err != nil {
 		return col, fmt.Errorf("%s: %w", sym, err)
 	}
@@ -30,9 +34,11 @@ const (
 	qBridgeStatus Symbol = "Q-BRIDGE-MIB::dot1qTpFdbStatus"
 )
 
-// Forwarding observes one standard table and, when enabled, the vendor's
-// independent dynamic table. Identical MACs may have different bindings.
+// Forwarding reads one selected table and, on Huawei, its independent
+// dynamic table. Identical MACs may have different bindings.
 func (c *Client) Forwarding(ctx context.Context) (Sample[[]ForwardingEntry], error) {
+	// Reuse the caller's column cache during collection. On a standalone
+	// read the forwarding and status columns are each consumed only once.
 	ctx = c.operation(ctx)
 	return c.strategy(ctx).switching.forwarding.read(c, ctx)
 }
@@ -40,7 +46,7 @@ func (c *Client) Forwarding(ctx context.Context) (Sample[[]ForwardingEntry], err
 func (c *Client) combinedForwarding(ctx context.Context) (Sample[[]ForwardingEntry], error) {
 	private, err := c.huaweiForwarding(ctx)
 	if ctx.Err() != nil {
-		return private, errors.Join(err, ctx.Err())
+		return finishForwarding(private, err, ctx.Err())
 	}
 	standardRows, stdErr := c.standardForwarding(ctx)
 	if private.Completion == Unsupported && len(private.Data) == 0 && model.Only(err, ErrUnsupported) {
@@ -53,18 +59,52 @@ func (c *Client) combinedForwarding(ctx context.Context) (Sample[[]ForwardingEnt
 	return finishForwarding(private, err, stdErr)
 }
 
-// Legacy BRIDGE can fill in a missing or complete empty Q-BRIDGE table.
-// Interrupted traversal, a replay miss or a mixed error cannot be downgraded.
+// forwardingSources is shared by the reader and the capability description.
+// Huawei augments a standard table; the other platforms select a single source.
+func (s switchingDriver) forwardingSources() []Symbol {
+	switch s.platform {
+	case "layer3.extreme":
+		return []Symbol{qBridgeFDB, extremeEXOSFDB, bridgeFDB, extremeLegacyFDB}
+	case "layer3.huawei":
+		return []Symbol{huaweiFDB, qBridgeFDB, bridgeFDB}
+	default:
+		return []Symbol{qBridgeFDB, bridgeFDB}
+	}
+}
+
+// An interrupted traversal, replay miss or mixed error never activates a fallback.
 func (c *Client) standardForwarding(ctx context.Context) (Sample[[]ForwardingEntry], error) {
-	fdb, err := c.standardFDB(ctx, qBridgeFDB, qBridgeStatus)
-	if len(fdb.Data) != 0 || !(fdb.Completion == Unsupported && model.Only(err, ErrUnsupported) || fdb.Completion == Complete && err == nil) {
-		return fdb, err
+	var out, empty Sample[[]ForwardingEntry]
+	var err error
+	sources := c.strategy(ctx).switching.forwardingSources()
+	for i, source := range sources {
+		switch source {
+		case huaweiFDB:
+			continue // read independently by combinedForwarding
+		case qBridgeFDB:
+			out, err = c.standardFDB(ctx, source, qBridgeStatus)
+		case bridgeFDB:
+			out, err = c.standardFDB(ctx, source, bridgeStatus)
+		default:
+			out, err = c.extremeForwarding(ctx, source)
+		}
+		if len(out.Data) > 0 || !(out.Completion == Complete && err == nil || out.Completion == Unsupported && model.Only(err, ErrUnsupported)) {
+			return out, err
+		}
+		if out.Completion == Complete {
+			empty = out
+		}
+		if i+1 < len(sources) {
+			if ctx.Err() != nil {
+				return finishForwarding(out, ctx.Err())
+			}
+			traceFallback(ctx, source, out.Completion)
+		}
 	}
-	old, oldErr := c.standardFDB(ctx, bridgeFDB, bridgeStatus)
-	if old.Completion == Unsupported && len(old.Data) == 0 && model.Only(oldErr, ErrUnsupported) && fdb.Completion == Complete {
-		return fdb, nil
+	if empty.Completion == Complete {
+		return empty, nil
 	}
-	return old, oldErr
+	return out, err
 }
 
 func (c *Client) standardFDB(ctx context.Context, source, status Symbol) (Sample[[]ForwardingEntry], error) {
@@ -73,7 +113,7 @@ func (c *Client) standardFDB(ctx context.Context, source, status Symbol) (Sample
 	if len(fdb.Data) == 0 {
 		return out, err
 	}
-	ports, portErr := c.bridgeColumn(ctx, dot1dBasePortIfIndex)
+	resolver, portErr := c.forwardingPorts(ctx, source)
 	states, statusErr := c.bridgeColumn(ctx, status)
 	if states.Completion == Unsupported && len(states.Data) == 0 && model.Only(statusErr, ErrUnsupported) {
 		statusErr = nil
@@ -87,12 +127,12 @@ func (c *Client) standardFDB(ctx context.Context, source, status Symbol) (Sample
 	for _, k := range SortedIndices(fdb.Data) {
 		key, e := switching.ParseFDBIndex(k, source == qBridgeFDB)
 		port := fdb.Data[k]
-		if e != nil || port.State != Present || port.Value > 65535 {
+		if e != nil || port.State != Present || !resolver.mode.valid(port.Value) {
 			rowErr = fmt.Errorf("%s.%s: %w", source, k, ErrMalformed)
 			continue
 		}
-		x := ForwardingEntry{Scope: c.scope, Key: key, Source: source, Index: k, Port: BridgePort(port.Value), VLANs: byID[key.ID.Value]}
-		if e = switching.ResolvePort(&x, ports); e != nil {
+		x := ForwardingEntry{Scope: c.scope, Key: key, Source: source, Index: k, RawPort: port, VLANs: byID[key.ID.Value]}
+		if e = resolver.resolve(&x); e != nil && rowErr == nil {
 			rowErr = e
 		}
 		x.Status = forwardingStatus(states, k)
@@ -172,7 +212,11 @@ func (c *Client) vlanIndex(ctx context.Context) (map[FDBID][]VLANIndex, error) {
 func (c *Client) juniperVLANs(ctx context.Context) (map[FDBID][]VLANIndex, bool, error) {
 	vlans, err := c.strategyColumn(ctx, juniperVLANTag)
 	if vlans.Completion == Unsupported && len(vlans.Data) == 0 && model.Only(err, ErrUnsupported) {
+		traceFallback(ctx, juniperVLANTag, vlans.Completion)
 		return nil, false, nil
+	}
+	if err == nil && len(vlans.Data) == 0 {
+		traceFallback(ctx, juniperVLANTag, vlans.Completion)
 	}
 	if err != nil || len(vlans.Data) == 0 {
 		return nil, false, err

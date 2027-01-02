@@ -10,6 +10,14 @@
 
 某些 Cisco overlay 列要求先检查配置和首个 VNI。显式原生遍历不会擅自增加这些读取，返回 `ErrReadRestricted`。如已授权完整服务业务，可选择相应的业务方法。使用 [MethodResults](batch.md) 同时查看逐项失败、实际来源及关联索引。
 
+### 候选来源与实际读取
+
+`Device.Capabilities().Reads` 返回当前领域实现与候选主列的独立副本，无需发包。候选可能是回退表，也可能是互补数据源。未限定模块的短名会在当前视图的活动模块中查找，遇到歧义请使用 `MODULE::object`。
+
+`MethodResult.Attempts` 按实际求值顺序记录来源、精确索引或前缀、行数、完整度和组合算法。来源的 `Fallback` 表示触发切换的原因，可能是 `empty` 或 `unsupported`。缓存命中仍可产生求值记录，因此不能据此计算报文数。原生整数遇到 MIB 枚举范围之外的值时标为 `Invalid`，保留原值和 BER 信息供诊断。
+
+精确查询 `chassis.serial` 先读实体类别，确认主行后只读同一实例的序列号。`access.authenticator_state` 直接读取认证状态实例。读取完整的 `Chassis.Get` 时，只有实体别名映射需要按该实体的前缀遍历。回放样本和自定义 `Reader` 请覆盖这些范围。见[实例与来源测试](../method_exact_test.go)。
+
 ### Catalyst 1300 双工状态
 
 内置 `ports.duplex` 在标准列不可用或完整空表时可回退到 `ports.mau_duplex`。后者按接口归并 `MAU-MIB::ifMauType` 和 `MAU-MIB::ifMauStatus`。只有两列采集完整、恰好一个 MAU 为 `operational(3)`，其余均为 `standby(4)` 或 `shutdown(5)` 时，才从工作 MAU 的类型推导双工。单个 MAU 也要求明确的运行状态。缺失状态、多个运行单元或未知介质都不能给出确定双工。

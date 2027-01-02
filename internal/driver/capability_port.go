@@ -15,7 +15,7 @@ type PortState = ports.PortState
 // PortStates reads port state independently of interface names and rates.
 func (c *Client) PortStates(ctx context.Context) (Sample[[]PortState], error) {
 	ctx = c.operation(ctx)
-	return c.portStates(ctx, project(ctx, c.reader, ifIndex))
+	return c.portStates(ctx, project(ctx, c.reader, c.strategy(ctx).portIdentity))
 }
 
 // StatesFor joins secondary columns to the validated interface set even if
@@ -31,8 +31,8 @@ func (c *Client) StatesFor(ctx context.Context, rows []Interface, at time.Time) 
 
 func (c *Client) portStates(ctx context.Context, t *projection) (Sample[[]PortState], error) {
 	t.load(ctx, ifType, ifMtu, ifAdminStatus, ifOperStatus, ifLastChange, ifPhysAddress)
-	base := make(map[Index]Field[uint32], len(t.columns[ifIndex].Data))
-	for k := range t.columns[ifIndex].Data {
+	base := make(map[Index]Field[uint32], len(t.columns[t.primary].Data))
+	for k := range t.columns[t.primary].Data {
 		base[k] = Field[uint32]{}
 	}
 	var modes map[Index]Field[string]
@@ -56,9 +56,9 @@ func (c *Client) portStates(ctx context.Context, t *projection) (Sample[[]PortSt
 }
 
 func (t *projection) validPort(k Index) (IfIndex, bool) {
-	idx, err := ParseIfIndex(k)
-	if err != nil || t.port(ifIndex, k).Value != idx {
-		t.invalid(ifIndex, k)
+	idx, ok := portKey(t.primary, k, t.raw(t.primary, k))
+	if !ok {
+		t.invalid(t.primary, k)
 		return 0, false
 	}
 	return idx, true

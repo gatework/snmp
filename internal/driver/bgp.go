@@ -22,12 +22,8 @@ func (c *Client) BGPPeers(ctx context.Context) (Sample[[]routing.BGPPeer], error
 		return Sample[[]routing.BGPPeer]{}, err
 	}
 	ctx = c.Observation(ctx)
-	var t *projection
-	if ciscoRouting(c.Provider(ctx, "routing")) {
-		t = project(ctx, c.reader, cbgpPeer+"State", bgpPeer+"State")
-	} else {
-		t = project(ctx, c.reader, bgpPeer+"State")
-	}
+	sources := c.strategy(ctx).bgpSources()
+	t := project(ctx, c.reader, sources[0], sources[1:]...)
 	base, identifier := bgpPeer, bgpPeer+"Identifier"
 	if t.primary == cbgpPeer+"State" {
 		base, identifier = cbgpPeer, cbgpPeer+"RemoteIdentifier"

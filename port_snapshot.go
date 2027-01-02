@@ -258,7 +258,15 @@ func (s *PortSnapshot) join(ctx context.Context, p Ports, q PortQuery) error {
 		}))
 	}
 	if q.Forwarding {
-		issues = append(issues, s.forwarding.index(ctx, sw.Forwarding, func(row ForwardingEntry, i int) { s.forwarding.resolved(row.Interface, i) }))
+		issues = append(issues, s.forwarding.index(ctx, sw.Forwarding, func(row ForwardingEntry, i int) {
+			// An MLT's designated member can move between observations.
+			// Index its MACs under the logical aggregate alone.
+			if row.Aggregate.State == Present {
+				s.forwarding.resolved(row.Aggregate, i)
+			} else {
+				s.forwarding.resolved(row.Interface, i)
+			}
+		}))
 	}
 	return errors.Join(issues...)
 }

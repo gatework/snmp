@@ -23,7 +23,7 @@ func TestHuaweiVRP(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, err := c.Forwarding(t.Context())
-	if err != nil || s.Completion != Complete || len(s.Data) != 2 || s.Data[0].Port != 3 || s.Data[0].Key.ID.State != Absent || s.Data[1].Key.ID.State != Absent || s.Data[1].Interface.Value != 42 || !slices.Equal(s.Data[1].VLANs.Values(), []VLANIndex{222}) {
+	if err != nil || s.Completion != Complete || len(s.Data) != 2 || s.Data[0].Port.Value != 3 || s.Data[0].Key.ID.State != Absent || s.Data[1].Key.ID.State != Absent || s.Data[1].Interface.Value != 42 || !slices.Equal(s.Data[1].VLANs.Values(), []VLANIndex{222}) {
 		t.Fatal(s, err)
 	}
 	if s.Data[0].Key.MAC != [6]byte{0, 17, 34, 51, 68, 85} || !slices.Equal(s.Data[0].VLANs.Values(), []VLANIndex{111}) {

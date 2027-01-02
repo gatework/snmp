@@ -31,43 +31,46 @@ func (c *Client) readProjection(ctx context.Context, name string, sel query.Sele
 	if err := checkAlgorithmSelection(name, sel); err != nil {
 		return Sample[[]profile.Row]{}, err
 	}
+	if sel.Exact != "" {
+		return c.exactProjection(ctx, name, sel.Exact)
+	}
 	switch name {
 	case "switching.vlan_name":
 		r, err := c.VLANs(ctx)
-		return projectRows(r, sel, vlanNameRow), err
+		return projectRows(r, vlanNameRow), err
 	case "switching.forwarding":
 		r, err := c.Forwarding(ctx)
-		return projectRows(r, sel, func(f ForwardingEntry) profile.Row {
+		return projectRows(r, func(f ForwardingEntry) profile.Row {
 			return projectedNumber(f.Source, f.Index, f.Interface.State, uint32(f.Interface.Value))
 		}), err
 	case "topology.neighbors":
 		r, err := c.Neighbors(ctx)
-		return projectRows(r, sel, func(n Neighbor) profile.Row {
+		return projectRows(r, func(n Neighbor) profile.Row {
 			return projectedOctets(n.Source, n.Key, n.ChassisID.State, n.ChassisID.Value)
 		}), err
 	case "routing.bindings":
 		r, err := c.Bindings(ctx)
-		return projectRows(r, sel, func(b NeighborBinding) profile.Row {
+		return projectRows(r, func(b NeighborBinding) profile.Row {
 			return projectedOctets(b.Source, b.Key, b.PhysicalAddress.State, b.PhysicalAddress.Value)
 		}), err
 	case "chassis.serial":
 		r, err := c.Entities(ctx)
-		return projectRows(r, sel, func(e Entity) profile.Row {
+		return projectRows(r, func(e Entity) profile.Row {
 			return projectedOctets(entPhysicalSerialNum, numberKey(e.ID), e.Serial.State, []byte(e.Serial.Value))
 		}), err
 	case "wireless.associations":
 		r, err := c.Associations(ctx)
-		return projectRows(r, sel, func(a Association) profile.Row {
+		return projectRows(r, func(a Association) profile.Row {
 			return projectedOctets(a.Source, a.Key, Present, a.Station)
 		}), err
 	case "access.authenticator_state":
 		r, err := c.AccessState(ctx)
-		return projectRows(r, sel, func(a AccessPort) profile.Row {
+		return projectRows(r, func(a AccessPort) profile.Row {
 			return projectedNumber(dot1xAuthPaeState, numberKey(a.Port), a.AuthenticatorState.State, a.AuthenticatorState.Value)
 		}), err
 	case "services.vlan":
 		r, err := c.ServiceBindings(ctx)
-		return projectRows(r, sel, func(s ServiceBinding) profile.Row {
+		return projectRows(r, func(s ServiceBinding) profile.Row {
 			return projectedNumber(s.Source, s.Key, Present, s.VLAN)
 		}), err
 	default:
@@ -75,13 +78,10 @@ func (c *Client) readProjection(ctx context.Context, name string, sel query.Sele
 	}
 }
 
-func projectRows[T any](rows Sample[[]T], sel query.Selection, convert func(T) profile.Row) Sample[[]profile.Row] {
+func projectRows[T any](rows Sample[[]T], convert func(T) profile.Row) Sample[[]profile.Row] {
 	result := Sample[[]profile.Row]{Completion: rows.Completion, ObservedAt: rows.ObservedAt}
 	for _, record := range rows.Data {
-		row := convert(record)
-		if sel.Exact == "" || sel.Exact == row.Index {
-			result.Data = append(result.Data, row)
-		}
+		result.Data = append(result.Data, convert(record))
 	}
 	return result
 }
