@@ -37,7 +37,9 @@ const (
 // Forwarding reads one selected table and, on Huawei, its independent
 // dynamic table. Identical MACs may have different bindings.
 func (c *Client) Forwarding(ctx context.Context) (Sample[[]ForwardingEntry], error) {
-	ctx = c.Observation(ctx)
+	// Reuse the caller's column cache during collection. On a standalone
+	// read the forwarding and status columns are each consumed only once.
+	ctx = c.operation(ctx)
 	return c.strategy(ctx).switching.forwarding.read(c, ctx)
 }
 
