@@ -30,13 +30,20 @@ func (c *Client) huaweiForwarding(ctx context.Context) (Sample[[]ForwardingEntry
 		if _, ok := sets[vlan]; !ok {
 			sets[vlan] = switching.NewVLANSet(vlan)
 		}
-		x := ForwardingEntry{Scope: c.scope, Source: huaweiFDB, Index: k, Key: key, VLANs: sets[vlan], Port: reverse[iface],
+		x := ForwardingEntry{Scope: c.scope, Source: huaweiFDB, Index: k, Key: key, VLANs: sets[vlan], RawPort: Field[uint32]{State: Present, Value: iface},
 			Status:    Field[switching.FDBStatus]{State: Present, Value: switching.FDBLearned},
 			Interface: Field[IfIndex]{Value: IfIndex(iface), State: Present}}
 		if iface == 0 {
 			x.Interface.State = Absent
-		} else if x.Port == 0 {
-			rowErr = ErrIncomplete
+			x.Port.State = Absent
+		} else {
+			x.Port = reverse[IfIndex(iface)]
+			if x.Port.State != Present {
+				if x.Port.State == Unknown && portErr == nil {
+					x.Port.State = Absent
+				}
+				rowErr = ErrIncomplete
+			}
 		}
 		out.Data = append(out.Data, x)
 	}
@@ -67,11 +74,12 @@ func huaweiKey(k Index) (FDBIndex, uint32, error) {
 	return key, p[6], nil
 }
 
-func (c *Client) huaweiPorts(ctx context.Context) (map[uint32]BridgePort, error) {
+func (c *Client) huaweiPorts(ctx context.Context) (map[IfIndex]Field[BridgePort], error) {
 	raw, err := c.strategyColumn(ctx, huaweiPortIndex)
 	vals := make(map[Index]Field[uint32])
 	if len(raw.Data) == 0 && (raw.Completion == Unsupported && model.Only(err, ErrUnsupported) || err == nil && raw.Completion == Complete) {
-		col, e := c.bridgeColumn(ctx, "BRIDGE-MIB::dot1dBasePortIfIndex")
+		traceFallback(ctx, huaweiPortIndex, raw.Completion)
+		col, e := c.bridgeColumn(ctx, dot1dBasePortIfIndex)
 		vals, err = col.Data, e
 	} else {
 		for k, v := range raw.Data {
@@ -85,13 +93,5 @@ func (c *Client) huaweiPorts(ctx context.Context) (map[uint32]BridgePort, error)
 	if err != nil {
 		return nil, err
 	}
-	ports := make(map[uint32]BridgePort)
-	for k, v := range vals {
-		p, e := ParseIfIndex(k)
-		if e != nil || v.State != Present || p > 65535 || !portNumber(v.Value) || ports[v.Value] != 0 {
-			return nil, ErrMalformed
-		}
-		ports[v.Value] = BridgePort(p)
-	}
-	return ports, nil
+	return reversePorts(vals, false)
 }

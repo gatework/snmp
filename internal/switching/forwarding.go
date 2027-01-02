@@ -127,25 +127,30 @@ const (
 // ForwardingEntry retains the source table and original suffix, including
 // vendor-specific VSI and VLAN fields. A shared FDB can have several VLANs.
 type ForwardingEntry struct {
-	Scope     string // Protocol context in which the bridge was observed.
-	Key       FDBIndex
-	Source    model.Symbol
-	Index     model.Index
-	Port      model.BridgePort
-	Interface model.Field[model.IfIndex]
-	Status    model.Field[FDBStatus]
-	VLANs     VLANSet
+	Scope            string // Protocol context in which the bridge was observed.
+	Key              FDBIndex
+	Source           model.Symbol
+	Index            model.Index
+	RawPort          model.Field[uint32]           // Value reported by Source, before platform-specific interpretation.
+	Port             model.Field[model.BridgePort] // A resolved bridge port, including a valid zero on SONiC.
+	Aggregate        model.Field[model.IfIndex]    // Logical MLT ifIndex, independent of its designated member.
+	DesignatedMember model.Field[model.IfIndex]    // A verified aggregate member, not a direct attachment.
+	Interface        model.Field[model.IfIndex]
+	Status           model.Field[FDBStatus]
+	VLANs            VLANSet
 }
 
 // ResolvePort attaches an interface only with an explicit mapping from
 // BRIDGE-MIB. Zero means no learned port, regardless of the FDB status.
 func ResolvePort(x *ForwardingEntry, ports model.Sample[map[model.Index]model.Field[uint32]]) error {
 	x.Interface = model.Field[model.IfIndex]{}
-	if x.Port == 0 {
+	if x.RawPort.Value == 0 {
+		x.Port.State = model.Absent
 		x.Interface.State = model.Absent
 		return nil
 	}
-	idx := model.Index(strconv.FormatUint(uint64(x.Port), 10))
+	x.Port = model.Field[model.BridgePort]{State: model.Present, Value: model.BridgePort(x.RawPort.Value)}
+	idx := model.Index(strconv.FormatUint(uint64(x.Port.Value), 10))
 	raw := ports.Data[idx]
 	if raw.State == model.Present && raw.Value > 0 && raw.Value <= 2147483647 {
 		x.Interface = model.Field[model.IfIndex]{Value: model.IfIndex(raw.Value), State: model.Present}
